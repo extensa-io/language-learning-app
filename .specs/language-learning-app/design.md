@@ -1,4 +1,4 @@
-# Language Learning App Design
+# Parlot Design
 
 This document locks the design decisions every phase leans on: architecture, data model conventions, the learning engine rules, the AI gateway, the content pipeline, and the visual identity. It is a reference point that keeps work coherent across phases and across the two tracks; it is not a deliverable and has no acceptance criteria. Phase specs own scope. Changes to the Locked decisions section require a deliberate revision of this file.
 
@@ -112,7 +112,7 @@ Computed in `packages/engine/src/gamification.ts`, always accrued, displayed onl
 
 ## Visual identity
 
-**Tone.** Warm, direct, and encouraging, never guilt-tripping. "Welcome back" rather than "You lost your streak." Explanations read like a patient tutor, in plain English. The app's display name comes from one constant, `APP_NAME`, set to "Language Learning App" until branding is decided.
+**Tone.** Warm, direct, and encouraging, never guilt-tripping. "Welcome back" rather than "You lost your streak." Explanations read like a patient tutor, in plain English. The app's official name is "Parlot". Its display name comes from one constant, `APP_NAME`, set to "Parlot".
 
 **Color.** Defined as CSS variables in `apps/web/src/styles/tokens.css`, with light and dark values. Primary: parrot green (light `#1F9D55`, dark `#3CCB7F`). Accent: sunflower (`#F2B705`). Danger: coral (`#E5533D`). Info and learning tint: sky (`#3B82F6` at low opacity). Neutrals: slate scale. Text contrast meets WCAG AA in both themes.
 
@@ -160,5 +160,5 @@ The reader is the screen that defines the product. Article text renders in Liter
 12. Every generated item goes through the validation pipeline, including the variant check.
 13. UI and glosses in English only.
 14. Gamification always accrued, displayed per enrollment toggle, rules as above.
-15. Visual identity, component library, breakpoints, and reader design as above.
+15. Official app name: Parlot (`APP_NAME = "Parlot"`). Visual identity, component library, breakpoints, and reader design as above.
 16. Two tracks per phase with path ownership, branch model, and merge order as in AGENTS.md.

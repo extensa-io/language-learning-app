@@ -1,6 +1,6 @@
 # AGENTS
 
-This repository holds a self-hostable language learning app built by a two-person team for the Evaluate & Learn hackathon 2026, and intended to keep running afterward as a real product. It teaches through spaced repetition and real content: beginners follow a generated curriculum, and intermediate and advanced learners study articles they bring in through RSS feeds, pasted links, or pasted text. AI generates exercises, grades free-text answers, and explains mistakes. The build is staged in phases, each split into two tracks worked concurrently by two people, with pull requests reviewed and merged sequentially as in a professional team.
+This repository holds Parlot, a self-hostable language learning app built by a two-person team for the Evaluate & Learn hackathon 2026, and intended to keep running afterward as a real product. It teaches through spaced repetition and real content: beginners follow a generated curriculum, and intermediate and advanced learners study articles they bring in through RSS feeds, pasted links, or pasted text. AI generates exercises, grades free-text answers, and explains mistakes. The build is staged in phases, each split into two tracks worked concurrently by two people, with pull requests reviewed and merged sequentially as in a professional team.
 
 ## How to work in this repo
 

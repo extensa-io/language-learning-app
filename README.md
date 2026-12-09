@@ -1,4 +1,4 @@
-# Language Learning App
+# Parlot
 
 A self-hostable language learning app that teaches through spaced repetition and real content, built for the Evaluate & Learn hackathon 2026.
 
