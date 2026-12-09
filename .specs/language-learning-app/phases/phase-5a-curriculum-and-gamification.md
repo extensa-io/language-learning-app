@@ -4,7 +4,11 @@ Goal: Admin-generated, published A1 and A2 curricula with prerequisite-based unl
 
 Depends on: Phase 4 released to `main` (validation pipeline, grading, verdict-to-rating application, gateway tasks).
 
-Track: A (platform). Branches `phase/5a-<topic>` from `phase/5`.
+Track: A (platform). Ticket branches `phase/5a-<ticket-id>-<topic>` from `phase/5`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-5/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket delivers the contracts below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference; obtain consumer agreement before schema coding and review/merge before API/UI implementation. Split remaining work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
 
 ## In scope
 

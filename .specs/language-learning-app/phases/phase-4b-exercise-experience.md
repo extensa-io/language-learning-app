@@ -4,7 +4,11 @@ Goal: Learners practice an article or their due reviews through exercises, get i
 
 Depends on: Phase 3b complete; Phase 4a contracts pull request merged into `phase/4` (`exercises.ts`).
 
-Track: B (experience). Branches `phase/4b-<topic>` from `phase/4`.
+Track: B (experience). Ticket branches `phase/4b-<ticket-id>-<topic>` from `phase/4`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-4/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. Participate in consumer contract agreement before schema coding; implementation tickets depend on the reviewed contract merge and pin its commit. Use schema-validated fixtures with MSW; request amendments through separate Track A contract tickets. Coordinate root lockfile changes through linked Track A tooling tickets. API-consuming tickets require real-local-API verification before final review. Map all acceptance criteria to tickets or named human checkpoints; ticket progress never substitutes for track completion.
 
 ## In scope
 

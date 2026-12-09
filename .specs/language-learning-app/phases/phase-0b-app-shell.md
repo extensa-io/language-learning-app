@@ -4,7 +4,11 @@ Goal: An installable PWA shell with the design system, responsive layout, theme 
 
 Depends on: Phase 0a workspace scaffold pull request merged into `phase/0` (pnpm workspace, `tsconfig.base.json`, lint and format config, check gate, `packages/contracts` with `HealthResponse`).
 
-Track: B (experience). Branches `phase/0b-<topic>` from `phase/0`.
+Track: B (experience). Ticket branches `phase/0b-<ticket-id>-<topic>` from `phase/0`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-0/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. A consumer reviewer participates in health/result contract agreement before schema coding. Implementation tickets depend on the merged scaffold/contracts and pin that baseline; use schema-validated fixtures with MSW. Coordinate root lockfile changes through linked Track A metadata/tooling tickets. API-consuming tickets require real-local-API verification before final review. Map all acceptance criteria to tickets or named human checkpoints; ticket progress does not complete this track.
 
 ## In scope
 

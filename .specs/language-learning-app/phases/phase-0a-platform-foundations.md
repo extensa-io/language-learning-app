@@ -4,7 +4,11 @@ Goal: A deployable workspace with the check gate, CI, Atlas connection, health e
 
 Depends on: none
 
-Track: A (platform). Branches `phase/0a-<topic>` from `phase/0`.
+Track: A (platform). Ticket branches `phase/0a-<ticket-id>-<topic>` from `phase/0`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-0/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket combines the workspace scaffold and reviewed health/result contracts, boundary tests, validated fixtures, and endpoint behavior reference. API/UI implementation waits for that PR merge. Separate platform tickets may then run concurrently within non-overlapping owned paths. Map all acceptance criteria to tickets or named human checkpoints; partial ticket completion never completes this track.
 
 ## In scope
 

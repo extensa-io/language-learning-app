@@ -161,4 +161,4 @@ The reader is the screen that defines the product. Article text renders in Liter
 13. UI and glosses in English only.
 14. Gamification always accrued, displayed per enrollment toggle, rules as above.
 15. Official app name: Parlot (`APP_NAME = "Parlot"`). Visual identity, component library, breakpoints, and reader design as above.
-16. Two tracks per phase with path ownership, branch model, and merge order as in AGENTS.md.
+16. Three developers share two architectural tracks per phase through approved dependency-linked tickets. Contract-first agreement and delivery, ticket path ownership, non-author review, coordinator-owned track reports/status, branch model, and sequential merge order follow AGENTS.md.

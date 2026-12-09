@@ -4,7 +4,11 @@ Goal: The API and platform are production-hardened for the demo and for continue
 
 Depends on: Phase 5 released to `main` (all features of Phases 1 to 5 live).
 
-Track: A (platform). Branches `phase/6a-<topic>` from `phase/6`.
+Track: A (platform). Ticket branches `phase/6a-<ticket-id>-<topic>` from `phase/6`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-6/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. Review the existing contract baseline with a consumer reviewer; if changes are necessary, deliver a separate contract amendment ticket with boundary tests, validated fixtures, and agreed behavior reference before affected implementation. Otherwise record agreement that no contract changes are needed. Split hardening work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
 
 ## In scope
 

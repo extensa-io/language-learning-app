@@ -4,7 +4,11 @@ Goal: Learners bring in articles through RSS feeds, pasted links, or pasted text
 
 Depends on: Phase 2 released to `main` (lemmatizer endpoint and client, lexicon and glosses, engine status rules, enrollments, learner items).
 
-Track: A (platform). Branches `phase/3a-<topic>` from `phase/3`.
+Track: A (platform). Ticket branches `phase/3a-<ticket-id>-<topic>` from `phase/3`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-3/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket delivers the contracts below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference; obtain consumer agreement before schema coding and review/merge before API/UI implementation. Split remaining work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
 
 ## In scope
 

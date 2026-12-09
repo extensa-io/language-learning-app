@@ -4,7 +4,11 @@ Goal: Every screen has complete loading, empty, and error states, meets accessib
 
 Depends on: Phase 5b complete; Phase 6a contracts changes, if any, merged into `phase/6` (the `rate_limited` error code is already in the result enum from Phase 0a).
 
-Track: B (experience). Branches `phase/6b-<topic>` from `phase/6`.
+Track: B (experience). Ticket branches `phase/6b-<ticket-id>-<topic>` from `phase/6`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-6/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. Confirm the existing contract baseline or review any Track A amendment before affected implementation; pin the verified baseline in tickets. Use schema-validated fixtures with MSW. Coordinate root lockfile changes through linked Track A tooling tickets. API-consuming tickets require real-local-API verification before final review. Map all acceptance criteria to tickets or named human checkpoints; ticket progress never substitutes for track completion.
 
 ## In scope
 

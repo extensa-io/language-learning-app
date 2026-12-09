@@ -4,7 +4,11 @@ Goal: Invite-based accounts with roles and sessions, admin user and usage manage
 
 Depends on: Phase 0 released to `main` (Phase 0a and 0b complete: check gate, CI, Vercel pipeline, `buildApp`, db client, migrate script, web shell).
 
-Track: A (platform). Branches `phase/1a-<topic>` from `phase/1`.
+Track: A (platform). Ticket branches `phase/1a-<ticket-id>-<topic>` from `phase/1`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-1/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket delivers the contracts below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference; obtain consumer agreement before schema coding and review/merge before API/UI implementation. Split remaining work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
 
 ## In scope
 

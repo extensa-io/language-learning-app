@@ -4,7 +4,11 @@ Goal: AI-generated exercises for articles and for due reviews, validated before 
 
 Depends on: Phase 3 released to `main` (articles with analyses, word statuses, learner items from articles, lemmatizer client, gateway).
 
-Track: A (platform). Branches `phase/4a-<topic>` from `phase/4`.
+Track: A (platform). Ticket branches `phase/4a-<ticket-id>-<topic>` from `phase/4`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-4/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket delivers the contracts below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference; obtain consumer agreement before schema coding and review/merge before API/UI implementation. Split remaining work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
 
 ## In scope
 

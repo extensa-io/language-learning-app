@@ -4,7 +4,11 @@ Goal: Screens for accepting invites, logging in and out, managing profile and AP
 
 Depends on: Phase 0b complete; Phase 1a contracts pull request merged into `phase/1` (`auth.ts`, `admin.ts`, `apiKeys.ts`, `ai.ts`).
 
-Track: B (experience). Branches `phase/1b-<topic>` from `phase/1`.
+Track: B (experience). Ticket branches `phase/1b-<ticket-id>-<topic>` from `phase/1`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-1/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. Participate in consumer contract agreement before schema coding; implementation tickets depend on the reviewed contract merge and pin its commit. Use schema-validated fixtures with MSW; request amendments through separate Track A contract tickets. Coordinate root lockfile changes through linked Track A tooling tickets. API-consuming tickets require real-local-API verification before final review. Map all acceptance criteria to tickets or named human checkpoints; ticket progress never substitutes for track completion.
 
 ## In scope
 

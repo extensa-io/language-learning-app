@@ -1,6 +1,8 @@
 # Status
 
-Each phase has two track specs. A phase is releasable when both of its rows are `complete` and the check gate passes on its phase branch.
+Each phase has two track specs, shared by three developers through approved tickets. Ticket progress lives in `tickets/phase-<n>/`, not in this track ledger. The phase plan names one coordinator per track; only that coordinator updates its track's rows and report, after verifying merged tickets and all track acceptance criteria. No owners or coordinators are assigned yet.
+
+A phase is releasable when both of its rows are `complete`, the check gate passes on its phase branch, and a person verifies the phase preview end to end. Production deployment and migrations remain human-owned release actions. All phases below remain pending; no implementation tickets have been approved or created.
 
 | Phase | Name | Status | Completed | Report |
 |---|---|---|---|---|

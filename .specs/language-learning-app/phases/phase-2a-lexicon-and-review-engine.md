@@ -4,7 +4,11 @@ Goal: The language registry, a working lemmatizer, a ranked lexicon with cached 
 
 Depends on: Phase 1 released to `main` (sessions, admin, gateway with usage metering, `ping` task).
 
-Track: A (platform). Branches `phase/2a-<topic>` from `phase/2`.
+Track: A (platform). Ticket branches `phase/2a-<ticket-id>-<topic>` from `phase/2`.
+
+## Ticket execution
+
+Three developers share tracks A/B through approved tickets under `tickets/phase-2/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket delivers the contracts below, including the internal lemmatizer HTTP boundary, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference; obtain consumer agreement before schema coding and review/merge before API/UI implementation. Split remaining work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
 
 ## In scope
 
