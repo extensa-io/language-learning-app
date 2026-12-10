@@ -51,4 +51,4 @@ data/lexicon/   Generated lexicon files (not committed)
 
 ## Phases
 
-The app is built in phases, each released to `main` in a running, stable state, with three developers sharing two architectural tracks through dependency-linked tickets and reviewed pull requests. API contracts are agreed, tested, reviewed, and merged before API/UI implementation begins. Conventions, invariants, and the team workflow live in `AGENTS.md`.
+The app is built in phases, each released to `main` in a running, stable state, with three developers sharing one ticket backlog per phase and collaborating through reviewed pull requests. API contracts are agreed, tested, reviewed, and merged before API/UI implementation begins. Conventions, invariants, and the team workflow live in `AGENTS.md`.

@@ -1,0 +1,464 @@
+---
+name: phase-build
+description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
+metadata:
+  version: "2.2.0"
+---
+
+# Phase build
+
+Develop phase by phase through one approved backlog per phase. Any confirmed team
+member may claim an eligible ticket. One build invocation executes exactly one
+claimed and approved ticket, then stops at handoff. Never implement later-phase
+work or another developer's ticket to unblock yourself.
+
+Project instructions override this skill's defaults for scope, ownership, status,
+Git permissions, and gates. This skill is not standing permission to push or open
+PRs when the project prohibits them. Report conflicts with active project instructions
+and stop affected operations.
+
+## Modes and approval gates
+
+- **Start phase**: verify prerequisites and, when authorized by project policy, create
+  and push the absent integration branch from verified remote `main`. Then plan tickets.
+- **Plan phase**: inspect the current phase, propose a ticket dependency graph,
+  priorities, resource reservations, review needs, and closeout ownership; STOP
+  for approval. After approval, write ticket definitions only.
+- **Grab next / build ticket**: identify the developer/session, verify eligibility,
+  acquire an atomic shared claim, propose a build plan, and STOP for approval.
+  An explicit ticket request does not bypass claim or dependency checks.
+- **Resume**: verify the existing claim and session authority, inspect evidence,
+  propose the remaining work, and obtain approval before continuing. Never assume
+  a new session can use an old session's claim without an approved handoff.
+- **Reconcile merge / release claim**: verify actual review/merge or abandonment
+  evidence and use the approved coordination command. Do not build another ticket.
+- **Close phase**: the designated coordinator consolidates merged evidence and
+  verifies phase completion. This does not authorize unrelated implementation.
+
+Backlog approval, claim authorization, per-ticket implementation approval, human
+contract agreement, non-author review, merge, and release are separate gates.
+A request to grab a ticket authorizes selection/claiming, not application coding.
+
+## Step 0 — Discover the project and shared coordination
+
+Read the current project's root `AGENTS.md`, applicable local instructions, `.specs/INDEX.md` if present,
+active status, design, current phase spec, approved backlog, and coordination
+setup documentation. Read the selected ticket in full. Otherwise ask where the
+project's phase and coordination records live.
+
+Identify:
+
+- Current phase, scope, dependencies, checks, integration branch, and remote.
+- Confirmed developer identity, unique session identity, reviewer requirements,
+  and phase coordinator. Ask rather than inventing identities or availability.
+- Ticket-definition source, authoritative ledger location, schema/tool version,
+  exact approved command invocations,
+  and remote privacy/permissions.
+- Allowed paths, file/directory and named resources, contract baselines, branch
+  conventions, and who may push, create PRs, merge, deploy, and migrate.
+- Current Git branch, clean/dirty state, actual integration baseline, and fresh
+  remote evidence. Never print credential-bearing remote URLs or secrets.
+
+Each concurrent session needs its own clone or worktree, isolated test database,
+and coordinated ports. Branches in a shared working directory are not isolation.
+Stop if isolation is unclear. Never stash, reset, switch over, or overwrite
+unrelated work. Test commands must not drop or mutate another session's database.
+
+For Parlot, ticket definitions live in `.specs/language-learning-app/tickets/phase-<n>/`.
+The mutable authority is `ledger.json` on the private remote `coordination`
+branch, not ticket Markdown or GitHub Issues. Verify the project's setup and activation
+records before using the ledger.
+
+If the approved tool, initialized shared branch, identities, configuration, or
+required race/conflict checks are absent, STOP automatic claiming. Do not create
+an ad hoc read/edit/push procedure, local reservation, or alternate database.
+
+## Step 1 — Keep ticket, phase, and release milestones distinct
+
+Ticket definitions own scope, exclusions, priority, dependencies, acceptance,
+approved paths/resources, decisions, and implementation evidence. The ledger
+alone owns mutable owner/session, lifecycle, blocker, branch/base/head, reviewer,
+PR references, and claim/merge state. Local snapshots and dashboards are read-only
+views that identify their source revision, never another mutable authority.
+
+Default lifecycle: **pending → in progress → ready for review → merged**.
+A successful claim sets `in progress`; work stage can distinguish planning,
+coding, and revisions. Blockers are separate, with reason, owner, and next action.
+
+1. **Ready for review**: required checks pass, actual PR exists, evidence records
+   its head/base, and required real-API verification is complete. A prepared PR
+   description without a created PR is not this milestone.
+2. **Merged**: human non-author review and actual merge into the integration
+   branch are verified. Record reconciliation and release resources atomically.
+3. **Phase complete**: all required tickets are merged, phase criteria and full
+   integration gate pass, one coordinator-owned report is written, and required
+   human preview checks have actual evidence.
+4. **Released**: the human releases to `main`; deployment, production migrations,
+   and post-release checks are separate actions and evidence.
+
+Respect existing status vocabulary. Never mark unperformed human/live checks done.
+Report circular criteria rather than silently waiving them. A following phase
+starts only when its preceding release and other prerequisites are verified.
+
+## Step 2 — Start and plan the current phase
+
+For Parlot, a user request to start phase `<n>` authorizes creating and pushing the
+absent `phase/<n>` integration ref from the exact freshly fetched remote `main` commit.
+Verify prerequisites first. Use the approved product remote and normal push; verify
+and record the resulting remote ref. If it already exists, inspect and use it without
+resetting, rewriting or directly advancing it. Do not disturb unrelated working changes
+or switch a shared checkout. On an ambiguous creation outcome, fetch and reconcile before
+proceeding. This exception is initial branch creation only, not permission to push phase
+implementation, merge PRs or release. A planning-only request need not create a branch.
+Do not ask the human to perform this mechanical step or request another routine approval.
+
+Verify phase prerequisites exist and work. If absent, failing, or unverifiable,
+STOP with evidence and the missing handoff's owner/next action. Read future specs
+only for boundaries, never to create later-phase implementation work early.
+
+Propose:
+
+1. Required contract design/delivery and minimum scaffold handoff.
+2. Cohesive implementation units, each normally one PR. A ticket may span server,
+   web, packages, or tooling when that is one coherent review unit.
+3. Integration/invariant tests, real-API verification, and human live checkpoints.
+4. Shared-file/dependency coordination units where needed.
+5. One phase closeout ticket/checkpoint owned by the confirmed coordinator.
+
+Map every scope item and acceptance criterion to a ticket or human checkpoint.
+Use stable IDs such as `P0-001`. Do not preassign all tickets when the project uses
+self-service claims. Confirm reviewer identities and coordinator roles with humans.
+Show priorities, dependencies, contract baseline, and explicit allowed paths and
+resources. Determine concurrency from dependencies and non-overlapping reservations.
+
+Reserve manifests and lockfiles together under the project's shared dependency
+resource (Parlot: `workspace-dependencies`). Account for contracts, generated files,
+shared fixtures, root tooling, CI, ticket metadata, reports, and status files.
+Directories conflict with their descendants. Broad ownership is not permission
+to edit every file under a package when the ticket grants narrower paths.
+
+Present the graph, coverage mapping, conflicts, review needs, and gates; STOP for
+approval before writing ticket definitions. Do not implement from backlog approval.
+
+### Ticket definition template
+
+```markdown
+# P<n>-<sequence> — <title>
+
+- Phase / spec: <references>
+- Kind: contract | implementation | integration | coordination | closeout
+- Priority: <approved ordering>
+- Ledger entry: <authoritative location and ticket ID; no duplicate mutable state>
+- Depends on: <ticket IDs and required merged checkpoints>
+- Contract baseline: <pending or verified integration commit + schema/fixture paths>
+- Planned branch: <project convention; actual branch/base/head live in ledger>
+- Allowed code paths: <explicit normalized repo-relative scopes>
+- Allowed metadata paths: <owned ticket evidence and approved exceptions>
+- Reserved resources: <files/directories and named exclusive resources>
+- Review requirements: <non-author; consumer representation for contracts>
+- Closeout: <confirmed phase coordinator reference>
+
+## Scope and exclusions
+<One review unit; private planning text stays private.>
+
+## Acceptance and checks
+- [ ] <observable criterion, command, and evidence required>
+- [ ] <phase criterion or named human checkpoint>
+
+## Approved plan and decisions
+<Actual approval evidence, rationale, deviations, installed versions.>
+
+## Verification and handoff
+<Command results, changed paths, checked head/base, contract baseline, real API vs
+mocks, remaining checks, and next action. Link to current ledger/PR state rather
+than copying mutable owner/status fields. No secrets or full user content.>
+```
+
+## Step 3 — Claim one eligible ticket atomically
+
+For a grab-next request, use approved backlog priority and break ties by ticket ID.
+For a named ticket, evaluate that ticket only. Resume existing authorized work
+rather than taking another ticket. Do not take a peer's claim, even if stale.
+
+Eligibility requires:
+
+- Approved current-phase ticket, no active claim, and no blocker.
+- Required dependencies actually reviewed/merged, reachable from fresh integration
+  refs, incorporated where required, and verified to work.
+- All required file/directory and named resources available.
+- Confirmed developer/session, isolated checkout, and permitted branch/base.
+
+Use only the approved ledger command. For Git coordination, the command must fetch
+its exact current remote head, validate the transition and all reservations, commit
+with that head as parent, and push normally. The remote rejects non-fast-forward
+updates; only a confirmed successful push establishes the shared claim.
+
+On rejection, fetch and re-evaluate the entire operation before retrying. Never
+force-push or blindly rebase a claim commit. On uncertain network outcomes, reconcile
+the unique operation ID against fresh remote state before proceeding. Updates must
+match the current claim/session ID and expected state. File/directory overlap must
+include ancestor/descendant scopes; unsupported resource patterns fail closed.
+
+After success, record the claim ID, selected ticket, baseline, and reservations.
+Keep the claim until explicit release or verified merge; there are no heartbeats,
+polling, stale warnings or automatic expiry. Interrupted work requires explicit handoff. If no ticket is eligible, report reasons and stop, without creating new work.
+
+Present the build plan: dependencies/evidence, baseline, owned paths/resources,
+implementation steps, tests, exclusions, unresolved questions, and handoff. STOP
+for user approval. Read-only inspection and authorized coordination updates may
+precede approval; application code and implementation branch changes may not.
+If approval is declined, release through the command with an explicit reason.
+
+## Step 4 — Enforce contract-first design
+
+When interfaces change, propose methods/routes, request/response Zod schemas and
+inferred types, error/status pairs, auth/ownership/privacy boundaries, validated
+success/failure examples, and applicable pagination, ordering, timestamp, retry,
+and idempotency behavior. Include internal HTTP interfaces where applicable.
+
+Obtain author and human non-author consumer agreement before coding schemas.
+Record unresolved questions as blockers. Implementation approval is not teammate
+agreement. Deliver shared exports, valid/invalid boundary tests, validated MSW
+fixtures, and an endpoint behavior reference in reserved paths. No API/UI behavior
+implementation belongs in a contract ticket except minimum permitted scaffold.
+
+Run checkpoint-applicable checks and record full-gate gaps for explicit human review;
+never disable checks or claim phase completion from a partial checkpoint. Push and
+create its PR only when authorized, then STOP for human review and a merge request. Affected
+implementation waits for that merge, verifies it on integration, and pins the commit.
+
+Amendments need a separate reviewed contract ticket/PR identifying affected consumers.
+Pause affected work until incorporation; unaffected eligible tickets may proceed.
+Where no interface changes are needed, record consumer agreement on the existing
+baseline instead of inventing a contract PR.
+
+## Step 5 — Build, verify, push, and hand off
+
+After approval, create the ticket branch from the verified integration baseline,
+using project naming (Parlot example: `phase/0-p0-001-contracts`). Never implement
+on `main`, the integration branch, or the coordination branch.
+
+Build only the ticket. Keep its shared claim valid; verify session authority before
+resuming after interruptions. If scope requires other paths/resources, stop affected
+work, request scope approval, and atomically extend the reservation before editing.
+Do not silently change dependencies, contracts, lockfiles, or peer ticket evidence.
+
+Prove conformance:
+
+- Server inputs and outputs use shared schemas and safe typed failures.
+- Client responses and MSW fixtures validate with those same schemas.
+- API tests cover agreed statuses, authorization, ownership, and invariants.
+- Final API-consuming review includes real-local-API verification where required.
+
+Run ticket checks and the required full gate. Record actual counts, results, failures,
+and environment gaps. Use real isolated database tests when mandated; never invent
+measurements. Update only owned ticket evidence. Coordinator-owned reports/status
+remain reserved for closeout, not incidental edits by each developer.
+
+When checks and handoff evidence are ready, commit ticket-owned changes, push the
+agent's ticket branch, and create/update the PR if project permissions authorize it.
+Use code and verified behavior for public PR text, not private specs or ledger data.
+Verify actual push/PR outcomes; record failure/blocker if unavailable. Then use the
+ledger command to record head/base, reviewer, PR, checks, and `ready for review`.
+If ledger update fails, reconcile it before claiming the shared state is current.
+
+Retain ticket and resource claims through review and revisions. Requested revisions
+return to `in progress` through the command. Agent review assistance never replaces
+human non-author review; agents never approve PRs. An explicit user merge request
+authorizes execution after verifying final-head human approval and checks.
+
+After integration merges, refresh open branches and rerun the full gate before final
+review. Do not rebase dirty unrelated work or resolve out-of-ownership conflicts.
+Published branch rewrites need the project's explicit authorization and must use
+`--force-with-lease`, never unconditional force. A changed head requires fresh review.
+
+STOP at this ticket's handoff. Do not automatically claim the next ticket.
+
+## Step 6 — Reconcile merge, abandonment, and phase closeout
+
+For merge reconciliation, fetch fresh integration refs and verify the actual PR,
+human non-author review of the final head, and merge reachability. The authorized
+owner/coordinator uses the command to mark `merged`, record evidence, and release
+resources atomically. Handle delayed ledger reconciliation explicitly; do not treat
+an unverified status string as a dependency handoff.
+
+For abandonment/reassignment, record existing branch/PR/work and reason. Confirm
+the old session stopped before human-approved reassignment. Releases return unmerged
+tickets to `pending`; remaining work/PRs require a blocker and explicit disposition
+or handoff before a new claim. Never free inactive claims automatically.
+
+The designated coordinator reserves closeout resources and writes one phase report
+from verified merged-ticket evidence: shipped behavior, deviations/rationale,
+decisions, resolved/open questions, dependency versions, actual numbers, and pending
+human follow-ups. Complete only the current phase after its full criteria pass.
+
+If article capture is required, load `article-sourcing` and follow its confirmation
+gates. Pin the phase, approved output path, and actual phase commit range. Exclude
+unrelated/rebased work. If unavailable, record sourcing pending rather than pretending
+it ran. Provisional reports must not claim completed phases.
+
+Humans authorize integration merges and own `main`, production release/migrations, and required
+live checks where reserved by project policy. End with ticket/phase milestone,
+checks, head/base and claim context, record/report paths, blockers, and next action.
+Never advance phases automatically.
+
+## Sharing and invocation
+
+The tracked versioned distribution copy is `.assets/phase-build/SKILL.md`, relative
+to the project root, not the installed skill directory. It is not automatically
+discovered. Humans integrate and share the same reviewed version with every developer.
+Do not create duplicate discoverable copies or publish private coordination records.
+
+Install the reviewed skill using the teammate installation instructions below.
+All developers must use the same version without conflicting discoverable copies.
+Installation does not initialize the ledger or enable automatic claiming.
+
+Examples:
+
+- `/skill:phase-build plan Phase 0 tickets for three developers`
+- `/skill:phase-build grab next ticket; developer <confirmed identity>`
+- `/skill:phase-build build ticket P0-001; developer <confirmed identity>`
+- `/skill:phase-build resume ticket P0-002; developer <confirmed identity>`
+- `/skill:phase-build reconcile merge for P0-001`
+
+## Parlot tooling 1.1.0 — operational instructions
+
+Read `scripts/coordination/README.md` in full and its `src/schema.ts` from the
+project checkout. Tool availability is not activation. Confirm human initialization,
+private remote approval, developer/coordinator identities,
+protected branches, isolated checkouts and passing real Git race tests first. Never
+execute the human-only remote initialization workflow as an agent.
+
+Install and verify from the project root:
+
+```sh
+pnpm --dir scripts/coordination install --frozen-lockfile
+pnpm --dir scripts/coordination check
+```
+
+Run operations from the isolated **product checkout root**, preserving that cwd:
+
+```sh
+./scripts/coordination/node_modules/.bin/tsx scripts/coordination/src/cli.ts inspect /private/transport.json
+./scripts/coordination/node_modules/.bin/tsx scripts/coordination/src/cli.ts validate-operation /private/operation.json
+./scripts/coordination/node_modules/.bin/tsx scripts/coordination/src/cli.ts run /private/transport.json /private/operation.json
+```
+
+Transport JSON is `{coordinationRemote:"coordination-private",productRemote:"origin"}`
+with approved local remote names. Never infer privacy from a name. The validated config
+lives in the remote ledger. Inspection returns its source revision;
+never publish its output or turn it into mutable ticket/Issue state.
+
+### Approved definitions and claims
+
+After graph approval, write ticket Markdown, then have humans integrate the metadata
+into `phase/<n>` before registration/implementation claims. The confirmed coordinator
+submits a `register` operation with unique operationId, actor and definitions matching
+`definitionSchema`: ID, phase, SHA-256 revision of exact integrated source bytes,
+sourcePath, specPath, kind, priority, dependsOn, nullable contractBaseline, resources,
+actual approvedBy/approvalEvidence, scope, exclusions and acceptance commands. Compute
+revision from `git show <fresh-integration-commit>:<sourcePath>`, not mutable local files.
+Register dependencies in the same batch or first. If not confirmed coordinator, hand off
+registration rather than impersonating one. Leave unconfirmed fields pending; do not
+invent IDs or review evidence to pass validation. Active dependencies/contracts need
+separate approved amendments, not silent definition replacement.
+
+Generate separate UUIDs for operation, session and claim IDs. `claim-next` JSON contains
+command, operationId, actor, session, claimId, topic and actual workingHead from
+`git rev-parse HEAD`. For `claim`, replace topic with ticket and permitted branch.
+The tool checks source revision, actual checkout HEAD/integration inclusion, dependency
+merge reachability, blockers and resources; it does not create a product branch or
+verify prerequisites' runtime behavior. Verify those behaviors yourself before coding.
+
+Only `{ok:true}` establishes a claim. On unknown outcomes, stop coding, inspect fresh
+history for the operation ID and matching digest, and retry identical JSON only after
+access is restored. Never invent a new operation ID to bypass an ambiguous result.
+Claim-next selects priority then ticket ID and skips ineligible work. No eligible result
+means report blockers and stop. After success, propose the build plan and obtain user
+approval separately, retaining the claim while waiting. Then refresh
+shared/Git evidence, create the approved ticket branch and implement only owned paths.
+
+### Updates, PR handoff and revisions
+
+Every owner update includes command, new operationId, actor, ticket, current session,
+claimId and exact expectedStatus. New sessions cannot reuse old authority without approved
+handoff. Updates happen only on workflow events; no heartbeat, polling or expiry exists.
+
+- `blocker`: add nullable blocker `{reason,owner,nextAction}`. Record check/push/PR failure.
+- `extend`: after approved scope change add resources, coordinator approvedBy and actual
+  approvalEvidence. Extend atomically before editing. Coordinate source metadata updates;
+  extensions do not amend dependency/contract baselines.
+- `status`: after green required gate, actual authorized ticket push and PR creation, add
+  status `ready for review` and handoff `{head,base,pr,reviewer,checks,evidence}`. The tool
+  verifies fresh base, pushed head, dependency inclusion and changed-path ownership.
+  Humans must supply real check results, PR existence and non-author review identity;
+  nonempty strings are not proof. Retain claims through review.
+- Revisions use status `in progress`, handoff null and expectedStatus `ready for review`.
+  Refresh integration, incorporate merged work, rerun the full gate, update the PR and
+  submit a fresh handoff. Published rebase needs explicit authorization and force-with-lease.
+  Stop at handoff; never automatically claim another ticket or approve a PR.
+  Merge only on an explicit user request after verified human non-author approval.
+
+Reserve explicit manifest/lockfile paths **and** exclusive workspace-dependencies whenever
+changing dependencies, including when broad directory scopes contain those files. Resource
+grammar is normalized lexical Git paths, no globs/traversal; directory ancestors overlap.
+Claims do not replace hosting PR checks, protected branches or human ownership review.
+
+### Release and reconciliation
+
+`release` adds reason, existingWork boolean and oldSessionStopped true only when confirmed.
+It clears claims/resources and returns to pending. Remaining remote branch/head/PR/work
+forces a blocker. Coordinator `handoff` includes operationId, actor, ticket, expectedStatus
+pending, oldSessionStopped true and actual human disposition of remaining work. It clears
+the blocker but does not assign a new owner. No active lost-session takeover exists in v1;
+stop for human-approved recovery, never impersonate or steal a stale claim.
+
+After a merge with verified human non-author approval, owner or coordinator submits `reconcile` with current
+claim/session, expectedStatus `ready for review`, mergeCommit and review
+`{reviewer,author,head,pr,reviewedAt,evidence}`. Git verifies reviewed-head ancestry and
+merge reachability; review provenance/identity is human-supplied, not authenticated by
+Git or GitHub. V1 supports merge commits/fast-forward preserving the reviewed head, not
+squash/rebase merges. Never invent ancestry to bypass this limitation. Reconciliation
+marks merged and releases resources atomically. Consumers must incorporate the merge
+and verify behavior; delayed reconciliation is not permission to bypass eligibility.
+Phase closeout remains coordinator-owned with full gate/report/human preview evidence.
+
+### Same-version teammate installation
+
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.2.0.
+Humans integrate it with tooling, then teammates replace their installed directory:
+
+```sh
+mkdir -p ~/.agents/skills/phase-build
+cp .assets/phase-build/SKILL.md ~/.agents/skills/phase-build/SKILL.md
+shasum -a 256 .assets/phase-build/SKILL.md ~/.agents/skills/phase-build/SKILL.md
+```
+
+Confirm matching hashes/version for everyone, remove conflicting discoverable copies,
+and reload/start a new session. Paths to project instructions always resolve from the
+current project root, never from the installed skill's parent. Installing the skill does
+not activate claiming until the human setup checklist is complete. Private specs/ledger
+material never belongs in public PR descriptions.
+
+## Event-driven action routing
+
+Interpret “open next ticket” as claim-next and “open ticket <ID>” as claim. Before
+selection, inspect recorded PRs with GitHub and reconcile any externally merged ones
+using final-head human review and fresh Git evidence. Do this on invocation, not polling.
+
+“Create PR” means run checks, push the owned branch, create/update the actual PR and
+synchronize ready-for-review status. “Reopen ticket <ID>” uses the `reopen` operation
+with current actor/session/claim and expectedStatus `ready for review`; it clears the
+old handoff, sets in progress and retains reservations. Pending released work needs
+explicit handoff/new claim; merged work needs a new follow-up ticket.
+
+“Merge PR” is explicit authorization to execute that ticket PR merge, not approve it.
+Use GitHub to verify target phase branch, actual final head, required successful checks,
+no requested changes, and current human non-author approval of that exact head. Stop
+if any evidence is missing. Use `gh pr merge <PR> --repo <product-repo> --merge
+--match-head-commit <verified-head>` without admin bypass or auto-merge. Never merge
+a phase to main or deploy under this permission. Preserve the ticket head ancestry.
+After success fetch and reconcile the ledger; if the result is ambiguous inspect the
+PR before retrying. If merged already, reconcile only. A failed ledger sync does not
+justify repeating the GitHub merge; recover from actual PR/Git facts. Record failure
+and next action without inventing successful shared state. No background job is needed.

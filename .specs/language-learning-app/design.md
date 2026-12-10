@@ -1,6 +1,6 @@
 # Parlot Design
 
-This document locks the design decisions every phase leans on: architecture, data model conventions, the learning engine rules, the AI gateway, the content pipeline, and the visual identity. It is a reference point that keeps work coherent across phases and across the two tracks; it is not a deliverable and has no acceptance criteria. Phase specs own scope. Changes to the Locked decisions section require a deliberate revision of this file.
+This document locks the design decisions every phase leans on: architecture, data model conventions, the learning engine rules, the AI gateway, the content pipeline, and the visual identity. It is a reference point that keeps work coherent across phases and across all phase tickets; it is not a deliverable and has no acceptance criteria. Phase specs own scope. Changes to the Locked decisions section require a deliberate revision of this file.
 
 ## Goals and non-goals
 
@@ -10,7 +10,7 @@ This document locks the design decisions every phase leans on: architecture, dat
 
 ## Roadmap
 
-| Phase | Track A goal | Track B goal | Depends on |
+| Phase | Platform scope | Experience scope | Depends on |
 |---|---|---|---|
 | 0 | Platform foundations: workspace, check gate, CI, Vercel and Atlas pipeline, health endpoints | App shell: web app, design system, layout, PWA install, health view | none |
 | 1 | Accounts, admin API, encrypted user keys, model gateway with usage metering | Auth screens, settings with API keys, admin users and usage screens | 0 |
@@ -161,4 +161,4 @@ The reader is the screen that defines the product. Article text renders in Liter
 13. UI and glosses in English only.
 14. Gamification always accrued, displayed per enrollment toggle, rules as above.
 15. Official app name: Parlot (`APP_NAME = "Parlot"`). Visual identity, component library, breakpoints, and reader design as above.
-16. Three developers share two architectural tracks per phase through approved dependency-linked tickets. Contract-first agreement and delivery, ticket path ownership, non-author review, coordinator-owned track reports/status, branch model, and sequential merge order follow AGENTS.md.
+16. Three developers share one approved dependency-linked ticket backlog per phase, without architectural tracks. Any confirmed developer may claim an eligible ticket through the authoritative Git-backed coordination ledger. Ticket-level path/resource reservations, contract-first agreement and delivery, separate build-plan approval, agent-created PRs, human non-author review and sequential merges, one coordinator-owned phase report/status, and human-controlled releases follow AGENTS.md. Platform and experience columns above describe scope, not ownership or blanket merge order. Automatic concurrent claiming remains disabled until the approved coordination tooling and private shared ledger are operational.

@@ -1,0 +1,239 @@
+# Team development manual
+
+This is the human-facing guide to Parlot's phase/ticket workflow. `AGENTS.md` is
+policy; `.assets/phase-build/SKILL.md` is the agent procedure; phase specs define
+scope. Commands below are prompts to the agent, not shell commands unless marked.
+
+## Who does what
+
+| Activity | Agent | Human |
+|---|---|---|
+| Start phase | Verify prerequisites; create/push absent phase branch | Request start |
+| Plan backlog | Propose graph, paths/resources and checks | Approve graph |
+| Create tickets | Write approved definitions; prepare metadata handoff | Non-author review and integration |
+| Register backlog | Confirmed coordinator's agent registers definitions | Confirm coordinator and actual approval |
+| Open ticket | Atomically claim, propose build plan | Request ticket; approve its build plan |
+| Implement | Code, test, commit, push ticket branch, create PR | Resolve decisions outside approved scope |
+| Review | Assist; implement requested revisions | Non-author review and approval |
+| Merge | Execute explicitly requested merge after verified human approval; sync ledger | Approve as non-author and request merge, or merge manually |
+| Close ticket | Verify/reconcile human merge; release reservations | Supply actual review/merge evidence |
+| Close phase | Coordinator's agent consolidates report and checks | Verify preview end to end |
+| Release | Prepare evidence; never deploy/migrate | Merge phase to main; production migration if needed |
+
+Backlog approval, ticket build-plan approval, contract agreement, review and merge are
+separate gates. A request to grab a ticket does not authorize coding it yet.
+
+## One-time team setup
+
+**Why this exists:** the agents need a shared place to record who has each ticket.
+Without it, two teammates could start the same ticket or edit the same files. We use
+Git for that shared record; it is separate from the application code.
+
+### Once for the whole team — project maintainer
+
+1. Use each developer's GitHub username and choose one person to coordinate the
+   phase. That person registers the approved backlog and consolidates the phase report;
+   everyone can still build any eligible ticket. Reviews must come from someone other
+   than the author.
+2. The shared ticket record will use the `coordination` branch in
+   `https://github.com/extensa-io/language-learning-app-tracker`, separate from the
+   public product repository. Confirm the tracker repository is private and give
+   teammates access before initializing it.
+3. Set up that shared record once, following `scripts/coordination/README.md`.
+   This is the technical maintainer step, **not something every teammate repeats**.
+   It includes rules preventing agents from merging code without human review and
+   event-driven updates after ticket/PR actions. There is no polling, heartbeat or expiry.
+
+The shared record is initialized on the private tracker's `coordination` branch with
+GitHub usernames `extensa-io`, `nraboy` and `MMBazel`; `extensa-io` is coordinator.
+There are no registered tickets yet. Concurrent claiming is not fully activated:
+teammate access and required branch protections still need confirmation. GitHub rejected
+private-repository branch protection on the current plan (HTTP 403: upgrade required).
+Do not make the tracker public. Resolve protection before enabling concurrent claims.
+
+### Once per teammate
+
+1. Clone the repository into your own directory and get the reviewed changes.
+   Never run two agents in the same working directory. If you need two sessions, ask
+   your agent to help prepare separate worktrees and separate test databases/ports.
+2. Tell your agent:
+
+```text
+Prepare my local phase-build setup from this repository. Install the distribution
+skill and tooling, run its checks, and help configure access to the team's existing
+coordination record. My confirmed developer ID is <the name agreed by the team>.
+Do not initialize a new shared record or change remote branches.
+```
+
+The agent can install `.assets/phase-build/SKILL.md`, install/check the tooling and
+prepare local connection settings. You supply the team's agreed identity and remote
+information. Reload/start a new agent session after installing the skill.
+
+3. Have the agent verify it can read the team's existing record. Once the maintainer
+   confirms team setup is complete, use the phase/ticket prompts below normally.
+
+**Daily work does not involve editing ledger JSON, comparing hashes or running
+coordination commands yourself. The skill handles those details.**
+
+## 1. Start a phase
+
+Tell the agent:
+
+```text
+/skill:phase-build start Phase 0 and plan its tickets
+```
+
+The agent reads current policy/specs/status, verifies prerequisites, fetches remote
+main and creates/pushes the absent `phase/0` from that exact baseline. An existing
+phase branch is inspected and reused, never overwritten or directly advanced.
+Then it proposes the dependency graph and stops for your approval.
+
+Review scope coverage, ticket sizes, dependencies, contract delivery, path/resource
+conflicts, acceptance checks and coordinator-owned closeout. Do not approve a phase
+that skips unresolved prerequisites. To plan without creating a branch, ask:
+
+```text
+/skill:phase-build plan Phase 0 tickets
+```
+
+## 2. Create and register tickets
+
+After agreeing on the graph, tell the agent to write the approved ticket definitions.
+They live in `.specs/language-learning-app/tickets/phase-<n>/` and contain scope,
+exclusions, dependencies, allowed paths/resources, checks and decisions—not mutable
+claim ownership or lifecycle status.
+
+Humans review and integrate this metadata into `phase/<n>`. Then ask the confirmed
+coordinator's agent to register the approved backlog using the coordination tool.
+Registration pins exact integrated source hashes. This is required before claims;
+local unintegrated Markdown is not enough.
+
+Do not register invented identities or evidence. Creating/registering tickets does
+not approve their individual implementation plans.
+
+## 3. Open a ticket
+
+Any confirmed developer can request the next eligible ticket:
+
+```text
+/skill:phase-build grab next ticket; developer <your confirmed ID>
+```
+
+Or request one specific ticket:
+
+```text
+/skill:phase-build build ticket P0-001; developer <your confirmed ID>
+```
+
+The agent checks dependencies, integration inclusion, blockers and available resources,
+then atomically claims the ticket plus reservations. It reports the selected ticket
+and proposes a build plan. **Review and approve that plan before coding starts.**
+
+The agent keeps the claim while awaiting approval without polling or heartbeats.
+If no ticket is eligible, it reports why and stops. It must not take a peer's ticket
+or build missing prerequisites on its own.
+
+One active ticket per developer/session. The ledger is the authority for current
+claims/status; local ticket files, Issues and chat messages are not substitutes.
+
+## 4. Implement and open the PR
+
+After build-plan approval, the agent creates a ticket branch, for example
+`phase/0-p0-001-contracts`, from the current integration baseline. It implements only
+approved paths/resources, runs required checks, updates ticket evidence, commits,
+pushes its own branch and creates a PR targeting `phase/0` when authorized.
+
+Contract changes require human non-author consumer agreement before schema coding;
+affected implementation waits for the reviewed contract merge.
+
+The agent records `ready for review` only when checks/evidence and an actual PR exist,
+then stops. It holds reservations through review. Public PR text describes code and
+verified behavior, never private specs or ledger contents.
+
+If scope expands, approve the scope/resource change and coordinate it before editing.
+If a peer's PR merges, open sessions refresh integration, incorporate the baseline and
+rerun checks before final review. Rewriting a published branch needs explicit approval.
+
+## 5. Review and close the ticket
+
+A human other than the author reviews the final PR head and its integration baseline.
+If revisions are needed, tell the owning agent:
+
+```text
+/skill:phase-build resume ticket P0-001; developer <your confirmed ID>; address the review
+```
+
+The agent verifies session authority, returns status to `in progress`, makes approved
+revisions, reruns checks and updates the PR/handoff. A new session cannot silently
+reuse the old session's claim; use an explicit approved handoff.
+
+Ask the agent to “merge PR <number>” after final-head human non-author approval and
+successful checks, or merge manually. The agent executes an explicitly requested merge
+and synchronizes the ledger; it never approves its own work. Merge one PR at a time. **Use a merge commit
+or fast-forward preserving the reviewed ticket head:** tooling v1 does not support
+squash/rebase merge reconciliation.
+
+Then ask the owner or confirmed coordinator's agent:
+
+```text
+/skill:phase-build reconcile merge for P0-001
+```
+
+Provide actual PR, final-head review and merge evidence. The agent verifies Git
+reachability and matching human review evidence, marks the ledger entry `merged` and
+releases reservations atomically. Passing checks or opening a PR is not ticket closure.
+The invocation ends here; ask separately to grab another ticket.
+
+## 6. Abandon or hand off unfinished work
+
+Ask the owning agent to explicitly release the claim with a reason and any existing
+branch/PR/work. Confirm the old session stopped. Remaining work creates a blocker so
+another agent cannot unknowingly duplicate it.
+
+The coordinator obtains an explicit human agreement on disposition/handoff and records
+it through the tool. Only then can a new session claim the pending ticket with new IDs.
+Inactive claims are never automatically freed. If the old session cannot release, stop for
+human-approved recovery; v1 has no automatic active-session takeover.
+
+## 7. Close and release the phase
+
+Ask the confirmed coordinator's agent to close the phase. It verifies all required
+tickets are merged, runs the full integration gate, consolidates one phase report and
+acceptance evidence, and records the required human preview verification. It marks
+phase completion only with actual evidence and stops at release preparation.
+
+A human merges `phase/<n>` into main, triggering production deployment, and runs any
+required production migration. Record production/post-release evidence separately.
+The next phase starts only after its preceding release and other prerequisites work.
+
+## When something fails
+
+- **Unknown claim/push outcome:** do not code or submit a different operation ID. Have
+  the agent inspect fresh ledger history and reconcile/retry identical input.
+- **Checks fail:** keep the claim, record the blocker and fix only owned work.
+- **PR creation/push fails:** do not report ready for review; record failure/next action.
+- **Missing dependency or resource conflict:** wait/coordinate; do not bypass the ledger.
+- **Stale claim:** contact its owner/coordinator; never steal or clear it automatically.
+- **Dirty/shared checkout:** preserve unrelated work; establish isolation before continuing.
+- **Changed reviewed head:** rerun checks and obtain fresh human review.
+
+## Where to look
+
+- `AGENTS.md`: authoritative policy and permissions.
+- `.specs/INDEX.md`, phase specs and `STATUS.md`: phase scope/completion.
+- `.specs/language-learning-app/tickets/phase-<n>/`: approved ticket definitions/evidence.
+- `.assets/phase-build/SKILL.md`: agent workflow; install this reviewed copy.
+- `scripts/coordination/README.md`: exact CLI/JSON syntax, initialization and recovery.
+- Private coordination branch `ledger.json`: authoritative mutable ticket state.
+
+The skill invokes coordination tooling for routine work; teammates should not manually
+edit/push ledger JSON. Git facts are tool-verified; actual identities, approval, PR/check
+and review provenance are human-supplied and must be checked honestly.
+
+## Direct action prompts
+
+Use “open next ticket”, “open ticket P0-003”, “create PR”, “reopen ticket P0-003”,
+“merge PR <number>” or “release ticket P0-003”. The skill performs the authorized action
+and updates the ledger. External merges are reconciled on the next relevant invocation,
+not by polling. Opening stops for build-plan approval; merged work requires a follow-up
+ticket rather than reopening its merged history.

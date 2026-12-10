@@ -1,16 +1,26 @@
-# Phase 4a Exercises and grading
+# Phase 4 Exercises and feedback
 
-Goal: AI-generated exercises for articles and for due reviews, validated before use, with deterministic and AI grading that explains mistakes and feeds the scheduler.
+Goal: AI-generated exercises for articles and for due reviews, validated before use, with deterministic and AI grading that explains mistakes and feeds the scheduler. Learners practice an article or their due reviews through exercises, get immediate feedback with explanations, and can switch reviews between flashcards and in-context mode.
 
 Depends on: Phase 3 released to `main` (articles with analyses, word statuses, learner items from articles, lemmatizer client, gateway).
 
-Track: A (platform). Ticket branches `phase/4a-<ticket-id>-<topic>` from `phase/4`.
+Ticket branches: `phase/4-<ticket-id>-<topic>` from `phase/4` (lowercase ticket ID, for example `phase/4-p4-001-contracts`).
 
 ## Ticket execution
 
-Three developers share tracks A/B through approved tickets under `tickets/phase-4/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket delivers the contracts below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference; obtain consumer agreement before schema coding and review/merge before API/UI implementation. Split remaining work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
+Three developers share one approved backlog under `tickets/phase-4/`, with IDs such as `P4-001`. Any confirmed developer may claim an eligible ticket; one session implements one claimed ticket after separate build-plan approval. Follow AGENTS.md for the authoritative ledger, atomic ticket/resource claims, allowed paths, shared-file coordination, agent pushes/PR creation, human review/merge, and coordinator-owned phase closeout. There are no architectural ownership tracks or blanket platform-before-experience merge rules.
+
+Map every scope item and acceptance criterion below to a ticket or named human checkpoint. Reserve overlapping paths and named shared resources atomically, including `workspace-dependencies` for manifest/lockfile changes. Required dependencies merge first; independent tickets may proceed concurrently. API consumers use schema-validated MSW fixtures but require the real local API before final review. Ticket progress never substitutes for phase completion. Automatic concurrent claiming stays disabled until the approved coordination tooling and private shared ledger are operational.
+
+## Required handoffs
+
+The required contract ticket delivers the schemas below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference. Obtain human non-author consumer agreement before schema coding and human review/merge before affected API/UI implementation.
+
+API-consuming experience tickets depend on this phase's reviewed contract PR merged into `phase/4` (`exercises.ts`). Pin the merged baseline in dependent tickets. Request contract amendments through a separate reviewed ticket rather than changing schemas silently in implementation.
 
 ## In scope
+
+### Platform capabilities
 
 1. Contracts pull request first in `exercises.ts`:
    - `ExercisePayload` as a discriminated union: `cloze` (sentence with one `{{blank}}` marker, optional hint), `mcq` (question, four options), `short_answer` (question), `translation` (sentence, direction `to_en`).
@@ -37,11 +47,26 @@ Three developers share tracks A/B through approved tickets under `tickets/phase-
    - Answer keys never appear in any response.
    - Invalid model output handled as `provider_error`; Zod boundary tests for every new contract schema.
 
+### Experience capabilities
+
+1. "Practice this article" at the end of the reader, opening the exercise player for the article's set, with a "New set" action.
+2. Exercise player: one exercise at a time with a progress bar; renderers for `cloze` (inline input in Literata), `mcq` (option buttons, keyboard 1 to 4), `short_answer`, and `translation` (textarea); submit with Enter.
+3. Accent helper: a row of character buttons per language (French é è ê ë à â ç î ï ô û ù ü œ; Spanish á é í ó ú ü ñ ¿ ¡; Italian à è é ì ò ù; Portuguese á à â ã é ê í ó ô õ ú ç) that inserts at the cursor.
+4. Feedback panel after each answer: verdict with color and icon, corrected answer, explanation, and Continue; a session summary.
+5. Review session gains a mode switch, Flashcards or In context, remembered per language.
+6. AI-unavailable states: needs a key (link to settings) and budget reached (plain explanation); flashcards stay available.
+7. Tests (MSW):
+   - Each renderer submits the right attempt shape; keyboard paths work.
+   - Accent helper inserts at the cursor position.
+   - Feedback renders each verdict, including explanation and corrected answer.
+   - Mode switch fetches the context queue and persists the choice.
+   - Typed AI errors render their states.
+
 ## Out of scope
 
-- Lesson exercises and word-order or matching types (Phase 5a).
-- XP and streaks (Phase 5a).
-- Any screen (Phase 4b).
+- Lesson exercises and word-order or matching types (Phase 5).
+- XP and streaks (Phase 5).
+- Lessons and gamification (Phase 5).
 
 ## Acceptance criteria
 
@@ -49,8 +74,10 @@ Three developers share tracks A/B through approved tickets under `tickets/phase-
 - The tests listed in scope exist and pass inside the check gate.
 - On the Vercel preview of `phase/4`, through the API: generate an article set in Spanish and in Portuguese, answer each type, receive explanations for wrong answers, and see the targeted items rescheduled; context review works for due items.
 - The report records the validation rejection rate per language and the token cost per article set.
-- The phase report is written to `.specs/language-learning-app/reports/phase-4a-exercises-and-grading.md` (contents defined in AGENTS.md).
-- `STATUS.md` marks the phase `complete`.
+- On the Vercel preview of `phase/4`, a learner practices an article and runs an in-context review session through the UI on desktop and Android.
+- The phase report is written to `.specs/language-learning-app/reports/phase-4-exercises-and-feedback.md` (contents defined in AGENTS.md).
+- All required tickets have verified human non-author review and merge evidence, and a person verifies the complete phase preview end to end.
+- `STATUS.md` marks the phase `complete` only after the required evidence is recorded.
 
 ## Open questions
 

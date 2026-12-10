@@ -1,16 +1,26 @@
-# Phase 1a Accounts and gateway
+# Phase 1 Accounts and AI access
 
-Goal: Invite-based accounts with roles and sessions, admin user and usage management APIs, encrypted bring-your-own keys, and the model gateway with usage metering and budgets.
+Goal: Invite-based accounts with roles and sessions, admin user and usage management APIs, encrypted bring-your-own keys, and the model gateway with usage metering and budgets. Screens for accepting invites, logging in and out, managing profile and API keys with an AI access test, and admin management of users, invites, shared-key access, budgets, and usage.
 
-Depends on: Phase 0 released to `main` (Phase 0a and 0b complete: check gate, CI, Vercel pipeline, `buildApp`, db client, migrate script, web shell).
+Depends on: Phase 0 released to `main` (Phase 0 complete: check gate, CI, Vercel pipeline, `buildApp`, db client, migrate script, web shell).
 
-Track: A (platform). Ticket branches `phase/1a-<ticket-id>-<topic>` from `phase/1`.
+Ticket branches: `phase/1-<ticket-id>-<topic>` from `phase/1` (lowercase ticket ID, for example `phase/1-p1-001-contracts`).
 
 ## Ticket execution
 
-Three developers share tracks A/B through approved tickets under `tickets/phase-1/`. Follow AGENTS.md's ticket planning, ownership, contract-design/review gates, and coordinator-owned closeout. The first ticket delivers the contracts below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference; obtain consumer agreement before schema coding and review/merge before API/UI implementation. Split remaining work into dependency-linked, non-overlapping owned tickets. Map every acceptance criterion to a ticket or named human checkpoint; ticket progress never substitutes for track completion.
+Three developers share one approved backlog under `tickets/phase-1/`, with IDs such as `P1-001`. Any confirmed developer may claim an eligible ticket; one session implements one claimed ticket after separate build-plan approval. Follow AGENTS.md for the authoritative ledger, atomic ticket/resource claims, allowed paths, shared-file coordination, agent pushes/PR creation, human review/merge, and coordinator-owned phase closeout. There are no architectural ownership tracks or blanket platform-before-experience merge rules.
+
+Map every scope item and acceptance criterion below to a ticket or named human checkpoint. Reserve overlapping paths and named shared resources atomically, including `workspace-dependencies` for manifest/lockfile changes. Required dependencies merge first; independent tickets may proceed concurrently. API consumers use schema-validated MSW fixtures but require the real local API before final review. Ticket progress never substitutes for phase completion. Automatic concurrent claiming stays disabled until the approved coordination tooling and private shared ledger are operational.
+
+## Required handoffs
+
+The required contract ticket delivers the schemas below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference. Obtain human non-author consumer agreement before schema coding and human review/merge before affected API/UI implementation.
+
+API-consuming experience tickets depend on this phase's reviewed contract PR merged into `phase/1` (`auth.ts`, `admin.ts`, `apiKeys.ts`, `ai.ts`). Pin the merged baseline in dependent tickets. Request contract amendments through a separate reviewed ticket rather than changing schemas silently in implementation.
 
 ## In scope
+
+### Platform capabilities
 
 1. Contracts pull request first, in `packages/contracts`:
    - `auth.ts`: `LoginRequest`, `InviteAcceptRequest` (token, displayName, password with minimum 12 characters), `InvitePreview` (email, expired flag), `SessionUser` (id, email, displayName, role, timezone), `MeResponse` (`user` plus `ai { source: byok | shared | none, budgetRemainingUsd? }`), `MeUpdate` (displayName, timezone as an IANA name).
@@ -53,19 +63,39 @@ Three developers share tracks A/B through approved tickets under `tickets/phase-
     - Admin usage responses contain no content fields, only metadata (invariant 5).
     - Zod boundary tests for every new contract schema, valid and invalid.
 
+### Experience capabilities
+
+1. Session handling: `useMe` query, an auth guard that redirects to `/login`, an admin guard that hides admin navigation and routes for learners (cosmetic only; the server enforces).
+2. `/invite/:token`: shows the invited email, handles expired and used invites, sets display name and password with client-side validation from the contracts schema, then lands on Home.
+3. `/login` and logout from the account menu.
+4. `/settings`:
+   - Profile: display name and timezone (defaulting to the browser's timezone on first visit, saved explicitly).
+   - AI access: the current source (your key, shared, none) with remaining shared budget when relevant; per-provider key entry for OpenAI and Anthropic showing only `last4` after save, with replace and delete; a "Test AI access" button showing provider, model, latency, or a typed error with guidance.
+5. `/admin/users`: table with email, name, role, status, shared-key switch, monthly budget input, and this month's spend; invite dialog that shows the link once with a copy button; enable and disable with a confirmation dialog; role change.
+6. `/admin/usage`: date range picker (this month by default), group-by tabs (user, feature, model), table with calls, tokens, and cost, and horizontal CSS bars for cost.
+7. Navigation gains Settings, and Admin for admins.
+8. Tests (MSW handlers built from contract fixtures):
+   - Invite acceptance: valid, expired, used, and password validation errors.
+   - Login success and failure messages; guard redirects for unauthenticated users; learners never see admin navigation.
+   - API key form: validation, the saved key never renders back, delete flow.
+   - AI test shows success and each typed error (`needs_api_key`, `budget_exceeded`, `provider_error`).
+   - Admin: toggling shared key and saving a budget send the right PATCH; disable requires confirmation; usage view renders each grouping.
+
 ## Out of scope
 
-- Any screen (Phase 1b).
 - Email sending, self-service signup, password reset by email.
 - Gateway tasks other than `ping`.
+- Any learning feature.
 
 ## Acceptance criteria
 
 - `pnpm check` passes.
 - The tests listed in scope exist and pass inside the check gate.
 - On the Vercel preview of `phase/1`: the bootstrap admin accepts an invite and logs in, invites a learner, enables the shared key for them, and the learner's AI test succeeds through Bedrock; a second learner adds an OpenAI key and the AI test succeeds through BYOK; usage for both appears in the admin usage report.
-- The phase report is written to `.specs/language-learning-app/reports/phase-1a-accounts-and-gateway.md` (contents defined in AGENTS.md).
-- `STATUS.md` marks the phase `complete`.
+- The API preview flow above works entirely through the UI on the Vercel preview of `phase/1`, on a desktop browser and on Android.
+- The phase report is written to `.specs/language-learning-app/reports/phase-1-accounts-and-ai-access.md` (contents defined in AGENTS.md).
+- All required tickets have verified human non-author review and merge evidence, and a person verifies the complete phase preview end to end.
+- `STATUS.md` marks the phase `complete` only after the required evidence is recorded.
 
 ## Open questions
 

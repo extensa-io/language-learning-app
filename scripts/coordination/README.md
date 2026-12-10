@@ -1,0 +1,309 @@
+# Git coordination tooling 1.1.0
+
+Isolated development tooling; no application workspace, database or service is created.
+Requires Node >=22.13, pnpm and Git. From the repository root:
+
+```sh
+pnpm --dir scripts/coordination install --frozen-lockfile
+pnpm --dir scripts/coordination check
+```
+
+Run the CLI **from your isolated product checkout**, not the tooling directory:
+
+```sh
+pnpm --dir scripts/coordination exec tsx src/cli.ts # usage only; cwd is tooling directory
+# Use this form for operations (preserves product checkout cwd):
+./scripts/coordination/node_modules/.bin/tsx scripts/coordination/src/cli.ts inspect /private/transport.json
+./scripts/coordination/node_modules/.bin/tsx scripts/coordination/src/cli.ts validate-operation /private/operation.json
+./scripts/coordination/node_modules/.bin/tsx scripts/coordination/src/cli.ts run /private/transport.json /private/operation.json
+```
+
+`run` accepts all mutation commands through one strict JSON operation boundary. It prints
+`{ok:true,value:{revision,ticket,operationId}}` only after a confirmed push or reconciliation
+of the same operation digest on the freshly fetched ledger. Expected failures print typed
+errors and exit 1. `inspect` returns the source revision, ledger;
+never treat its output as a second mutable authority. Do not publish this output.
+
+## Human-only setup and activation
+
+This implementation does **not** initialize a shared branch. Agents must not execute the
+following remote initialization workflow. A human must:
+
+1. Review/integrate tooling and workflow with a human non-author reviewer. Confirm one
+   skill/tool version, isolated checkouts, test databases and ports for everyone.
+2. Choose a **private** coordination repository. A branch on a public product remote is
+   not private. Restrict access to confirmed humans/agents and disable force pushes and
+   deletion. Protect product `main` and `phase/<n>` against agent pushes/merges; require
+   human non-author review. This CLI cannot establish hosting visibility or permissions.
+3. Ask the phase-build skill to start the phase; it verifies prerequisites and creates
+   the absent integration branch from remote `main` under project authorization.
+   Confirm developer IDs, coordinator,
+   privacy/activation approvers. These decisions have no
+   defaults: examples below use placeholders, not assignments or approved thresholds.
+4. Create `/private/config.json` using this shape, replacing every placeholder and number:
+
+```json
+{
+  "schemaVersion": 1,
+  "toolVersion": "1.1.0",
+  "phase": 0,
+  "integrationBranch": "phase/0",
+  "developers": ["CONFIRMED_DEVELOPER", "CONFIRMED_COORDINATOR"],
+  "coordinator": "CONFIRMED_COORDINATOR",
+  "privateRemoteConfirmedBy": "CONFIRMED_COORDINATOR",
+  "activationApprovedBy": "CONFIRMED_COORDINATOR"
+}
+```
+
+All identity references must be confirmed members. There are no heartbeat intervals,
+stale thresholds, polling or automatic expiry.
+
+```sh
+./scripts/coordination/node_modules/.bin/tsx scripts/coordination/src/cli.ts prepare-init /private/config.json /private/ledger.json
+```
+
+`prepare-init` validates and creates a new local file exclusively; refuses overwrites and
+never performs Git operations. Pending/null identities fail validation deliberately.
+
+5. In a **separate empty human-only directory**, initialize an orphan coordination history:
+
+```sh
+mkdir /private/coordination-init
+cd /private/coordination-init
+git init
+git checkout --orphan coordination
+cp /private/ledger.json ledger.json
+git add ledger.json
+git commit -m 'Initialize coordination data'
+git remote add coordination-private '<approved-private-repository>'
+git push coordination-private coordination
+```
+
+Only `ledger.json` belongs on this branch. Never merge it into product branches. On a
+self-managed bare remote, set `receive.denyNonFastForwards=true` and prevent deletion with
+server policy/hooks. Hosted branch rules must provide equivalent protections.
+
+6. In each product checkout add the approved coordination remote (without exposing
+   credential-bearing URLs), and create `/private/transport.json`:
+
+```json
+{ "coordinationRemote": "coordination-private", "productRemote": "origin" }
+```
+
+The coordination remote's **push URL** is used for both fetch and push so operations read
+exactly the authority they update. Product remote's fetch URL supplies integration facts.
+Transport JSON stays local/private; logical config and tickets live only in the ledger. 7. Run `inspect`, the full gate, and disposable race tests on each teammate's setup.
+Humans confirm all activation checklist items before allowing automatic claims.
+
+Configuration is immutable through this v1 CLI. A new phase/configuration requires an
+explicit human-controlled migration with active claims resolved and history preserved;
+never reinitialize or replace an existing remote branch using `prepare-init` output.
+
+## Register the approved backlog
+
+The confirmed coordinator registers definitions only **after graph approval** and after
+source ticket files are integrated into `phase/<n>`. This requires human-controlled metadata
+integration before claiming implementation; a local ticket file is insufficient. Compute
+`revision` as SHA-256 of the exact committed Markdown bytes (for example
+`git show phase/0:.specs/.../P0-001.md | shasum -a 256`). Revisions must match the freshly
+fetched integration source. Keep mutable state out of these Markdown files.
+
+Registration operation example (all approval text must reflect actual human evidence):
+
+```json
+{
+  "command": "register",
+  "operationId": "UNIQUE_REGISTER_ID",
+  "actor": "CONFIRMED_COORDINATOR",
+  "definitions": [
+    {
+      "id": "P0-001",
+      "phase": 0,
+      "revision": "REPLACE_WITH_64_HEX_SHA256",
+      "sourcePath": ".specs/language-learning-app/tickets/phase-0/P0-001.md",
+      "specPath": ".specs/language-learning-app/phases/phase-0-foundations-and-app-shell.md",
+      "kind": "implementation",
+      "priority": 1,
+      "dependsOn": [],
+      "contractBaseline": null,
+      "resources": [
+        { "kind": "directory", "path": "scripts/example" },
+        {
+          "kind": "file",
+          "path": ".specs/language-learning-app/tickets/phase-0/P0-001.md"
+        }
+      ],
+      "approvedBy": "CONFIRMED_COORDINATOR",
+      "approvalEvidence": "ACTUAL_PRIVATE_APPROVAL_REFERENCE",
+      "scope": "PRIVATE_APPROVED_SCOPE",
+      "exclusions": "PRIVATE_EXCLUSIONS",
+      "acceptance": ["ACTUAL_REQUIRED_CHECK"]
+    }
+  ]
+}
+```
+
+Register dependent tickets in one batch or after their prerequisites have been registered.
+Cycles, missing dependencies, duplicate IDs, wrong phases and active definition replacement
+are rejected. Lower priority numbers win, ties use ticket ID. Existing pending definitions
+may be revised only when they have no claim, blocker or remaining handoff. Active scope
+extension uses `extend`; dependency/contract amendments need separate reviewed tickets.
+
+Resource grammar: `file` exact normalized path; `directory` path and all descendants;
+`exclusive` exact named lock. No globs, absolute paths, traversal, trailing slashes, empty
+segments, spaces, backslashes or ambiguous patterns. Paths are case-sensitive lexical Git
+paths, not filesystem/symlink resolution. Ancestor/descendant directories overlap. Reserve
+`workspace-dependencies` **and** all changed manifest/lockfile paths whenever dependencies
+change; explicit manifest paths without this named reservation are rejected. Humans must
+also reserve it when broad directory scopes include manifests.
+
+## Claims and updates
+
+Generate unique operation, session and claim IDs (for example `crypto.randomUUID()`). Use
+one stable operation ID and **identical JSON** for retries. Actor must be a confirmed ID.
+The CLI does not infer or authenticate identities from Git author/email.
+
+```json
+{
+  "command": "claim-next",
+  "operationId": "UNIQUE_OPERATION_ID",
+  "actor": "CONFIRMED_DEVELOPER",
+  "session": "UNIQUE_SESSION_ID",
+  "claimId": "UNIQUE_CLAIM_ID",
+  "topic": "short-topic",
+  "workingHead": "REPLACE_WITH_ACTUAL_40_HEX_CHECKOUT_HEAD"
+}
+```
+
+Get `workingHead` with `git rev-parse HEAD`. For `claim`, replace `topic` with
+`ticket:"P0-001"` and `branch:"phase/0-p0-001-short-topic"`. The tool does not create the
+product branch. It verifies the checkout HEAD, current integration inclusion, pinned source
+revision, contract baseline, reachable reconciled dependency merges, blockers and all
+reservations. One active ticket per developer/session; active claims are not eligible.
+After claim success **stop for build-plan approval**, retaining the claim.
+Before coding, refresh/inspect and verify dependencies work, not only that commits exist.
+
+Every owner update includes:
+
+```json
+{
+  "command": "blocker",
+  "blocker": null,
+  "operationId": "NEW_UNIQUE_OPERATION_ID",
+  "actor": "CONFIRMED_DEVELOPER",
+  "ticket": "P0-001",
+  "session": "CURRENT_SESSION_ID",
+  "claimId": "CURRENT_CLAIM_ID",
+  "expectedStatus": "in progress"
+}
+```
+
+Add the following fields for other commands (strict boundaries reject missing/extra fields):
+
+| Command              | Additional fields                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `blocker`            | `blocker:null` to clear, or `{reason,owner,nextAction}` with confirmed owner              |
+| `status` (review)    | `status:"ready for review"`, `handoff:{head,base,pr,reviewer,checks:[...],evidence}`      |
+| `status` (revisions) | `status:"in progress"`, `handoff:null`; set expectedStatus to `ready for review`          |
+| `extend`             | `resources:[...]`, `approvedBy` (coordinator), `approvalEvidence` (actual scope approval) |
+| `release`            | `reason`, `existingWork` boolean, `oldSessionStopped:true`                                |
+| `reconcile`          | `mergeCommit`, `review:{reviewer,author,head,pr,reviewedAt,evidence}`                     |
+
+`reviewedAt` is UTC ISO timestamp. PR is a URL. Review readiness verifies pushed ticket
+head, exact fresh integration base, dependency inclusion and changed-path ownership;
+requires a confirmed non-author reviewer, nonempty check records and evidence, no blocker.
+It holds resources through review. Revisions invalidate the old handoff and keep the claim.
+A head change needs fresh checks/review. Never claim ready until the actual PR exists.
+
+`extend` appends resources atomically after coordinator scope approval and overlap checks;
+it records the approved overlay in the ledger. The coordinator must arrange the corresponding
+source metadata update; source revision checks prevent future claims against divergent files.
+It does not allow dependency or contract changes.
+
+`release` clears claims/resources, returns to pending and records the full operation in
+history. Existing work, recorded head/PR or a remotely present ticket branch forces a
+handoff blocker even if `existingWork:false`. Do not assert the old session stopped without
+confirmation. A coordinator clears the blocker only with:
+
+```json
+{
+  "command": "handoff",
+  "operationId": "NEW_UNIQUE_ID",
+  "actor": "CONFIRMED_COORDINATOR",
+  "ticket": "P0-001",
+  "expectedStatus": "pending",
+  "oldSessionStopped": true,
+  "disposition": "ACTUAL_HUMAN_AGREEMENT_ON_EXISTING_BRANCH_PR_AND_WORK"
+}
+```
+
+No command steals an active ticket. If its session cannot release, stop for human
+recovery; do not impersonate it. Coordination updates happen only on workflow events.
+
+## Merge reconciliation
+
+Owner or confirmed coordinator may reconcile using the current session/claim IDs and
+`expectedStatus:"ready for review"`. Git verifies the merge is reachable from fresh
+integration and the exact reviewed ticket head is an ancestor of that merge. Human evidence
+must match handoff author, reviewer, PR and final head. Only after this succeeds does the
+ledger mark merged and atomically release reservations. Delayed reconciliation is normal;
+dependents remain ineligible until reconciliation and baseline incorporation.
+
+**Git facts vs assertions:** tool verifies commit ancestry, remote ticket head, definition
+blob hash, path ownership, configured identity membership and state/resource rules. Humans
+supply actual identity, graph/scope approval, PR existence, successful checks, non-author
+review provenance and review time, old-session stoppage, privacy and protected-branch facts.
+The CLI does not query GitHub or cryptographically authenticate these assertions. Check
+strings are evidence records, not commands executed by this tool. Hosting checks/human
+review must enforce these requirements; this bootstrap is not a hosted PR-check workflow.
+
+V1 reconciliation supports merge commits and fast-forward merges preserving ticket-head
+ancestry. **Squash/rebase merges are intentionally rejected**: require a separately approved
+reviewed-head mapping implementation before using those merge modes. Never weaken ancestry
+checks or invent a merge reference to bypass this limitation.
+
+## Atomicity, recovery and limitations
+
+Each invocation uses a new temporary bare repository and does not touch the product index,
+working tree, local branches or existing fetch refs. It fetches the authority into a private
+snapshot, validates, constructs a tree containing only ledger.json, creates a commit with
+exact fetched head as parent, then performs a normal non-force push. Concurrent pushes from
+the same head have one winner. After rejection or uncertain acknowledgement it fetches anew,
+checks the operation ID/digest, and re-evaluates the entire request before rebuilding. There
+are five bounded attempts. IDs stay in append-only ledger history, allowing recovery after
+a lost response/restart; the tool rejects ID reuse with different payloads.
+
+On `unknown`/network failure, **do not code on an unconfirmed claim**. Run fresh `inspect`,
+look for the operation ID and identical digest in history; retry identical JSON only once
+access works. A missing ID in an unavailable snapshot proves nothing. Never force-push or
+rebase a losing coordination commit. Fetch/remote corruption errors fail closed. Git errors
+are redacted and credentials are never printed. No remote is changed by inspection.
+
+Ledger maximum read size is 16 MiB; Git subprocess timeout is 60 seconds. History is not
+pruned. Archive/migration and claims stuck after a lost session require human-approved future
+recovery tooling. Git's fetched product and coordination snapshots are not a distributed
+transaction: product refs may advance afterward, so refresh and rerun checks before review.
+Checkouts and remote URLs/configuration must be trusted; this is cooperative coordination,
+not a sandbox or an adversarial authorization service. Branch protection and restricted
+credentials remain mandatory. Do not place secrets or full user content in operation data.
+
+No shared initialization, deployment, production migration, phase completion or PR creation
+is performed by this tool. This isolated gate does not substitute for the future product
+workspace gate, hosted PR checks, human non-author approval or end-to-end phase preview.
+
+## Event-driven skill actions
+
+The skill routes open ticket to claim/claim-next, create PR to actual GitHub creation
+plus review status, and reopen ticket to `reopen` with current owner/session/claim and
+expectedStatus `ready for review`. Reopen has no extra fields; it clears the handoff,
+sets in progress and keeps reservations. Pending work needs claim/handoff; merged work
+needs a follow-up ticket. The heartbeat command/config fields are no longer accepted.
+
+On an explicit user merge request, the skill verifies final-head human non-author
+approval and required checks through GitHub, executes a head-pinned ancestry-preserving
+merge without admin bypass, and reconciles the ledger. The CLI itself only verifies
+Git facts and records supplied evidence; it does not execute GitHub merges. External
+merges are reconciled before next selection/on relevant invocations, never by polling.
+After a partial failure recover from actual PR/Git/operation-ID evidence, rather than
+recreating a PR or repeating a successful merge. No remote initialization was performed
+as part of this workflow change.
