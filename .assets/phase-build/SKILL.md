@@ -192,7 +192,11 @@ The document is planning metadata, not a mutable status authority: no owners,
 claims, lifecycle states, blockers, branches, or PR references. Ticket definitions
 remain the per-ticket source; keep the table consistent with them. Integrate the initial
 graph into `main` together with the ticket definitions, before `phase/<n>` is created;
-later revisions integrate into `phase/<n>`. Approved backlog or dependency
+later revisions integrate into `phase/<n>`. If `phase/<n>` already exists without the
+initial graph, still land the graph on `main` first, then open a PR from the merged `main`
+commit into `phase/<n>`; humans review and merge it. Never push it to `phase/<n>`
+directly. Register only after verifying the definitions are reachable from `phase/<n>`.
+Approved backlog or dependency
 revisions update this document (bump its revision and record the new approval) in
 the same change as the affected ticket definitions. Reserve it in the closeout
 ticket's metadata paths so the coordinator can link it from the phase report.
