@@ -3,6 +3,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import {
   applyTheme,
   DARK_SCHEME_QUERY,
+  getThemeStorage,
   readThemePreference,
   resolveTheme,
   writeThemePreference,
@@ -12,7 +13,7 @@ import { ThemeContext, type ThemeContextValue } from "./theme-context";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(() =>
-    readThemePreference(window.localStorage),
+    readThemePreference(getThemeStorage()),
   );
   const systemPrefersDark = useMediaQuery(DARK_SCHEME_QUERY);
   const resolved = resolveTheme(preference, systemPrefersDark);
@@ -26,7 +27,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       preference,
       resolved,
       setPreference: (next) => {
-        writeThemePreference(window.localStorage, next);
+        writeThemePreference(getThemeStorage(), next);
         setPreferenceState(next);
       },
     }),

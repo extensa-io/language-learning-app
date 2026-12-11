@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { installMatchMedia, viewports } from "@/test/match-media";
 import { renderApp } from "@/test/render-app";
 import { THEME_STORAGE_KEY } from "./theme";
@@ -54,5 +54,24 @@ describe("theme toggle", () => {
       await screen.findByRole("menuitemradio", { name: "Dark" }),
     ).toHaveAttribute("aria-checked", "true");
     expect(document.documentElement).toHaveClass("dark");
+  });
+
+  describe("when the browser blocks localStorage", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("falls back to system and still switches themes", async () => {
+      vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+        throw new DOMException("Access denied", "SecurityError");
+      });
+      installMatchMedia({ width: viewports.phone, prefersDark: true });
+      renderApp();
+      await screen.findByRole("button", { name: "Account menu" });
+      expect(document.documentElement).toHaveClass("dark");
+
+      await chooseTheme("Light");
+      expect(document.documentElement).not.toHaveClass("dark");
+    });
   });
 });

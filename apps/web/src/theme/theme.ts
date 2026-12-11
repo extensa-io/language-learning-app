@@ -8,10 +8,20 @@ export type ResolvedTheme = Exclude<ThemePreference, "system">;
 export const THEME_STORAGE_KEY = "parlot.theme";
 export const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
+/** Returns localStorage, or null when the browser blocks access to it (the getter can throw). */
+export function getThemeStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 /** Reads the stored preference; missing, invalid or unreadable values fall back to system. */
 export function readThemePreference(
-  storage: Pick<Storage, "getItem">,
+  storage: Pick<Storage, "getItem"> | null,
 ): ThemePreference {
+  if (!storage) return "system";
   try {
     const parsed = themePreferenceSchema.safeParse(
       storage.getItem(THEME_STORAGE_KEY),
@@ -23,9 +33,10 @@ export function readThemePreference(
 }
 
 export function writeThemePreference(
-  storage: Pick<Storage, "setItem">,
+  storage: Pick<Storage, "setItem"> | null,
   preference: ThemePreference,
 ): void {
+  if (!storage) return;
   try {
     storage.setItem(THEME_STORAGE_KEY, preference);
   } catch {
