@@ -65,7 +65,10 @@ coordinated ports. Work in the user's current checkout: never create additional
 worktrees, clones, or working folders unless the user asks. Never run two agents in
 one working directory. Switch branches in the current checkout only when uncommitted
 changes carry over cleanly; never stash, reset, discard, or overwrite unrelated work,
-and stop and ask if they would conflict. Test commands must not drop or mutate
+and stop and ask if they would conflict. Carried-over changes are not ticket work:
+recorded checks must reflect the committed ticket tree (for example CI on the pushed
+head). If unrelated working changes could affect local checks, stop and ask before
+running or recording them. Test commands must not drop or mutate
 another session's database.
 
 For Parlot, ticket definitions live in `.specs/language-learning-app/tickets/phase-<n>/`.
