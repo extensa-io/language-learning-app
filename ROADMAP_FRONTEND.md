@@ -1,6 +1,6 @@
 # Frontend Roadmap
 
-Grouped by the project phases. Specs for each item live in `.specs/frontend/phase-<n>/`. Phase 0 is already underway, so its items are refinements of existing Phase 0 scope.
+Grouped by the project phases. Find the spec for any item through the index in `.specs/frontend/README.md`. Specs usually live in `.specs/frontend/phase-<n>/` for the item's own phase, but a split-phase item can have its spec in a later phase folder. For example, the Phase 0 Typed API Client is detailed in `phase-1/04-api-client-and-mocks.md`, which covers both its Phase 0 and Phase 1 parts. Phase 0 is already underway, so its items are refinements of existing Phase 0 scope.
 
 ## Phase 0: Foundations and app shell (underway)
 
