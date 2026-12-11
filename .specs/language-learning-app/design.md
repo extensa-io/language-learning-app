@@ -132,7 +132,7 @@ Computed in `packages/engine/src/gamification.ts`, always accrued, displayed onl
 
 ## Components and responsive strategy
 
-shadcn/ui components generated into `apps/web/src/components/ui/`, styled by the tokens. Icons from lucide-react. Forms with react-hook-form and the contracts schemas. Server state through TanStack Query with query keys per resource; no global client state library. Mobile first with Tailwind default breakpoints (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). Below `md`, a bottom tab bar (Today, Learn, Library, Settings, plus Admin for admins). From `lg`, a left sidebar. Touch targets at least 44 px. The PWA manifest makes the app installable on Android; the service worker caches only the app shell, never API data.
+shadcn/ui components generated into `apps/web/src/components/ui/`, styled by the tokens. Icons from lucide-react. Forms with react-hook-form and the contracts schemas. Server state through TanStack Query with query keys per resource; no global client state library. Mobile first with Tailwind default breakpoints (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). Below `lg` (including tablet widths), a bottom tab bar (Today, Learn, Library, Settings, plus Admin for admins). From `lg`, a left sidebar. Touch targets at least 44 px. The PWA manifest makes the app installable on Android; the service worker caches only the app shell, never API data.
 
 ## Signature feature UI
 
