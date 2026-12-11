@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph Repo["Repository"]
+    GS["Golden sets per language<br/>exercises + labeled answers<br/>(correct / minor / wrong)"]
+    DS["pt-PT drift set<br/>generated samples"]
+    PR["Prompt or model change<br/>in a pull request"]
+  end
+  PR --> CI["CI eval job<br/>(GitHub Actions)"]
+  GS --> CI
+  DS --> CI
+  CI --> GW["Model gateway<br/>(same code path as prod)"]
+  GW --> M1["Grader agreement %<br/>vs. labels"]
+  GW --> M2["Drift rate<br/>word lists + model judge"]
+  M1 --> T{"Agreement too low or<br/>drift too high?"}
+  M2 --> T
+  T -- yes --> F["Fail the check,<br/>post diff on the PR"]
+  T -- no --> OK["Pass; store eval_runs<br/>result for the demo"]

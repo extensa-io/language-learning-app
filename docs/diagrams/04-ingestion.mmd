@@ -1,0 +1,23 @@
+sequenceDiagram
+  actor U as Learner
+  participant P as PWA
+  participant A as Fastify API
+  participant L as Lemmatizer fn
+  participant M as Atlas
+  participant G as Model gateway
+  U->>P: Paste a link or article text
+  P->>A: POST /articles {language, url | text}
+  A->>A: Fetch page, extract main text
+  A->>L: POST /lemmatize {language, text}
+  L-->>A: sentences[], tokens[] with lemma + POS
+  A->>M: insertOne(articles), insertMany(sentences)
+  Note over M: autoEmbed index embeds article text<br/>asynchronously with Voyage
+  A->>M: aggregate: article lemmas vs learner's known cards
+  M-->>A: coverage % and unknown lemmas
+  opt Not yet analysed (shared, cached once)
+    A->>G: analyse article (CEFR estimate, topics)
+    G-->>A: analysis JSON
+    A->>M: update articles.analysis
+  end
+  A-->>P: article + coverage + unknown-word spans
+  P-->>U: Reader with unknown words highlighted
