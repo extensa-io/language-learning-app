@@ -2,7 +2,7 @@
 name: phase-build
 description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
 metadata:
-  version: "2.4.0"
+  version: "2.6.0"
 ---
 
 # Phase build
@@ -19,8 +19,9 @@ and stop affected operations.
 
 ## Modes and approval gates
 
-- **Start phase**: verify prerequisites and, when authorized by project policy, create
-  and push the absent integration branch from verified remote `main`. Then plan tickets.
+- **Start phase**: verify prerequisites and plan tickets. The approved initial ticket
+  graph merges into `main` first; then, when authorized by project policy, create and
+  push the absent integration branch from verified remote `main`, so it contains them.
 - **Plan phase**: inspect the current phase, propose a ticket dependency graph,
   priorities, resource reservations, review needs, and closeout ownership; STOP
   for approval. After approval, write the ticket graph document and ticket
@@ -109,8 +110,11 @@ starts only when its preceding release and other prerequisites are verified.
 
 ## Step 2 — Start and plan the current phase
 
-For Parlot, a user request to start phase `<n>` authorizes creating and pushing the
-absent `phase/<n>` integration ref from the exact freshly fetched remote `main` commit.
+For Parlot, a user request to start phase `<n>` authorizes planning, pushing the approved
+graph on `phase/<n>-ticket-graph` (branched from `main`) with a PR targeting `main`, and,
+once a human has merged that PR, creating and pushing the absent `phase/<n>` integration
+ref from the exact freshly fetched remote `main` commit. The tickets thus live on the
+default branch from the start of the phase.
 Verify prerequisites first. Use the approved product remote and normal push; verify
 and record the resulting remote ref. If it already exists, inspect and use it without
 resetting, rewriting or directly advancing it. Do not disturb unrelated working changes;
@@ -153,12 +157,15 @@ After the human approves the graph, first record it next to the phase spec in th
 phases folder as `phase-<n>-<slug>-tickets.md`, reusing the phase spec's file
 slug (Parlot: `.specs/language-learning-app/phases/phase-0-foundations-and-app-shell-tickets.md`).
 Do not edit the phase spec itself; it stays the scope authority. Write it in the same
-presentation form approved in the conversation, keeping the summary table:
+presentation form approved in the conversation, keeping the summary table. The initial
+graph merges before `phase/<n>` exists, so its integration branch commit is `pending`;
+record the actual `main` commit the branch was created from in the next graph revision
+or the phase report, never the graph branch's merge base.
 
 ```markdown
 # Phase <n> ticket graph
 
-- Phase spec: <path> · Integration branch: `phase/<n>` from `<commit>`
+- Phase spec: <path> · Integration branch: `phase/<n>` from `<commit | pending>`
 - Approved by: <confirmed human> · Approval evidence: <actual reference> · Revision: <n>
 
 | ID | Kind | Pri | Depends on | Scope | Reserved paths/resources |
@@ -183,8 +190,13 @@ presentation form approved in the conversation, keeping the summary table:
 
 The document is planning metadata, not a mutable status authority: no owners,
 claims, lifecycle states, blockers, branches, or PR references. Ticket definitions
-remain the per-ticket source; keep the table consistent with them. Integrate it into
-`phase/<n>` together with the ticket definitions. Approved backlog or dependency
+remain the per-ticket source; keep the table consistent with them. Integrate the initial
+graph into `main` together with the ticket definitions, before `phase/<n>` is created;
+later revisions integrate into `phase/<n>`. If `phase/<n>` already exists without the
+initial graph, still land the graph on `main` first, then open a PR from the merged `main`
+commit into `phase/<n>`; humans review and merge it. Never push it to `phase/<n>`
+directly. Register only after verifying the definitions are reachable from `phase/<n>`.
+Approved backlog or dependency
 revisions update this document (bump its revision and record the new approval) in
 the same change as the affected ticket definitions. Reserve it in the closeout
 ticket's metadata paths so the coordinator can link it from the phase report.
@@ -307,7 +319,7 @@ remain reserved for closeout, not incidental edits by each developer.
 CodeRabbit is configured through repository-root `.coderabbit.yaml` to review non-draft
 PRs to phase branches and the default branch. Read its actual review comments, address
 valid findings within ticket ownership, explain rejected suggestions and rerun affected
-checks. Qualifying CodeRabbit approval replaces human review only for routine minimal/low-risk PRs; sensitive or higher-risk changes still need human non-author approval. Never publish private
+checks. Qualifying CodeRabbit approval replaces human review for PRs up to high merge risk; sensitive paths and critical-risk changes still need human non-author approval. Never publish private
 spec/ledger text in replies; review path exclusions do not make tracked files private.
 
 When checks and handoff evidence are ready, commit ticket-owned changes, push the
@@ -322,8 +334,11 @@ return to `in progress` through the command. Agent review assistance never repla
 risk-based review; agents never self-approve PRs. Qualifying bot approval permits
 automatic merge; sensitive cases require final-head human approval and a merge request.
 
-After integration merges, refresh open branches and rerun the full gate before final
-review. Do not rebase dirty unrelated work or resolve out-of-ownership conflicts.
+After integration merges, refresh an open branch only when needed: before recording a
+review handoff, when GitHub reports a conflict, or when the ticket depends on the merged
+work. Do not merge the baseline into a PR already in review just because the phase
+branch moved: a new head needs a fresh CodeRabbit assessment and withdraws its approval.
+After a needed refresh, rerun the full gate, push, and comment `@coderabbitai review`. Do not rebase dirty unrelated work or resolve out-of-ownership conflicts.
 Published branch rewrites need the project's explicit authorization and must use
 `--force-with-lease`, never unconditional force. A changed head requires fresh review.
 
@@ -408,7 +423,8 @@ never publish its output or turn it into mutable ticket/Issue state.
 ### Approved definitions and claims
 
 After graph approval, write the phase ticket graph document and ticket Markdown, then have humans integrate the metadata
-into `phase/<n>` before registration/implementation claims. The confirmed coordinator
+into `main` (initial graph, before `phase/<n>` exists) or `phase/<n>` (later revisions),
+and verify it is in `phase/<n>`, before registration/implementation claims. The confirmed coordinator
 submits a `register` operation with unique operationId, actor and definitions matching
 `definitionSchema`: ID, phase, SHA-256 revision of exact integrated source bytes,
 sourcePath, specPath, kind, priority, dependsOn, nullable contractBaseline, resources,
@@ -450,7 +466,7 @@ handoff. Updates happen only on workflow events; no heartbeat, polling or expiry
   Record real check results, PR existence and qualifying human or CodeRabbit identity;
   nonempty strings are not proof. Retain claims through review.
 - Revisions use status `in progress`, handoff null and expectedStatus `ready for review`.
-  Refresh integration, incorporate merged work, rerun the full gate, update the PR and
+  Refresh integration when needed (see above), rerun the full gate, update the PR and
   submit a fresh handoff. Published rebase needs explicit authorization and force-with-lease.
   Stop at handoff; never automatically claim another ticket or approve a PR.
   Merge only on an explicit user request after verified human non-author approval.
@@ -481,7 +497,7 @@ Phase closeout remains coordinator-owned with full gate/report/human preview evi
 
 ### Same-version teammate installation
 
-Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.4.0.
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.6.0.
 Humans integrate it with tooling, then teammates replace their installed directory:
 
 ```sh
@@ -508,7 +524,7 @@ with current actor/session/claim and expectedStatus `ready for review`; it clear
 old handoff, sets in progress and retains reservations. Pending released work needs
 explicit handoff/new claim; merged work needs a new follow-up ticket.
 
-“Merge PR” authorizes ticket merge execution, not self-approval. Low-risk tickets may also merge automatically after qualifying CodeRabbit approval within their approved workflow.
+“Merge PR” authorizes ticket merge execution, not self-approval. Tickets within the CodeRabbit risk limit may also merge automatically after qualifying CodeRabbit approval within their approved workflow.
 Use GitHub to verify target phase branch, actual final head, required successful checks,
 no requested changes, and approval of that exact head under the risk-based review policy. Stop
 if any evidence is missing. Use `gh pr merge <PR> --repo <product-repo> --merge
@@ -522,11 +538,16 @@ and next action without inventing successful shared state. No background job is 
 ## Risk-based automatic review and merge
 
 Use `.coderabbit.yaml` and `scripts/coordination/src/review-policy.ts` as matching
-changed-path rules. Human review is mandatory for sensitive paths, higher-than-low risk,
-missing assessment or skipped review. For routine minimal/low-risk changes, verify the
+changed-path rules. Human review is mandatory for sensitive paths, critical risk,
+missing assessment or skipped review. For changes up to high merge risk, verify the
 actual CodeRabbit GitHub APPROVED review on the exact current head, successful required
 checks, no requested changes and no unresolved major/critical findings. A green review
-completion status alone is not approval. If plan features are unavailable, do not fake
+completion status alone is not approval. Re-verify immediately before merging, in the
+same step: CodeRabbit can dismiss its own approval minutes later (for example when a new
+head's assessment is stale), and its summary then says "Automatic approval withheld".
+If the latest bot review on the head is not APPROVED or the summary says withheld, do
+not merge; an approval seen earlier is not evidence. If only the assessment is stale,
+comment `@coderabbitai review` and wait for it. If plan features are unavailable, do not fake
 assessment or approval: stop for human review.
 
 After recording the actual PR handoff with reviewer `coderabbitai[bot]`, the agent may
