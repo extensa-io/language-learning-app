@@ -8,7 +8,7 @@ scope. Commands below are prompts to the agent, not shell commands unless marked
 
 | Activity | Agent | Human |
 |---|---|---|
-| Start phase | Verify prerequisites; create/push absent phase branch | Request start |
+| Start phase | Verify prerequisites; plan; ticket graph PR to `main`; then create/push absent phase branch from `main` | Request start; merge graph PR |
 | Plan backlog | Propose graph, paths/resources and checks | Approve graph |
 | Create tickets | Write approved definitions; prepare metadata handoff | Non-author review and integration |
 | Register backlog | Confirmed coordinator's agent registers definitions | Confirm coordinator and actual approval |
@@ -45,7 +45,7 @@ Git for that shared record; it is separate from the application code.
    event-driven updates after ticket/PR actions. There is no polling, heartbeat or expiry.
 
 The shared record is initialized on the private tracker's `coordination` branch with
-GitHub usernames `extensa-io`, `nraboy` and `MMBazel`; `extensa-io` is coordinator.
+GitHub usernames `extensa-io`, `nraboy` and `mikikob-mongodb`; `extensa-io` is coordinator.
 There are no registered tickets yet. Confirm teammate access before they claim work.
 Branch protection is optional and does not block concurrent claiming; no GitHub upgrade
 is needed. Keep the tracker private and let the skill update its ledger through normal
@@ -54,8 +54,9 @@ pushes. Never manually force-push or delete the coordination branch.
 ### Once per teammate
 
 1. Clone the repository into your own directory and get the reviewed changes.
-   Never run two agents in the same working directory. If you need two sessions, ask
-   your agent to help prepare separate worktrees and separate test databases/ports.
+   Never run two agents in the same working directory. Agents work in your current
+   checkout and never create extra worktrees or clones on their own; if you want a
+   second session, create that clone yourself with its own test database and ports.
 2. Tell your agent:
 
 ```text
@@ -83,10 +84,11 @@ Tell the agent:
 /skill:phase-build start Phase 0 and plan its tickets
 ```
 
-The agent reads current policy/specs/status, verifies prerequisites, fetches remote
-main and creates/pushes the absent `phase/0` from that exact baseline. An existing
-phase branch is inspected and reused, never overwritten or directly advanced.
-Then it proposes the dependency graph and stops for your approval.
+The agent reads current policy/specs/status, verifies prerequisites, proposes the
+dependency graph and stops for your approval. After the graph merges into `main`
+(section 2), it fetches remote main and creates/pushes the absent `phase/0` from that
+exact baseline. An existing phase branch is inspected and reused, never overwritten
+or directly advanced.
 
 Review scope coverage, ticket sizes, dependencies, contract delivery, path/resource
 conflicts, acceptance checks and coordinator-owned closeout. Do not approve a phase
@@ -103,7 +105,10 @@ They live in `.specs/language-learning-app/tickets/phase-<n>/` and contain scope
 exclusions, dependencies, allowed paths/resources, checks and decisions—not mutable
 claim ownership or lifecycle status.
 
-Humans review and integrate this metadata into `phase/<n>`. Then ask the confirmed
+The agent pushes them on `phase/<n>-ticket-graph` from `main` and opens a PR to
+`main`, so the backlog is visible on the default branch. Humans review and merge it;
+the agent then creates `phase/<n>` from that `main` commit. Later backlog revisions
+target `phase/<n>`. Then ask the confirmed
 coordinator's agent to register the approved backlog using the coordination tool.
 Registration pins exact integrated source hashes. This is required before claims;
 local unintegrated Markdown is not enough.

@@ -8,7 +8,7 @@ pnpm --dir scripts/coordination install --frozen-lockfile
 pnpm --dir scripts/coordination check
 ```
 
-Run the CLI **from your isolated product checkout**, not the tooling directory:
+Run the CLI **from your product checkout root**, not the tooling directory:
 
 ```sh
 pnpm --dir scripts/coordination exec tsx src/cli.ts # usage only; cwd is tooling directory
@@ -30,7 +30,7 @@ This implementation does **not** initialize a shared branch. Agents must not exe
 following remote initialization workflow. A human must:
 
 1. Review/integrate tooling and workflow with a human non-author reviewer. Confirm one
-   skill/tool version, isolated checkouts, test databases and ports for everyone.
+   skill/tool version, one clone per developer, test databases and ports for everyone.
 2. Choose a **private** coordination repository. A branch on a public product remote is
    not private. Give only the team access. Use normal pushes; never force-push or delete
    the coordination branch. Hosted branch protection is optional, not an activation
