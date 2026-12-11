@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { envErrorMessage, parseEnv } from "./env.ts";
+
+const secret = "s3cret-value-never-logged";
+
+const valid = {
+  MONGODB_URI: `mongodb://app:${secret}@localhost:27017/?directConnection=true`,
+  MONGODB_DB: "parlot",
+  APP_ORIGIN: "http://localhost:5173",
+  LEMMATIZER_URL: "http://localhost:8001",
+  LEMMATIZER_TOKEN: secret,
+  LOG_LEVEL: "info",
+};
+
+const without = (name: keyof typeof valid) => {
+  const copy: Record<string, string> = { ...valid };
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- test helper removes one known key
+  delete copy[name];
+  return copy;
+};
+
+describe("parseEnv", () => {
+  it("accepts a valid environment", () => {
+    expect(parseEnv(valid)).toStrictEqual({ ok: true, value: valid });
+  });
+
+  it("defaults LOG_LEVEL to info", () => {
+    const result = parseEnv(without("LOG_LEVEL"));
+    expect(result.ok && result.value.LOG_LEVEL).toBe("info");
+  });
+
+  it.each([
+    "MONGODB_URI",
+    "MONGODB_DB",
+    "APP_ORIGIN",
+    "LEMMATIZER_URL",
+    "LEMMATIZER_TOKEN",
+  ] as const)("fails when %s is missing", (name) => {
+    expect(parseEnv(without(name))).toStrictEqual({
+      ok: false,
+      error: { invalid: [name] },
+    });
+  });
+
+  it.each([
+    ["MONGODB_URI", `https://${secret}@example.com`],
+    ["MONGODB_DB", `bad/${secret}`],
+    ["APP_ORIGIN", `not-a-url-${secret}`],
+    ["APP_ORIGIN", `ftp://${secret}.example.com`],
+    ["LEMMATIZER_URL", `nope-${secret}`],
+    ["LEMMATIZER_TOKEN", ""],
+    ["LOG_LEVEL", `loud-${secret}`],
+  ] as const)("fails when %s is malformed", (name, value) => {
+    expect(parseEnv({ ...valid, [name]: value })).toStrictEqual({
+      ok: false,
+      error: { invalid: [name] },
+    });
+  });
+
+  it("never includes values in the result or message", () => {
+    const result = parseEnv({
+      MONGODB_URI: `https://${secret}`,
+      MONGODB_DB: `bad/${secret}`,
+      APP_ORIGIN: secret,
+      LEMMATIZER_URL: secret,
+      LOG_LEVEL: secret,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(JSON.stringify(result)).not.toContain(secret);
+    const message = envErrorMessage(result.error);
+    expect(message).not.toContain(secret);
+    expect(message).toBe(
+      "Missing or invalid environment variables: MONGODB_URI, MONGODB_DB, APP_ORIGIN, LEMMATIZER_URL, LEMMATIZER_TOKEN, LOG_LEVEL",
+    );
+  });
+});
