@@ -19,15 +19,21 @@ export type AppDeps = {
 
 export const dbPingTimeoutMs = 1_000;
 
+/**
+ * Pings within the deadline. When the deadline passes the command is aborted, so a
+ * stalled connection is released instead of holding a pool slot indefinitely.
+ */
 const pingDb = async (db: Db): Promise<DbStatus> => {
+  const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<"down">((resolve) => {
     timer = setTimeout(() => {
+      controller.abort();
       resolve("down");
     }, dbPingTimeoutMs);
   });
   const ping = db
-    .command({ ping: 1 })
+    .command({ ping: 1 }, { signal: controller.signal })
     .then((): DbStatus => "ok")
     .catch((): DbStatus => "down");
   try {

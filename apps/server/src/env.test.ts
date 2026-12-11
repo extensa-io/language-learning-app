@@ -44,6 +44,8 @@ describe("parseEnv", () => {
 
   it.each([
     ["MONGODB_URI", `https://${secret}@example.com`],
+    ["MONGODB_URI", "mongodb://"],
+    ["MONGODB_URI", `mongodb://${secret}@host:notaport`],
     ["MONGODB_DB", `bad/${secret}`],
     ["APP_ORIGIN", `not-a-url-${secret}`],
     ["APP_ORIGIN", `ftp://${secret}.example.com`],

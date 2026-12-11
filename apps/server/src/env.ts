@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { err, ok, type Result } from "@parlot/contracts";
+import { mongoUriSchema } from "@parlot/db";
 
 export const logLevelSchema = z.enum([
   "fatal",
@@ -14,7 +15,7 @@ export const logLevelSchema = z.enum([
 export type LogLevel = z.infer<typeof logLevelSchema>;
 
 export const envSchema = z.object({
-  MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
+  MONGODB_URI: mongoUriSchema,
   MONGODB_DB: z.string().regex(/^[A-Za-z0-9_-]{1,63}$/),
   APP_ORIGIN: z.url({ protocol: /^https?$/ }),
   LEMMATIZER_URL: z.url({ protocol: /^https?$/ }),

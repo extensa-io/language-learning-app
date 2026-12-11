@@ -22,6 +22,7 @@ describe("parseMigrateEnv", () => {
   it.each([
     ["MONGODB_URI", { MONGODB_DB: "parlot" }],
     ["MONGODB_URI", { ...valid, MONGODB_URI: "postgres://s3cret-pass@host" }],
+    ["MONGODB_URI", { ...valid, MONGODB_URI: "mongodb://" }],
     ["MONGODB_DB", { MONGODB_URI: valid.MONGODB_URI }],
     ["MONGODB_DB", { ...valid, MONGODB_DB: "bad name/s3cret-pass" }],
   ])("names %s without echoing values", (name, source) => {

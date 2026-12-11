@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { closeClients, getClient } from "./client.ts";
 import { applyIndexes, type ApplyIndexesSummary } from "./indexes.ts";
+import { mongoUriSchema } from "./uri.ts";
 
 const migrateEnvSchema = z.object({
-  MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
+  MONGODB_URI: mongoUriSchema,
   MONGODB_DB: z.string().regex(/^[A-Za-z0-9_-]{1,63}$/),
 });
 

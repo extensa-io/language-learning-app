@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { MongoClient } from "mongodb";
 import {
   closeClients,
   getClient,
@@ -7,7 +8,7 @@ import {
 } from "@parlot/db";
 import { healthPath, healthResponseSchema } from "@parlot/contracts";
 import { buildApp, dbPingTimeoutMs } from "./app.ts";
-import { captureLogs } from "./test-support.ts";
+import { captureLogs, startStallingProxy } from "./test-support.ts";
 
 afterAll(async () => {
   await closeClients();
@@ -61,4 +62,60 @@ describe(`GET ${healthPath}`, () => {
       expect(logs.text()).not.toContain(leak);
     }
   });
+
+  it("aborts a ping that stalls after the connection is established", async () => {
+    const target = new URL(testDatabaseUri());
+    const proxy = await startStallingProxy({
+      host: target.hostname,
+      port: Number(target.port || "27017"),
+    });
+    const client = new MongoClient(
+      `mongodb://127.0.0.1:${String(proxy.port)}/?directConnection=true`,
+      {
+        monitorCommands: true,
+        maxPoolSize: 2,
+        serverSelectionTimeoutMS: 2_000,
+      },
+    );
+    let started = 0;
+    let finished = 0;
+    client.on("commandStarted", () => {
+      started += 1;
+    });
+    client.on("commandSucceeded", () => {
+      finished += 1;
+    });
+    client.on("commandFailed", () => {
+      finished += 1;
+    });
+    const app = buildApp({
+      db: client.db(uniqueTestDatabaseName("health_stall")),
+      version: "0.0.0",
+      logLevel: "silent",
+    });
+    try {
+      const before = await app.inject({ method: "GET", url: healthPath });
+      expect(before.json()).toMatchObject({ db: "ok" });
+
+      proxy.stall();
+      // More stalled probes than pool slots: each must be cancelled to free its slot.
+      for (let probe = 0; probe < 4; probe += 1) {
+        const started = Date.now();
+        const response = await app.inject({ method: "GET", url: healthPath });
+        expect(response.json()).toMatchObject({ db: "down" });
+        expect(Date.now() - started).toBeLessThan(dbPingTimeoutMs + 500);
+      }
+      // No command may be left waiting on the stalled connection.
+      await vi.waitFor(
+        () => {
+          expect(finished).toBe(started);
+        },
+        { timeout: 2_000 },
+      );
+    } finally {
+      await app.close();
+      await proxy.close();
+      await client.close(true);
+    }
+  }, 15_000);
 });
