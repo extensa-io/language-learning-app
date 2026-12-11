@@ -4,8 +4,11 @@ Zod schemas shared by the API server and the web client. Types are derived with
 `z.infer`; fixtures in `src/fixtures/` are validated against these schemas and are
 reusable as MSW handler payloads.
 
-> Status: proposal awaiting consumer agreement. Schemas are written only after the
-> behavior below is agreed.
+Behavior below was agreed with the API consumer before the schemas were written.
+Changes require a separate reviewed contract amendment.
+
+Exports: `@parlot/contracts` (schemas, types, `ok`/`err`, `resultSchema`, route paths)
+and `@parlot/contracts/fixtures` (valid and intentionally invalid payloads).
 
 ## Result and errors
 
@@ -33,10 +36,11 @@ serialized.
 | `conflict`         | 409         |
 | `rate_limited`     | 429         |
 | `provider_error`   | 502         |
-| `internal_error`\* | 500         |
+| `internal_error`   | 500         |
 
-\* Open question: the agreed code list has no code for unexpected failures. Proposed:
-add `internal_error` with the fixed message `"Something went wrong."`.
+`internal_error` covers unexpected failures and always carries the fixed message
+`"Something went wrong."` (`internalErrorMessage`). The mapping is exported as
+`errorHttpStatus`.
 
 The client maps transport failures (network error, non-JSON body, body failing its
 schema) to `validation_error` locally; these never come from the server.
