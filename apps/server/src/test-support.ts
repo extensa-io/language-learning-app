@@ -1,4 +1,5 @@
 import { createServer, connect, type Socket } from "node:net";
+import { MongoClient } from "mongodb";
 import type { LogDestination } from "./logger.ts";
 
 /** Collects log lines in memory so tests can assert on what was written. */
@@ -67,4 +68,18 @@ export const startStallingProxy = async (target: {
       });
     },
   };
+};
+
+/**
+ * The first host of a connection string, parsed by the driver so multi-host strings
+ * work. Returns null for `mongodb+srv` (hosts come from DNS) or socket paths.
+ */
+export const firstMongoHost = (
+  uri: string,
+): { host: string; port: number } | null => {
+  const options = new MongoClient(uri).options;
+  if (options.srvHost !== undefined) return null;
+  const first = options.hosts[0];
+  if (first?.host === undefined) return null;
+  return { host: first.host, port: first.port ?? 27017 };
 };
