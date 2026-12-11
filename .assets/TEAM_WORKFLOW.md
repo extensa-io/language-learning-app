@@ -53,25 +53,41 @@ pushes. Never manually force-push or delete the coordination branch.
 
 ### Once per teammate
 
-1. Clone the repository into your own directory and get the reviewed changes.
-   Never run two agents in the same working directory. Agents work in your current
-   checkout and never create extra worktrees or clones on their own; if you want a
-   second session, create that clone yourself with its own test database and ports.
-2. Tell your agent:
+1. Clone the **product** repository (`extensa-io/language-learning-app`) into your own
+   directory. Do not clone the tracker: it is added below as a second Git remote of
+   this same checkout, and none of its files are checked out. Never run two agents in
+   the same working directory. Agents work in your current checkout and never create
+   extra worktrees or clones on their own; if you want a second session, create that
+   clone yourself with its own test database and ports.
+2. From the product checkout root, connect the ledger, install the tooling and the
+   skill (requires Node and pnpm; you need access to the private tracker repository):
 
-```text
-Prepare my local phase-build setup from this repository. Install the distribution
-skill and tooling, run its checks, and help configure access to the team's existing
-coordination record. My confirmed developer ID is <the name agreed by the team>.
-Do not initialize a new shared record or change remote branches.
+```sh
+git fetch origin
+git remote add coordination-private https://github.com/extensa-io/language-learning-app-tracker.git
+git fetch coordination-private coordination
+mkdir -p ~/.config/parlot
+echo '{ "coordinationRemote": "coordination-private", "productRemote": "origin" }' > ~/.config/parlot/transport.json
+pnpm --dir scripts/coordination install --frozen-lockfile
+pnpm --dir scripts/coordination check
+mkdir -p ~/.agents/skills/phase-build
+git show origin/main:.assets/phase-build/SKILL.md > ~/.agents/skills/phase-build/SKILL.md
 ```
 
-The agent can install `.assets/phase-build/SKILL.md`, install/check the tooling and
-prepare local connection settings. You supply the team's agreed identity and remote
-information. Reload/start a new agent session after installing the skill.
+   The transport file holds only remote names, no secrets; Git authenticates with your
+   normal GitHub login. If you choose another remote name, put that name in the
+   transport file. If your agent loads skills from a different directory, copy the
+   skill there instead.
+3. Start a new agent session and tell it:
 
-3. Have the agent verify it can read the team's existing record. Once the maintainer
-   confirms team setup is complete, use the phase/ticket prompts below normally.
+```text
+My confirmed developer ID is <your GitHub username>. The coordination remote is
+coordination-private and the transport file is ~/.config/parlot/transport.json.
+Verify you can read the team's existing coordination record. Do not initialize a
+new shared record or change remote branches.
+```
+
+   Once it can read the record, use the phase/ticket prompts below normally.
 
 **Daily work does not involve editing ledger JSON, comparing hashes or running
 coordination commands yourself. The skill handles those details.**
