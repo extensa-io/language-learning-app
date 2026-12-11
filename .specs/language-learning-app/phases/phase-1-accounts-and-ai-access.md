@@ -72,7 +72,7 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
    - Profile: display name and timezone (defaulting to the browser's timezone on first visit, saved explicitly).
    - AI access: the current source (your key, shared, none) with remaining shared budget when relevant; per-provider key entry for OpenAI and Anthropic showing only `last4` after save, with replace and delete; a "Test AI access" button showing provider, model, latency, or a typed error with guidance.
 5. `/admin/users`: table with email, name, role, status, shared-key switch, monthly budget input, and this month's spend; invite dialog that shows the link once with a copy button; enable and disable with a confirmation dialog; role change.
-6. `/admin/usage`: date range picker (this month by default), group-by tabs (user, feature, model), table with calls, tokens, and cost, and horizontal CSS bars for cost.
+6. `/admin/usage`: date range picker (this month by default), group-by tabs (user, feature, model), table with calls, tokens, and cost, and horizontal CSS bars for cost. Label this as direct model-gateway usage; Atlas-managed embedding charges are billed separately by Atlas and excluded from this report and shared Bedrock budgets.
 7. Navigation gains Settings, and Admin for admins.
 8. Tests (MSW handlers built from contract fixtures):
    - Invite acceptance: valid, expired, used, and password validation errors.

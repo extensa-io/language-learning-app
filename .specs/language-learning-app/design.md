@@ -52,7 +52,7 @@ Request flow: browser to Fastify route; route validates input with a contracts s
 | `learnerItems` | `userId`, `language`, `kind` (`lexeme`, `grammar`), `itemId`, `source` (`placement`, `article`, `lesson`, `review`), `fsrs` (ts-fsrs card state incl. `due`) | unique `{ userId, kind, itemId }`; `{ userId, language, fsrs.due }` |
 | `reviews` | time-series, `timeField: ts`, `metaField: meta { userId, language }`, `itemId`, `kind`, `rating`, `verdict`, `exerciseType`, `latencyMs` | `{ meta.userId, ts }` |
 | `feeds` | `userId`, `language`, `url`, `title`, `lastFetchedAt`, `lastError` | unique `{ userId, url }`; `{ lastFetchedAt }` |
-| `articles` | `userId`, `language`, `source` (`feed`, `link`, `text`), `url`, `title`, `text`, `contentHash`, `analysisId`, `embedding`, `feedId` | unique `{ userId, contentHash }`; `{ userId, language, createdAt }`; vector index on `embedding` with filter fields `userId`, `language` |
+| `articles` | `userId`, `language`, `source` (`feed`, `link`, `text`), `url`, `title`, `text`, `contentHash`, `analysisId`, `feedId` | unique `{ userId, contentHash }`; `{ userId, language, createdAt }`; automated-embedding vector index on `text` (`autoEmbed`, model `voyage-4`) with filter fields `userId`, `language` |
 | `articleAnalyses` | `_id` = `contentHash`, `language`, `tokens[] { start, end, lemma, pos, isAlpha }`, `sentences[] { start, end }`, `lemmaCounts`, `wordCount` | none beyond `_id` |
 | `exercises` | `userId`, `language`, `origin { type, refId }`, `type`, `targetItemIds[]`, `payload`, `answerKey`, `validation { status, issues[] }`, `model`, `usedCount` | `{ userId, origin.type, origin.refId }` |
 | `curricula` | `language`, `version`, `status` (`draft`, `published`, `archived`), `units[] { unitId, cefr, order, title, canDo[], vocabulary[] }` | unique `{ language, version }` |
@@ -61,7 +61,7 @@ Request flow: browser to Fastify route; route validates input with a contracts s
 | `lessonProgress` | `userId`, `language`, `unitId`, `curriculumVersion`, `completedAt`, `score` | unique `{ userId, language, unitId, curriculumVersion }` |
 | `usage` | time-series, `timeField: ts`, `metaField: meta { userId, provider, model, feature, keySource }`, `inputTokens`, `outputTokens`, `costUsd` | `{ meta.userId, ts }` |
 
-`keySource` is `byok`, `shared`, or `app` (`app` is the Voyage embedding key, used for every user).
+`keySource` is `byok` or `shared` for direct gateway calls. Atlas Automated Embedding charges are billed to the Atlas account separately, not attributed as measured per-user gateway usage.
 
 ## Learning engine rules
 
@@ -77,9 +77,9 @@ Request flow: browser to Fastify route; route validates input with a contracts s
 
 ## Model gateway
 
-`packages/ai` exposes `createGateway(deps)` with typed task functions: `gloss`, `generateExercises`, `validateExercise`, `grade`, `generateCurriculum`, `generateLesson`, `embed`, and `ping`. Each task has a Zod output schema, a versioned prompt module in `packages/ai/src/prompts/`, and a model per provider set in `packages/ai/src/models.ts` (chosen at implementation time from live docs, recorded in the phase report). Structured outputs use the AI SDK's object generation with the task schema.
+`packages/ai` exposes `createGateway(deps)` with typed task functions: `gloss`, `generateExercises`, `validateExercise`, `grade`, `generateCurriculum`, `generateLesson`, and `ping`. Each task has a Zod output schema, a versioned prompt module in `packages/ai/src/prompts/`, and a model per provider set in `packages/ai/src/models.ts` (chosen at implementation time from live docs, recorded in the phase report). Structured outputs use the AI SDK's object generation with the task schema.
 
-Key resolution for a chat-model task: if the user has a key for the task's preferred provider, use it (`byok`); otherwise, if `sharedKey.enabled` and the current calendar month's `shared` spend is under `monthlyBudgetUsd`, use Bedrock (`shared`); otherwise return `needs_api_key` or `budget_exceeded` without calling a provider. BYOK provider preference order: OpenAI, then Anthropic. Embeddings always use the app Voyage key (`app`). Every call writes a `usage` event with token counts from the provider response and an estimated cost from `packages/ai/src/pricing.ts`.
+Key resolution for a chat-model task: if the user has a key for the task's preferred provider, use it (`byok`); otherwise, if `sharedKey.enabled` and the current calendar month's `shared` spend is under `monthlyBudgetUsd`, use Bedrock (`shared`); otherwise return `needs_api_key` or `budget_exceeded` without calling a provider. BYOK provider preference order: OpenAI, then Anthropic. There is no gateway embedding task or application Voyage key. Atlas generates document/query embeddings through its search index. Every direct gateway call writes a `usage` event with token counts from the provider response and an estimated cost from `packages/ai/src/pricing.ts`.
 
 Content generated for shared collections (glosses, lessons, curricula) is billed to the requesting user's key source and then cached for everyone.
 
@@ -100,7 +100,15 @@ The validator prompt also instructs the model to flag non-European spelling, voc
 
 ## Content pipeline
 
-Input arrives as a feed item, a pasted link, or pasted text (200 to 50,000 characters). Links and feed items are fetched through the SSRF guard (`apps/server/src/lib/safe-fetch.ts`: http and https only, DNS resolution checked against private, loopback, link-local, and reserved ranges on every redirect hop, maximum 5 redirects, 2 MB body, 10 second timeout) and extracted with Readability. Text is normalized (Unicode NFC, collapsed whitespace), hashed (sha256) for `contentHash`, deduplicated per owner, analyzed through the lemmatizer (or reused from `articleAnalyses`), and embedded with Voyage. Feeds are polled hourly by Vercel Cron (`/api/cron/feeds`), at most 20 feeds per run and 5 new items per feed.
+Input arrives as a feed item, a pasted link, or pasted text (200 to 50,000 characters). Links and feed items are fetched through the SSRF guard (`apps/server/src/lib/safe-fetch.ts`: http and https only, DNS resolution checked against private, loopback, link-local, and reserved ranges on every redirect hop, maximum 5 redirects, 2 MB body, 10 second timeout) and extracted with Readability. Text is normalized (Unicode NFC, collapsed whitespace), hashed (sha256) for `contentHash`, deduplicated per owner, analyzed through the lemmatizer (or reused from `articleAnalyses`), and stored with its text. Atlas asynchronously generates and maintains embeddings from the `text` field using an `autoEmbed` vector index with `voyage-4`; no embedding array is stored in the application article document. Feeds are polled hourly by Vercel Cron (`/api/cron/feeds`), at most 20 feeds per run and 5 new items per feed.
+
+## Automated embedding and similar articles
+
+Use Atlas Automated Embedding with `voyage-4` on `articles.text`. The app runs on a dedicated M10 cluster; Automated Embedding on M10+ requires storage auto-scaling to be enabled. Index definitions remain in `packages/db/src/indexes.ts` and are applied by `pnpm db:migrate`, never at request time. Include `userId` and `language` filter fields. For similar articles, first load the source article through the owner-filtered repository, then pass its text as the `$vectorSearch` query with ownership/language prefilters; exclude the source article and return up to five others. Validate search results with Zod. Do not send a query vector or retrieve Atlas's internal embedding collection.
+
+Index-time embedding is asynchronous. Ingestion succeeds once extraction, analysis and article persistence succeed; reading and review features do not wait for embedding. The similar endpoint may return an empty list while indexing catches up or no matches exist, and a typed user-safe unavailable result for search-service failures. The reviewed contract/fixtures must cover these behaviors; do not promise immediate search availability or add background polling infrastructure. Record article-ingestion latency separately from observed search-readiness latency.
+
+Atlas billing covers document and query embeddings; direct gateway spend reports/shared-key budgets exclude these charges and must be labelled accordingly. Do not invent per-user token/cost measurements. No `VOYAGE_API_KEY` is required by the hosted app. Verify current supported models, billing and limits during Phase 3 delivery. For local integration, verify the exact atlas-local image's autoEmbed support; if unavailable, use a dedicated isolated Atlas test database for real automated-embedding/isolation tests. Local/self-managed deployments may need Voyage credentials configured for their search process; do not silently add them to the application env schema or implement a manual-embedding fallback.
 
 ## Curriculum model
 
@@ -133,7 +141,7 @@ The reader is the screen that defines the product. Article text renders in Liter
 ## Anti-patterns to avoid
 
 - Letting a model compute schedules, ratings, ratios, or any number the engine can compute deterministically.
-- Calling a model or embedding API outside the gateway, or without recording usage.
+- Calling a model API directly outside the gateway or without recording usage; Atlas-managed embedding is the explicit exception, not a second direct provider client.
 - Showing or storing generated content that has not passed validation.
 - Trusting client-side role checks, or reading `userId` from request input.
 - Writing user content into shared collections, or putting `userId` into them.
@@ -150,7 +158,7 @@ The reader is the screen that defines the product. Article text renders in Liter
 2. One Vercel project: static Vite PWA, Fastify through `api/index.ts`, Python lemmatizer at `/api/lemmatize`; region `iad1`; Atlas in AWS us-east-1.
 3. MongoDB Atlas for all data; atlas-local Docker for development and tests.
 4. Accounts by admin invite only; email and password with argon2id; session as a signed JWT in an httpOnly, Secure, SameSite=Lax cookie, 7-day expiry, carrying user id, role, and token version; Origin check on state-changing requests.
-5. Hybrid model access: shared Bedrock key for admin-enabled users within a monthly budget; BYOK for OpenAI and Anthropic, preferred over the shared key when present; Voyage embeddings on an app key for everyone.
+5. Hybrid model access: shared Bedrock key for admin-enabled users within a monthly budget; BYOK for OpenAI and Anthropic, preferred over the shared key when present; Atlas Automated Embedding with `voyage-4` for article similarity, billed separately to Atlas without an application Voyage key.
 6. BYOK keys encrypted with explicit client-side field level encryption using a local master key from the environment.
 7. Lemmatization through spaCy small pipelines in a Python function; lexicon from wordfreq frequencies lemmatized with spaCy, top 20,000 lemmas per language, CEFR bands by rank thresholds.
 8. Scheduling with ts-fsrs; the verdict to rating table above.

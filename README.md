@@ -4,7 +4,7 @@ A self-hostable language learning app that teaches through spaced repetition and
 
 ## Stack
 
-The app is a TypeScript monorepo managed with pnpm. The web client is a React progressive web app built with Vite, styled with Tailwind CSS and shadcn/ui, and installable on Android. The API is a Fastify server, and word lemmatization runs in a small Python service using spaCy. Data lives in MongoDB Atlas, including time-series collections for reviews and usage and Atlas Vector Search for article similarity. Spaced-repetition scheduling uses ts-fsrs. AI features go through a single gateway built on the Vercel AI SDK, with a shared Amazon Bedrock key for enabled users, bring-your-own keys for OpenAI and Anthropic, and Voyage AI embeddings. Everything deploys to Vercel.
+The app is a TypeScript monorepo managed with pnpm. The web client is a React progressive web app built with Vite, styled with Tailwind CSS and shadcn/ui, and installable on Android. The API is a Fastify server, and word lemmatization runs in a small Python service using spaCy. Data lives in MongoDB Atlas, including time-series collections for reviews and usage and Atlas Vector Search for article similarity. Spaced-repetition scheduling uses ts-fsrs. AI features go through a single gateway built on the Vercel AI SDK, with a shared Amazon Bedrock key for enabled users, bring-your-own keys for OpenAI and Anthropic, and Atlas Automated Embedding with Voyage's `voyage-4` model for article similarity (no separate Voyage API key on Atlas). Everything deploys to Vercel.
 
 ## Development
 
