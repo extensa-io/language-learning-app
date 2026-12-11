@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { CODE_RABBIT, requiresHumanReview } from "./review-policy.js";
 import {
   ledgerSchema,
   operationSchema,
@@ -321,7 +322,8 @@ export async function apply(
         if (
           entry.blocker ||
           !h ||
-          !config.developers.includes(h.reviewer) ||
+          (!config.developers.includes(h.reviewer) &&
+            h.reviewer !== CODE_RABBIT) ||
           h.reviewer === entry.claim.owner ||
           h.base !== facts.integrationHead ||
           !(await facts.ancestor(h.base, h.head)) ||
@@ -377,7 +379,8 @@ export async function apply(
         !h ||
         review.reviewer === entry.claim.owner ||
         review.author !== entry.claim.owner ||
-        !config.developers.includes(review.reviewer) ||
+        (!config.developers.includes(review.reviewer) &&
+          review.reviewer !== CODE_RABBIT) ||
         review.reviewer !== h.reviewer ||
         review.head !== h.head ||
         review.pr !== h.pr ||
@@ -387,6 +390,23 @@ export async function apply(
         return failure(
           "conflict",
           "Merge reconciliation requires reachable merge and final reviewed head with non-author human evidence",
+        );
+      if (review.reviewer === CODE_RABBIT) {
+        if (!review.automatedApproval)
+          return failure(
+            "conflict",
+            "Automated review requires final-head low-risk approval and successful checks evidence",
+          );
+        const paths = await facts.changedPaths(h.base, h.head);
+        if (paths.length === 0 || paths.some(requiresHumanReview))
+          return failure(
+            "conflict",
+            "Sensitive or unassessed changes require human review",
+          );
+      } else if (review.automatedApproval)
+        return failure(
+          "validation",
+          "Human review must not carry bot approval evidence",
         );
       entry.merge = { commit: op.mergeCommit, review, reconciledAt: at };
       entry.status = "merged";

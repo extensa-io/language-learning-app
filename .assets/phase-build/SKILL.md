@@ -2,7 +2,7 @@
 name: phase-build
 description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
 metadata:
-  version: "2.2.1"
+  version: "2.3.0"
 ---
 
 # Phase build
@@ -88,7 +88,7 @@ coding, and revisions. Blockers are separate, with reason, owner, and next actio
 1. **Ready for review**: required checks pass, actual PR exists, evidence records
    its head/base, and required real-API verification is complete. A prepared PR
    description without a created PR is not this milestone.
-2. **Merged**: human non-author review and actual merge into the integration
+2. **Merged**: qualifying risk-based approval and actual merge into the integration
    branch are verified. Record reconciliation and release resources atomically.
 3. **Phase complete**: all required tickets are merged, phase criteria and full
    integration gate pass, one coordinator-owned report is written, and required
@@ -258,7 +258,7 @@ remain reserved for closeout, not incidental edits by each developer.
 CodeRabbit is configured through repository-root `.coderabbit.yaml` to review non-draft
 PRs to phase branches and the default branch. Read its actual review comments, address
 valid findings within ticket ownership, explain rejected suggestions and rerun affected
-checks. Do not treat its bot review as human non-author approval. Never publish private
+checks. Qualifying CodeRabbit approval replaces human review only for routine minimal/low-risk PRs; sensitive or higher-risk changes still need human non-author approval. Never publish private
 spec/ledger text in replies; review path exclusions do not make tracked files private.
 
 When checks and handoff evidence are ready, commit ticket-owned changes, push the
@@ -270,8 +270,8 @@ If ledger update fails, reconcile it before claiming the shared state is current
 
 Retain ticket and resource claims through review and revisions. Requested revisions
 return to `in progress` through the command. Agent review assistance never replaces
-human non-author review; agents never approve PRs. An explicit user merge request
-authorizes execution after verifying final-head human approval and checks.
+risk-based review; agents never self-approve PRs. Qualifying bot approval permits
+automatic merge; sensitive cases require final-head human approval and a merge request.
 
 After integration merges, refresh open branches and rerun the full gate before final
 review. Do not rebase dirty unrelated work or resolve out-of-ownership conflicts.
@@ -283,7 +283,7 @@ STOP at this ticket's handoff. Do not automatically claim the next ticket.
 ## Step 6 — Reconcile merge, abandonment, and phase closeout
 
 For merge reconciliation, fetch fresh integration refs and verify the actual PR,
-human non-author review of the final head, and merge reachability. The authorized
+risk-based approval of the final head, and merge reachability. The authorized
 owner/coordinator uses the command to mark `merged`, record evidence, and release
 resources atomically. Handle delayed ledger reconciliation explicitly; do not treat
 an unverified status string as a dependency handoff.
@@ -398,7 +398,7 @@ handoff. Updates happen only on workflow events; no heartbeat, polling or expiry
 - `status`: after green required gate, actual authorized ticket push and PR creation, add
   status `ready for review` and handoff `{head,base,pr,reviewer,checks,evidence}`. The tool
   verifies fresh base, pushed head, dependency inclusion and changed-path ownership.
-  Humans must supply real check results, PR existence and non-author review identity;
+  Record real check results, PR existence and qualifying human or CodeRabbit identity;
   nonempty strings are not proof. Retain claims through review.
 - Revisions use status `in progress`, handoff null and expectedStatus `ready for review`.
   Refresh integration, incorporate merged work, rerun the full gate, update the PR and
@@ -432,7 +432,7 @@ Phase closeout remains coordinator-owned with full gate/report/human preview evi
 
 ### Same-version teammate installation
 
-Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.2.1.
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.3.0.
 Humans integrate it with tooling, then teammates replace their installed directory:
 
 ```sh
@@ -459,9 +459,9 @@ with current actor/session/claim and expectedStatus `ready for review`; it clear
 old handoff, sets in progress and retains reservations. Pending released work needs
 explicit handoff/new claim; merged work needs a new follow-up ticket.
 
-“Merge PR” is explicit authorization to execute that ticket PR merge, not approve it.
+“Merge PR” authorizes ticket merge execution, not self-approval. Low-risk tickets may also merge automatically after qualifying CodeRabbit approval within their approved workflow.
 Use GitHub to verify target phase branch, actual final head, required successful checks,
-no requested changes, and current human non-author approval of that exact head. Stop
+no requested changes, and approval of that exact head under the risk-based review policy. Stop
 if any evidence is missing. Use `gh pr merge <PR> --repo <product-repo> --merge
 --match-head-commit <verified-head>` without admin bypass or auto-merge. Never merge
 a phase to main or deploy under this permission. Preserve the ticket head ancestry.
@@ -469,3 +469,22 @@ After success fetch and reconcile the ledger; if the result is ambiguous inspect
 PR before retrying. If merged already, reconcile only. A failed ledger sync does not
 justify repeating the GitHub merge; recover from actual PR/Git facts. Record failure
 and next action without inventing successful shared state. No background job is needed.
+
+## Risk-based automatic review and merge
+
+Use `.coderabbit.yaml` and `scripts/coordination/src/review-policy.ts` as matching
+changed-path rules. Human review is mandatory for sensitive paths, higher-than-low risk,
+missing assessment or skipped review. For routine minimal/low-risk changes, verify the
+actual CodeRabbit GitHub APPROVED review on the exact current head, successful required
+checks, no requested changes and no unresolved major/critical findings. A green review
+completion status alone is not approval. If plan features are unavailable, do not fake
+assessment or approval: stop for human review.
+
+After recording the actual PR handoff with reviewer `coderabbitai[bot]`, the agent may
+execute a head-pinned merge without another human review/request when all automated
+conditions hold. Sensitive cases retain human non-author review and explicit merge
+request. Fetch and reconcile once the merge succeeds. Bot reconciliation carries
+`automatedApproval:{risk,checksPassed:true,blockingFindingsResolved:true,approvalUrl}`
+with real GitHub evidence; the CLI rejects sensitive changed paths and missing evidence.
+Never call author approve/resolve commands to manufacture approval. No admin bypass,
+auto-merge setting or release-to-main permission is granted.

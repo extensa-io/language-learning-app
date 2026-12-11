@@ -57,7 +57,8 @@ Affected polish tickets depend on any required contract amendment merged into `p
 - Every invariant in AGENTS.md maps to at least one passing test in the report's audit table.
 - Hot-query timings and plans are recorded, with no collection scans on the review queue, article list, or usage report.
 - The demo seed runs against an isolated preview/test database, and the README Hackathon notes section exists with team-written learnings.
-- The demo tour runs end to end on the phase preview: a Spanish learner reads a ranked article, adds a word, and gets an exercise graded with an explanation; a Portuguese beginner completes a gamified lesson; an admin shows the usage view.
+- The reader-path demo gate passes end to end on the phase preview: a learner pastes an article, sees unknown words highlighted, looks up a word and adds it to reviews, reviews that word, and completes an AI-graded exercise with an explanation.
+- The demo tour also verifies that a Spanish learner reads a ranked article, a Portuguese beginner completes a gamified lesson, and an admin shows the usage view.
 - The phase report is written to `.specs/language-learning-app/reports/phase-6-hardening-and-demo-readiness.md` (contents defined in AGENTS.md).
 - All required tickets have verified human non-author review and merge evidence, and a person verifies the complete phase preview end to end.
 - `STATUS.md` marks the phase `complete` only after the required evidence is recorded.

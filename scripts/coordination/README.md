@@ -308,3 +308,21 @@ merges are reconciled before next selection/on relevant invocations, never by po
 After a partial failure recover from actual PR/Git/operation-ID evidence, rather than
 recreating a PR or repeating a successful merge. No remote initialization was performed
 as part of this workflow change.
+
+## Risk-based CodeRabbit approvals
+
+Routine minimal/low-risk PRs can use actual final-head CodeRabbit approval instead of
+human approval. `.coderabbit.yaml` enables approval only below the low-risk limit and
+blocks sensitive paths. Successful checks and resolved major/critical findings are
+required. Missing/skipped assessment or unavailable plan features fail closed.
+
+The skill verifies actual GitHub bot approval/check/thread evidence, executes a
+head-pinned merge and reconciles it. The CLI does not call GitHub or authenticate
+these assertions. Bot review uses reviewer `coderabbitai[bot]` plus
+`automatedApproval:{risk,checksPassed:true,blockingFindingsResolved:true,approvalUrl}`.
+Reconciliation rejects missing evidence, empty changes and sensitive paths according
+to `src/review-policy.ts`. Higher-risk/sensitive PRs retain human non-author approval
+and explicit merge authorization. No admin bypass or release-to-main is permitted.
+The private tracker configuration and history do not need migration for this additive
+review evidence change. CodeRabbit approval is not itself a GitHub merge action;
+the skill executes the merge after validating approval.

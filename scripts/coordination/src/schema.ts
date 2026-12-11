@@ -127,12 +127,19 @@ export const handoffSchema = z.strictObject({
   head: shaSchema,
   base: shaSchema,
   pr: z.url(),
-  reviewer: idSchema,
+  reviewer: z.union([idSchema, z.literal("coderabbitai[bot]")]),
   checks: z.array(textSchema).min(1),
   evidence: textSchema,
 });
+export const automatedApprovalSchema = z.strictObject({
+  risk: z.enum(["minimal", "low"]),
+  checksPassed: z.literal(true),
+  blockingFindingsResolved: z.literal(true),
+  approvalUrl: z.url(),
+});
 export const reviewSchema = z.strictObject({
-  reviewer: idSchema,
+  automatedApproval: automatedApprovalSchema.optional(),
+  reviewer: z.union([idSchema, z.literal("coderabbitai[bot]")]),
   author: idSchema,
   head: shaSchema,
   pr: z.url(),
@@ -285,7 +292,11 @@ export const ledgerSchema = z
         fail();
       if (
         entry.merge &&
-        (!ledger.config.developers.includes(entry.merge.review.reviewer) ||
+        ((!ledger.config.developers.includes(entry.merge.review.reviewer) &&
+          !(
+            entry.merge.review.reviewer === "coderabbitai[bot]" &&
+            entry.merge.review.automatedApproval
+          )) ||
           entry.merge.review.reviewer === entry.merge.review.author)
       )
         fail();
