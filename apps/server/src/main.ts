@@ -32,8 +32,10 @@ const shutdown = createShutdown({
   closeDatabase: closeClients,
 });
 
+// Handlers stay installed so a repeated signal joins the pending shutdown instead of
+// falling through to the default handler and killing cleanup midway.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => {
+  process.on(signal, () => {
     void shutdown().then((clean) => process.exit(clean ? 0 : 1));
   });
 }
