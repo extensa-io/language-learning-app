@@ -157,12 +157,15 @@ After the human approves the graph, first record it next to the phase spec in th
 phases folder as `phase-<n>-<slug>-tickets.md`, reusing the phase spec's file
 slug (Parlot: `.specs/language-learning-app/phases/phase-0-foundations-and-app-shell-tickets.md`).
 Do not edit the phase spec itself; it stays the scope authority. Write it in the same
-presentation form approved in the conversation, keeping the summary table:
+presentation form approved in the conversation, keeping the summary table. The initial
+graph merges before `phase/<n>` exists, so its integration branch commit is `pending`;
+record the actual `main` commit the branch was created from in the next graph revision
+or the phase report, never the graph branch's merge base.
 
 ```markdown
 # Phase <n> ticket graph
 
-- Phase spec: <path> · Integration branch: `phase/<n>` from `<commit>`
+- Phase spec: <path> · Integration branch: `phase/<n>` from `<commit | pending>`
 - Approved by: <confirmed human> · Approval evidence: <actual reference> · Revision: <n>
 
 | ID | Kind | Pri | Depends on | Scope | Reserved paths/resources |
