@@ -59,16 +59,16 @@ App-shell tickets depend on the workspace scaffold and health/result contract PR
    - Inter and Literata via Fontsource, with the type scale from design.md.
    - shadcn/ui initialized into `src/components/ui/` with: button, card, input, textarea, label, dialog, popover, toast, tabs, badge, progress, switch, dropdown menu, table, skeleton.
    - Theme toggle (system, light, dark) persisted in `localStorage`, applied before first paint.
-3. Layout shell per design.md Components and responsive strategy: bottom tab bar below `md`, left sidebar from `lg`, content container, `APP_NAME` constant. Navigation shows only Home in this phase.
+3. Layout shell per design.md Components and responsive strategy: bottom tab bar below `lg`, left sidebar from `lg`, content container, `APP_NAME` constant. Navigation shows only Home in this phase.
 4. Typed API client `src/lib/api.ts`: fetch wrapper with credentials, JSON only, parsing every response with its contracts schema and returning a `Result`.
 5. Home page showing the app name and an API status card fed by `GET /api/health` (states: loading, ok, database down, unreachable, invalid response).
 6. Not-found page.
 7. PWA: `vite-plugin-pwa` manifest (name, short name, theme color, generic icon set in 192 and 512 px plus maskable; no mascot), service worker caching the app shell only.
 8. Tests (Vitest, Testing Library, MSW):
    - Status card renders each state, including a response that fails schema validation.
-   - Layout renders the bottom tab bar below `md` and the sidebar from `lg` (matchMedia stub).
+   - Layout renders the bottom tab bar below `lg` (checked at phone and tablet widths) and the sidebar from `lg` (matchMedia stub).
    - Theme toggle switches and persists.
-   - API client returns `validation_error` for a malformed payload.
+   - API client returns the client-only `invalid_response` for a malformed success payload; `validation_error` is reserved for a server 400 or 422.
 
 ## Out of scope
 
