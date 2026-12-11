@@ -2,6 +2,10 @@
 
 Status: ready. Roadmap item: Responsive Layout.
 
+Phase: 0, Foundations and app shell (refinements).
+
+**Phase 0 is already underway.** The Phase 0 spec and its tickets already scope this area. Treat this document as detailed requirements to reconcile with those tickets, not as new scope; where they differ (for example mock data handling), raise it with the Phase 0 ticket owners instead of silently changing either.
+
 ## Goal
 
 The frame every authenticated screen renders inside: bottom tab bar on small screens, left sidebar on large ones, a content container, and an account menu. Navigation is driven by one config so later tickets add destinations without touching layout code.
@@ -16,7 +20,7 @@ The frame every authenticated screen renders inside: bottom tab bar on small scr
 1. **Breakpoints.** Mobile first with Tailwind defaults (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). Layout switches at `lg`:
    - Below `lg` (including tablet widths): bottom tab bar plus a slim top bar.
    - From `lg`: left sidebar, no bottom bar.
-2. **Navigation config.** One typed array in a single file. Each item has: id, label, icon (lucide-react), route path, `adminOnly` flag, and an `available` flag. Items with `available: false` are not rendered. Planned destinations: Today, Learn, Library, Settings, Admin. Initially only Today is marked available; later tickets flip their own flag when the screen ships.
+2. **Navigation config.** One typed array in a single file. Each item has: id, label, icon (lucide-react), route path (a fixed path, or a function of the active language for language-scoped items, see spec 11), `adminOnly` flag, and an `available` flag. Items with `available: false` are not rendered. Planned destinations: Today, Learn, Library, Settings, Admin. Initially only Today is marked available; later tickets flip their own flag when the screen ships.
 3. **Admin visibility.** Admin items render only when the current user's role is `admin`. Until real sessions exist (Session and Route Guards ticket), the role comes from the mock user endpoint. This is cosmetic only; the server enforces authorization.
 4. **Bottom tab bar.** Fixed to the bottom, icon plus label, active state, touch targets at least 44 px, safe-area inset padding for notched phones and installed PWAs. Shows the available items only; the admin entry appears for admins.
 5. **Sidebar.** App name at the top (from `APP_NAME`), navigation items, and the account menu pinned to the footer. A reserved slot below the app name for the language switcher (renders nothing yet).

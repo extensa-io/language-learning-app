@@ -2,6 +2,10 @@
 
 Status: ready. Roadmap items: Typed API Client, Test Harness, API Status Card.
 
+Phase: 1, Accounts and AI access.
+
+**Phase 0 already delivers a typed API client and the status card.** This spec extends them with browser-mode mock data, fixtures, simulated conditions, and query hooks, and it is the first frontend work of Phase 1.
+
 ## Goal
 
 One typed, validated way for screens to talk to the API, and a mock backend good enough to build and test every screen before the real API exists. Swapping to the real backend later is an import change plus turning mocking off.

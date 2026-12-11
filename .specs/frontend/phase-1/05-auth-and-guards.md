@@ -2,6 +2,8 @@
 
 Status: ready. Roadmap items: User Authentication Pages, Session and Route Guards.
 
+Phase: 1, Accounts and AI access.
+
 ## Goal
 
 Learners can accept an invite, sign in, and sign out; unauthenticated visitors are sent to login; admin navigation and routes are hidden from learners. All against mock data, written so the real API drops in later.
