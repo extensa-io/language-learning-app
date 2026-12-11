@@ -32,9 +32,10 @@ following remote initialization workflow. A human must:
 1. Review/integrate tooling and workflow with a human non-author reviewer. Confirm one
    skill/tool version, isolated checkouts, test databases and ports for everyone.
 2. Choose a **private** coordination repository. A branch on a public product remote is
-   not private. Restrict access to confirmed humans/agents and disable force pushes and
-   deletion. Protect product `main` and `phase/<n>` against agent pushes/merges; require
-   human non-author review. This CLI cannot establish hosting visibility or permissions.
+   not private. Give only the team access. Use normal pushes; never force-push or delete
+   the coordination branch. Hosted branch protection is optional, not an activation
+   prerequisite; no paid-plan upgrade is required. Human non-author review and explicit
+   authorization for agent-executed merges remain required.
 3. Ask the phase-build skill to start the phase; it verifies prerequisites and creates
    the absent integration branch from remote `main` under project authorization.
    Confirm developer IDs, coordinator,
@@ -81,7 +82,8 @@ git push coordination-private coordination
 
 Only `ledger.json` belongs on this branch. Never merge it into product branches. On a
 self-managed bare remote, set `receive.denyNonFastForwards=true` and prevent deletion with
-server policy/hooks. Hosted branch rules must provide equivalent protections.
+server policy/hooks if available. Hosted protection is optional; normal Git pushes
+already reject conflicting non-fast-forward updates.
 
 6. In each product checkout add the approved coordination remote (without exposing
    credential-bearing URLs), and create `/private/transport.json`:
@@ -252,7 +254,7 @@ dependents remain ineligible until reconciliation and baseline incorporation.
 **Git facts vs assertions:** tool verifies commit ancestry, remote ticket head, definition
 blob hash, path ownership, configured identity membership and state/resource rules. Humans
 supply actual identity, graph/scope approval, PR existence, successful checks, non-author
-review provenance and review time, old-session stoppage, privacy and protected-branch facts.
+review provenance and review time, old-session stoppage, privacy and access facts.
 The CLI does not query GitHub or cryptographically authenticate these assertions. Check
 strings are evidence records, not commands executed by this tool. Hosting checks/human
 review must enforce these requirements; this bootstrap is not a hosted PR-check workflow.
@@ -284,8 +286,7 @@ pruned. Archive/migration and claims stuck after a lost session require human-ap
 recovery tooling. Git's fetched product and coordination snapshots are not a distributed
 transaction: product refs may advance afterward, so refresh and rerun checks before review.
 Checkouts and remote URLs/configuration must be trusted; this is cooperative coordination,
-not a sandbox or an adversarial authorization service. Branch protection and restricted
-credentials remain mandatory. Do not place secrets or full user content in operation data.
+not a sandbox or an adversarial authorization service. Team-only coordination access remains required. Hosted branch protection is optional. Do not place secrets or full user content in operation data.
 
 No shared initialization, deployment, production migration, phase completion or PR creation
 is performed by this tool. This isolated gate does not substitute for the future product

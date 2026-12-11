@@ -46,10 +46,10 @@ Git for that shared record; it is separate from the application code.
 
 The shared record is initialized on the private tracker's `coordination` branch with
 GitHub usernames `extensa-io`, `nraboy` and `MMBazel`; `extensa-io` is coordinator.
-There are no registered tickets yet. Concurrent claiming is not fully activated:
-teammate access and required branch protections still need confirmation. GitHub rejected
-private-repository branch protection on the current plan (HTTP 403: upgrade required).
-Do not make the tracker public. Resolve protection before enabling concurrent claims.
+There are no registered tickets yet. Confirm teammate access before they claim work.
+Branch protection is optional and does not block concurrent claiming; no GitHub upgrade
+is needed. Keep the tracker private and let the skill update its ledger through normal
+pushes. Never manually force-push or delete the coordination branch.
 
 ### Once per teammate
 
@@ -155,6 +155,12 @@ If a peer's PR merges, open sessions refresh integration, incorporate the baseli
 rerun checks before final review. Rewriting a published branch needs explicit approval.
 
 ## 5. Review and close the ticket
+
+CodeRabbit automatically reviews non-draft PRs targeting `main` or `phase/<n>` and
+reviews subsequent pushes. The agent reads its feedback, fixes valid findings and
+explains any rejected suggestions. CodeRabbit does not approve or merge on our behalf.
+Its configuration excludes `.specs/**`, ignored assets and lockfiles from review;
+these exclusions are not a privacy boundary for files already tracked in a public repo.
 
 A human other than the author reviews the final PR head and its integration baseline.
 If revisions are needed, tell the owning agent:

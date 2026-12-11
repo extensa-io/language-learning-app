@@ -2,7 +2,7 @@
 name: phase-build
 description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
 metadata:
-  version: "2.2.0"
+  version: "2.2.1"
 ---
 
 # Phase build
@@ -255,6 +255,12 @@ and environment gaps. Use real isolated database tests when mandated; never inve
 measurements. Update only owned ticket evidence. Coordinator-owned reports/status
 remain reserved for closeout, not incidental edits by each developer.
 
+CodeRabbit is configured through repository-root `.coderabbit.yaml` to review non-draft
+PRs to phase branches and the default branch. Read its actual review comments, address
+valid findings within ticket ownership, explain rejected suggestions and rerun affected
+checks. Do not treat its bot review as human non-author approval. Never publish private
+spec/ledger text in replies; review path exclusions do not make tracked files private.
+
 When checks and handoff evidence are ready, commit ticket-owned changes, push the
 agent's ticket branch, and create/update the PR if project permissions authorize it.
 Use code and verified behavior for public PR text, not private specs or ledger data.
@@ -326,7 +332,8 @@ Examples:
 Read `scripts/coordination/README.md` in full and its `src/schema.ts` from the
 project checkout. Tool availability is not activation. Confirm human initialization,
 private remote approval, developer/coordinator identities,
-protected branches, isolated checkouts and passing real Git race tests first. Never
+isolated checkouts and passing real Git race tests first. Hosted branch protection
+is optional and must not block claiming; use normal pushes and never delete the ledger branch. Never
 execute the human-only remote initialization workflow as an agent.
 
 Install and verify from the project root:
@@ -402,7 +409,7 @@ handoff. Updates happen only on workflow events; no heartbeat, polling or expiry
 Reserve explicit manifest/lockfile paths **and** exclusive workspace-dependencies whenever
 changing dependencies, including when broad directory scopes contain those files. Resource
 grammar is normalized lexical Git paths, no globs/traversal; directory ancestors overlap.
-Claims do not replace hosting PR checks, protected branches or human ownership review.
+Claims do not replace PR checks or human ownership review. Branch protection is optional.
 
 ### Release and reconciliation
 
@@ -425,7 +432,7 @@ Phase closeout remains coordinator-owned with full gate/report/human preview evi
 
 ### Same-version teammate installation
 
-Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.2.0.
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.2.1.
 Humans integrate it with tooling, then teammates replace their installed directory:
 
 ```sh

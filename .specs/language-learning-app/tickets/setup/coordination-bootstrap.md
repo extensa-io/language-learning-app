@@ -58,4 +58,4 @@ The subsequent skill-only cleanup synchronized distribution/installed version 2.
 
 ## Outstanding handoff
 
-Human non-author review/integration, confirmed identities/configuration, private remote initialization/protection, teammate installation and hosted PR enforcement remain required before explicit activation. Follow the README activation checklist. No actual shared claim, ticket branch, PR or merge reference exists for this setup session.
+Human non-author review/integration, confirmed identities/configuration, private remote initialization, teammate access/installation and required review/check evidence remain required before explicit activation. Hosted branch protection is optional and does not block concurrent claims. Follow the README activation checklist. No actual shared claim, ticket branch, PR or merge reference exists for this setup session.
