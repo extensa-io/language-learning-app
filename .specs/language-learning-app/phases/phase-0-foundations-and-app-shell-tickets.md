@@ -1,7 +1,7 @@
 # Phase 0 ticket graph
 
 - Phase spec: `.specs/language-learning-app/phases/phase-0-foundations-and-app-shell.md` · Integration branch: `phase/0` from `9e5064f04cbf298a4470d1f026f003c72fcb8d61`
-- Approved by: `extensa-io` · Approval evidence: graph approved in the extensa-io planning session, 2026-12-11 UTC · Revision: 1
+- Approved by: `extensa-io` · Approval evidence: graph approved in the extensa-io planning session, 2026-12-11 UTC · Revision: 2 (contract baseline pinned to the P0-001 merge `ee039fb` in P0-002 to P0-008, 2026-12-11, `extensa-io`)
 - Ticket definitions: `.specs/language-learning-app/tickets/phase-0/`. Mutable claims, owners, lifecycle, blockers, branches and PR references live only in the coordination ledger.
 
 | ID | Kind | Pri | Depends on | Scope | Reserved paths/resources |
