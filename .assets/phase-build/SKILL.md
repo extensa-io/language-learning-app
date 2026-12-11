@@ -2,7 +2,7 @@
 name: phase-build
 description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
 metadata:
-  version: "2.4.0"
+  version: "2.5.0"
 ---
 
 # Phase build
@@ -19,8 +19,9 @@ and stop affected operations.
 
 ## Modes and approval gates
 
-- **Start phase**: verify prerequisites and, when authorized by project policy, create
-  and push the absent integration branch from verified remote `main`. Then plan tickets.
+- **Start phase**: verify prerequisites and plan tickets. The approved initial ticket
+  graph merges into `main` first; then, when authorized by project policy, create and
+  push the absent integration branch from verified remote `main`, so it contains them.
 - **Plan phase**: inspect the current phase, propose a ticket dependency graph,
   priorities, resource reservations, review needs, and closeout ownership; STOP
   for approval. After approval, write the ticket graph document and ticket
@@ -109,8 +110,11 @@ starts only when its preceding release and other prerequisites are verified.
 
 ## Step 2 — Start and plan the current phase
 
-For Parlot, a user request to start phase `<n>` authorizes creating and pushing the
-absent `phase/<n>` integration ref from the exact freshly fetched remote `main` commit.
+For Parlot, a user request to start phase `<n>` authorizes planning, pushing the approved
+graph on `phase/<n>-ticket-graph` (branched from `main`) with a PR targeting `main`, and,
+once a human has merged that PR, creating and pushing the absent `phase/<n>` integration
+ref from the exact freshly fetched remote `main` commit. The tickets thus live on the
+default branch from the start of the phase.
 Verify prerequisites first. Use the approved product remote and normal push; verify
 and record the resulting remote ref. If it already exists, inspect and use it without
 resetting, rewriting or directly advancing it. Do not disturb unrelated working changes;
@@ -183,8 +187,9 @@ presentation form approved in the conversation, keeping the summary table:
 
 The document is planning metadata, not a mutable status authority: no owners,
 claims, lifecycle states, blockers, branches, or PR references. Ticket definitions
-remain the per-ticket source; keep the table consistent with them. Integrate it into
-`phase/<n>` together with the ticket definitions. Approved backlog or dependency
+remain the per-ticket source; keep the table consistent with them. Integrate the initial
+graph into `main` together with the ticket definitions, before `phase/<n>` is created;
+later revisions integrate into `phase/<n>`. Approved backlog or dependency
 revisions update this document (bump its revision and record the new approval) in
 the same change as the affected ticket definitions. Reserve it in the closeout
 ticket's metadata paths so the coordinator can link it from the phase report.
@@ -408,7 +413,8 @@ never publish its output or turn it into mutable ticket/Issue state.
 ### Approved definitions and claims
 
 After graph approval, write the phase ticket graph document and ticket Markdown, then have humans integrate the metadata
-into `phase/<n>` before registration/implementation claims. The confirmed coordinator
+into `main` (initial graph, before `phase/<n>` exists) or `phase/<n>` (later revisions),
+and verify it is in `phase/<n>`, before registration/implementation claims. The confirmed coordinator
 submits a `register` operation with unique operationId, actor and definitions matching
 `definitionSchema`: ID, phase, SHA-256 revision of exact integrated source bytes,
 sourcePath, specPath, kind, priority, dependsOn, nullable contractBaseline, resources,
