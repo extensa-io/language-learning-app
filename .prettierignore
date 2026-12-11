@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+**/dist/
+**/dev-dist/
+**/coverage/
+.specs/
+.assets/
+assets/
+scripts/coordination/
+services/lemmatizer/.venv/
+data/
+# Project docs outside the formatted workspace code
+/*.md

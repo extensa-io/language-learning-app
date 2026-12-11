@@ -1,0 +1,46 @@
+{
+  "name": "parlot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "dev": "pnpm run --parallel \"/^dev:/\"",
+    "dev:server": "pnpm --filter @parlot/server dev",
+    "dev:web": "pnpm --filter @parlot/web dev",
+    "dev:lemmatizer": "uv run --directory services/lemmatizer --frozen uvicorn lemmatizer.app:app --port 8001 --reload",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:ts && pnpm py:check",
+    "typecheck": "tsc --build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm test:ts && pnpm py:test",
+    "test:ts": "vitest run",
+    "py:setup": "uv sync --directory services/lemmatizer --frozen",
+    "py:check": "pnpm py:lint && pnpm py:format:check && pnpm py:typecheck && pnpm py:test",
+    "py:lint": "uv run --directory services/lemmatizer --frozen ruff check .",
+    "py:format:check": "uv run --directory services/lemmatizer --frozen ruff format --check .",
+    "py:typecheck": "uv run --directory services/lemmatizer --frozen mypy",
+    "py:test": "uv run --directory services/lemmatizer --frozen pytest",
+    "db:up": "docker compose up -d --wait mongodb",
+    "db:down": "docker compose down",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "jiti": "^2.7.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
