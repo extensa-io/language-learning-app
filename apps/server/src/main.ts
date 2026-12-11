@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { buildApp } from "./app.ts";
 import { envErrorMessage, parseEnv } from "./env.ts";
+import { createShutdown } from "./shutdown.ts";
 
 export const localPort = 3001;
 
@@ -26,14 +27,14 @@ const app = buildApp({
   logLevel: env.value.LOG_LEVEL,
 });
 
-const shutdown = async (): Promise<void> => {
-  await app.close();
-  await closeClients();
-};
+const shutdown = createShutdown({
+  closeServer: () => app.close(),
+  closeDatabase: closeClients,
+});
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    void shutdown().then(() => process.exit(0));
+    void shutdown().then((clean) => process.exit(clean ? 0 : 1));
   });
 }
 
