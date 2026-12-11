@@ -123,7 +123,7 @@ describe("automated review policy", () => {
     ])
       expect(requiresHumanReview(path)).toBe(false);
   });
-  it("requires low-risk approval evidence with successful checks and resolved findings", () => {
+  it("requires approval evidence within the risk limit with successful checks and resolved findings", () => {
     const review = {
       reviewer: CODE_RABBIT,
       author: "alice",
@@ -135,7 +135,7 @@ describe("automated review policy", () => {
     };
     expect(reviewSchema.safeParse(review).success).toBe(true);
     for (const change of [
-      { risk: "high" },
+      { risk: "critical" },
       { checksPassed: false },
       { blockingFindingsResolved: false },
       { approvalUrl: "not-url" },
@@ -147,7 +147,7 @@ describe("automated review policy", () => {
         }).success,
       ).toBe(false);
   });
-  it("accepts low-risk bot reconciliation and rejects missing, sensitive or unassessed evidence", async () => {
+  it("accepts bot reconciliation within the risk limit and rejects missing, sensitive or unassessed evidence", async () => {
     expect((await reconcile(["apps/web/src/button.tsx"], approval)).ok).toBe(
       true,
     );

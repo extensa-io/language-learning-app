@@ -395,7 +395,7 @@ export async function apply(
         if (!review.automatedApproval)
           return failure(
             "conflict",
-            "Automated review requires final-head low-risk approval and successful checks evidence",
+            "Automated review requires final-head approval within the risk limit and successful checks evidence",
           );
         const paths = await facts.changedPaths(h.base, h.head);
         if (paths.length === 0 || paths.some(requiresHumanReview))
