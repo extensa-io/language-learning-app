@@ -21,7 +21,7 @@ The frame every authenticated screen renders inside: bottom tab bar on small scr
    - Below `lg` (including tablet widths): bottom tab bar plus a slim top bar.
    - From `lg`: left sidebar, no bottom bar.
 2. **Navigation config.** One typed array in a single file. Each item has: id, label, icon (lucide-react), route path (a fixed path, or a function of the active language for language-scoped items, see spec 11), `adminOnly` flag, and an `available` flag. Items with `available: false` are not rendered. Planned destinations: Today, Learn, Library, Settings, Admin. Initially only Today is marked available; later tickets flip their own flag when the screen ships.
-3. **Admin visibility.** Admin items render only when the current user's role is `admin`. Until real sessions exist (Session and Route Guards ticket), the role comes from the mock user endpoint. This is cosmetic only; the server enforces authorization.
+3. **Admin visibility.** Admin items render only when the current user's role is `admin`. In Phase 0 there are no users, so no admin items render. From Phase 1 the role comes from `useMe` (spec 04/05). This is cosmetic only; the server enforces authorization.
 4. **Bottom tab bar.** Fixed to the bottom, icon plus label, active state, touch targets at least 44 px, safe-area inset padding for notched phones and installed PWAs. Shows the available items only; the admin entry appears for admins.
 5. **Sidebar.** App name at the top (from `APP_NAME`), navigation items, and the account menu pinned to the footer. A reserved slot below the app name for the language switcher (renders nothing yet).
 6. **Top bar (below `lg`).** App name, the reserved language switcher slot, and the account menu trigger.
@@ -56,7 +56,7 @@ The frame every authenticated screen renders inside: bottom tab bar on small scr
 - At 320, 375, 768 px the bottom bar is shown; at 1024, 1440 px the sidebar is shown, with no horizontal scrolling at any width.
 - Content is never obscured by the bottom bar or a phone's home indicator.
 - Flipping one item's `available` flag in config makes it appear in both navigation surfaces with no other code change.
-- The admin entry appears only for the mock admin user.
+- The admin entry appears only for an admin user (from Phase 1).
 - Theme toggle is reachable from the account menu in both layouts.
 - Keyboard-only use: skip link, navigation, and account menu are all operable with visible focus.
 - Typecheck, lint, and tests pass.

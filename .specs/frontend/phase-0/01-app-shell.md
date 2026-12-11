@@ -12,7 +12,7 @@ A running, empty web app in `apps/web` that every later frontend ticket builds o
 
 ## Depends on
 
-Nothing. This is the first frontend ticket.
+The Phase 0 workspace scaffold (root workspace, TypeScript, lint and format configuration, and the `packages/contracts` health/result baseline) merged into `phase/0`. This is the first frontend ticket after that scaffold.
 
 ## In scope
 
@@ -21,8 +21,8 @@ Nothing. This is the first frontend ticket.
 3. **Routing.** React Router data router (`createBrowserRouter`, no loaders yet) with a single route table in one file, and a root error boundary. Routes in this ticket: a placeholder Home at `/` and a not-found catch-all. Deep links must work (the host falls back to `index.html`).
 4. **Server state.** TanStack Query provider with a single `QueryClient` created in one place. Sensible defaults: no retry on 4xx, short stale time. No global client-state library.
 5. **Mock layer (MSW).**
-   - Handlers live in one folder (`src/mocks/handlers/`), grouped by resource, and are the only place mock data is defined.
-   - Browser worker starts only when `VITE_USE_MOCKS=true`; the flag defaults to true in development until the backend exists.
+   - Handlers live in one folder (`src/mocks/handlers/`), grouped by resource, and define behaviour only. Mock data lives in fixtures (see 04), preferably the contract package's validated fixtures.
+   - Browser worker starts only in development builds with `VITE_USE_MOCKS=true` (default true in development until the backend exists). Production builds never start it and exclude the mock bootstrap (see 04 item 16a); the dev badge and any sign-in shortcuts are likewise development-only.
    - Vitest uses the same handlers through the Node server entry.
    - Includes a mock `GET /api/health` so Home has something to call.
 6. **App constants.** `APP_NAME = "Parlot"` in one constant, used anywhere the name appears (document title included).
@@ -41,7 +41,7 @@ Nothing. This is the first frontend ticket.
 
 ## Conventions
 
-- TypeScript strict, no `any`, named exports (default exports only for tool config files and where React Router or Vite require them).
+- TypeScript strict, no `any`, named exports (default exports only for tool config files and Vercel entrypoints, per AGENTS.md).
 - Zod schemas are the type source; derive types with `z.infer`.
 - Linting reuses the root ESLint config (typescript-eslint strict type-checked), with React-specific rules added as an override scoped to `apps/web`.
 - Files outside `apps/web/` are not touched, except root workspace wiring if the existing config does not already pick up the new package.

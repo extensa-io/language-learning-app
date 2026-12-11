@@ -91,3 +91,18 @@ Phase 0 is already underway; its specs are refinements to reconcile with existin
 - Lessons restart if a learner leaves mid-lesson; attempts are saved as they happen (20).
 - Exercise explanations arrive as plain text (17).
 - Reader labels are exposed only for unknown and learning words, an interpretation of the design doc's labeling rule (14).
+
+## Review record: conflicts with the project specs
+
+A teammate reviewed specs 01 to 05 against the project design and Phase 0/1 specs. These specs are detail references for the existing phase tickets, not a separate backlog or track. Where they differ from a ticket or the shared contracts, the ticket and contracts win.
+
+Resolved in these specs:
+
+- **Contracts.** 04 no longer defines local schemas; everything comes from `packages/contracts` after the applicable contract PR merges. Fixtures are validated against those schemas.
+- **Dependencies and phases.** 01 depends on the Phase 0 scaffold; 04 depends on 02 and the contract baseline and is split (health/client/mocks/card in Phase 0; `useMe` in Phase 1); 03 has no user data in Phase 0; 05 starts after the Phase 1 contract merge.
+- **Errors.** `network_error` and `invalid_response` are client-only and never enter the contracts; 204/no-body success needs an explicit marker (04).
+- **Production mocks.** Development-only worker, bundle exclusion, and env-flag tests (04 item 16a, 01, 05).
+- **Auth failure vs signed out.** Only `unauthenticated` redirects; other `useMe` failures show a retry state; late responses cannot repopulate the cache after logout (05).
+- **Clarifications.** Password rules come from the shared contract schema; invite states follow the contract's status mapping; fixtures hold data and handlers hold behaviour; `?mock=http:<status>` replaces the invalid `error:server`; named exports only apart from tool config and Vercel entrypoints.
+
+Approved by the frontend developer and applied (pending team PR review): bottom bar below `lg` (design doc and Phase 0 spec updated); Phase 0 malformed-payload test now expects `invalid_response`; Home stays at `/` through Phase 1 and Today replaces it in Phase 2 (post-login lands on `/`); `.specs/INDEX.md` lists this folder.
