@@ -1,0 +1,17 @@
+flowchart TD
+  S(["Open the app"]) --> Q{"Reviews due?"}
+  Q -- yes --> R["Review card<br/>(word or grammar point)"]
+  R --> G["Answer graded:<br/>Again / Hard / Good / Easy"]
+  G --> F["FSRS updates memory state<br/>and schedules next review"]
+  F --> Q
+  Q -- no --> P{"What next?"}
+  P -- beginner --> L["Lesson from the<br/>curriculum graph"]
+  P -- reader --> A["Open or paste an article<br/>ranked for my level"]
+  A --> H["Unknown words highlighted"]
+  H --> T["Tap a word: translation,<br/>example sentence, add to cards"]
+  T --> X
+  L --> X["Exercises (cloze first)"]
+  X --> Y["Free-text answer graded by AI:<br/>verdict, error type, explanation"]
+  Y --> Z["Verdict mapped to FSRS rating;<br/>new items enter the queue"]
+  Z --> XP["XP and streak updated<br/>(if gamification is on)"]
+  XP --> E(["Session done"])

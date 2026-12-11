@@ -1,0 +1,51 @@
+digraph G {
+  graph [rankdir=LR, fontname="Inter", fontsize=13, nodesep=0.35, ranksep=0.9, pad=0.3, bgcolor="white", newrank=true, splines=spline];
+  node  [shape=box, style="rounded,filled", fillcolor="#E8F5EE", color="#00684A", fontname="Inter", fontsize=12, margin="0.18,0.1"];
+  edge  [color="#5C6C75", fontname="Inter", fontsize=10, fontcolor="#1C2D38", arrowsize=0.7];
+
+  subgraph cluster_client { label="Client"; style="rounded,filled"; fillcolor="#FAFAF7"; color="#B8C4C2";
+    PWA [label="React PWA\nAndroid + desktop browser"];
+  }
+  AUTH [label="Auth provider\n(off the shelf, TBD)", fillcolor="#EEF3FB", color="#5C7CA8"];
+
+  subgraph cluster_vercel { label="Vercel (iad1)"; style="rounded,filled"; fillcolor="#FAFAF7"; color="#B8C4C2";
+    API [label="Fastify API\n/reviews  /articles  /exercises\n/lessons  /admin"];
+    FSRS [label="ts-fsrs\n(scheduling, in-process)"];
+    GW  [label="Model gateway\nkey policy · budgets · metering"];
+    LEM [label="Python lemmatizer fn\nspaCy (fallback: simplemma)"];
+  }
+
+  subgraph cluster_aws { label="AWS us-east-1"; style="rounded,filled"; fillcolor="#FAFAF7"; color="#B8C4C2";
+    BR [label="Amazon Bedrock\ngenerate · validate · grade", fillcolor="#FFF4E5", color="#C77700"];
+    subgraph cluster_atlas { label="MongoDB Atlas"; style="rounded,filled"; fillcolor="#F1F8F4"; color="#00684A";
+      COL [shape=cylinder, label="Collections\nusers · cards · lexemes · languages\narticles · sentences · exercises\ncurriculum_nodes · lessons"];
+      TS  [shape=cylinder, label="Time-series\nreview_logs · usage_events"];
+      SEARCH [label="Search layer\n$search (lucene.spanish / .portuguese)\n$vectorSearch (autoEmbed, Voyage)\n$rankFusion → $rerank (Voyage)"];
+      CH  [label="Atlas Charts\nadmin usage view"];
+    }
+  }
+
+  subgraph cluster_dev { label="Dev and CI"; style="rounded,filled"; fillcolor="#FAFAF7"; color="#B8C4C2";
+    AG  [label="Coding agents\n(parallel git worktrees)"];
+    MCP [label="MongoDB MCP server\nread-only, dev cluster"];
+    GH  [label="GitHub Actions\ntests + golden-set evals"];
+  }
+
+  PWA -> API  [label="1. HTTPS + session token"];
+  PWA -> AUTH [label="login", style=dashed];
+  API -> AUTH [label="2. verify token", style=dashed];
+  API -> FSRS [label="3. rate → next due", arrowhead=none];
+  API -> LEM  [label="4. POST /lemmatize\n(ingestion only)"];
+  API -> GW   [label="5. generate / grade"];
+  GW  -> BR   [label="6. Converse API"];
+  API -> COL  [label="7. CRUD, transactions\n$graphLookup, $setWindowFields"];
+  API -> SEARCH [label="8. article search +\nrecommendation pipeline"];
+  GW  -> TS   [label="9. usage_events"];
+  API -> TS   [label="10. review_logs"];
+  SEARCH -> COL [arrowhead=none, style=dotted];
+  TS -> CH;
+  AG -> MCP;
+  MCP -> COL  [style=dotted, label="inspect schema,\nexplain plans"];
+  GH -> GW    [label="eval calls", style=dashed];
+  {rank=same; PWA; AUTH}
+}

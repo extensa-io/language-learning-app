@@ -1,0 +1,30 @@
+sequenceDiagram
+  actor U as Learner
+  participant P as PWA
+  participant A as Fastify API
+  participant G as Model gateway
+  participant B as Bedrock
+  participant M as Atlas
+  P->>A: GET /articles/:id/exercises?type=cloze
+  A->>M: find cached exercises (article, type, level)
+  alt Cache miss
+    A->>G: generate cloze (sentence, target lemma, level, variant)
+    G->>B: Converse (generation model)
+    B-->>G: exercise JSON
+    G->>B: Converse (validation: one answer, level fit, pt-PT not pt-BR)
+    B-->>G: pass / fail + reason
+    G->>M: insert usage_events (tokens, cost, feature, model)
+    G-->>A: validated exercise
+    A->>M: insert exercises
+  end
+  A-->>P: exercise
+  U->>P: Types an answer
+  P->>A: POST /exercises/:id/answer {text}
+  A->>G: grade (prompt, expected, answer)
+  G->>B: Converse (grading model, structured output)
+  B-->>G: {verdict, errorType, explanation}
+  G-->>A: verdict
+  A->>A: map verdict → FSRS rating (ts-fsrs)
+  A->>M: transaction: update card memory state
+  A->>M: insert review_logs (after commit)
+  A-->>P: verdict + explanation + next due date

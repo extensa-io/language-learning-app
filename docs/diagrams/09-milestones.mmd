@@ -1,0 +1,26 @@
+gantt
+  todayMarker off
+  title Hackathon milestones (each ends deployed and working)
+  dateFormat YYYY-MM-DD
+  axisFormat %a %d
+  tickInterval 1day
+  section Milestones
+  M0 Walking skeleton           :m0, 2026-12-10, 1d
+  M1 Review loop                :m1, 2026-12-11, 1d
+  Weekend (decide if working)   :crit, w, 2026-12-12, 2d
+  M2 Reading, no AI             :m2, 2026-12-12, 3d
+  M3 AI exercises + evals       :m3, 2026-12-15, 1d
+  M4 pt-PT beginner unit        :m4, 2026-12-16, 1d
+  Freeze and demo               :milestone, f, 2026-12-17, 0d
+  section Track A
+  Repo, CI, data model, ts-fsrs, queue      :2026-12-10, 2d
+  Lemmatizer, scoring, grading pipeline     :2026-12-12, 4d
+  Curriculum graph, lessons                 :2026-12-16, 1d
+  section Track B
+  Mock-API UI shell, review screens         :2026-12-10, 2d
+  Reader, tap-to-translate, exercise UI     :2026-12-12, 4d
+  Gamification, demo                        :2026-12-16, 1d
+  section Track C
+  Lexicon, dictionary, golden sets          :2026-12-10, 2d
+  Embeddings, recommendation, eval CI       :2026-12-12, 4d
+  Drift check, demo numbers                 :2026-12-16, 1d
