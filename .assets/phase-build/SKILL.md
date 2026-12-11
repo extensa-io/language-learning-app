@@ -2,7 +2,7 @@
 name: phase-build
 description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
 metadata:
-  version: "2.3.0"
+  version: "2.4.0"
 ---
 
 # Phase build
@@ -23,7 +23,8 @@ and stop affected operations.
   and push the absent integration branch from verified remote `main`. Then plan tickets.
 - **Plan phase**: inspect the current phase, propose a ticket dependency graph,
   priorities, resource reservations, review needs, and closeout ownership; STOP
-  for approval. After approval, write ticket definitions only.
+  for approval. After approval, write the ticket graph document and ticket
+  definitions only.
 - **Grab next / build ticket**: identify the developer/session, verify eligibility,
   acquire an atomic shared claim, propose a build plan, and STOP for approval.
   An explicit ticket request does not bypass claim or dependency checks.
@@ -59,10 +60,13 @@ Identify:
 - Current Git branch, clean/dirty state, actual integration baseline, and fresh
   remote evidence. Never print credential-bearing remote URLs or secrets.
 
-Each concurrent session needs its own clone or worktree, isolated test database,
-and coordinated ports. Branches in a shared working directory are not isolation.
-Stop if isolation is unclear. Never stash, reset, switch over, or overwrite
-unrelated work. Test commands must not drop or mutate another session's database.
+Each developer works in their own clone with an isolated test database and
+coordinated ports. Work in the user's current checkout: never create additional
+worktrees, clones, or working folders unless the user asks. Never run two agents in
+one working directory. Switch branches in the current checkout only when uncommitted
+changes carry over cleanly; never stash, reset, discard, or overwrite unrelated work,
+and stop and ask if they would conflict. Test commands must not drop or mutate
+another session's database.
 
 For Parlot, ticket definitions live in `.specs/language-learning-app/tickets/phase-<n>/`.
 The mutable authority is `ledger.json` on the private remote `coordination`
@@ -106,8 +110,8 @@ For Parlot, a user request to start phase `<n>` authorizes creating and pushing 
 absent `phase/<n>` integration ref from the exact freshly fetched remote `main` commit.
 Verify prerequisites first. Use the approved product remote and normal push; verify
 and record the resulting remote ref. If it already exists, inspect and use it without
-resetting, rewriting or directly advancing it. Do not disturb unrelated working changes
-or switch a shared checkout. On an ambiguous creation outcome, fetch and reconcile before
+resetting, rewriting or directly advancing it. Do not disturb unrelated working changes;
+push the verified commit directly without a new working folder. On an ambiguous creation outcome, fetch and reconcile before
 proceeding. This exception is initial branch creation only, not permission to push phase
 implementation, merge PRs or release. A planning-only request need not create a branch.
 Do not ask the human to perform this mechanical step or request another routine approval.
@@ -139,6 +143,48 @@ to edit every file under a package when the ticket grants narrower paths.
 
 Present the graph, coverage mapping, conflicts, review needs, and gates; STOP for
 approval before writing ticket definitions. Do not implement from backlog approval.
+
+### Ticket graph document
+
+After the human approves the graph, first record it next to the phase spec in the
+phases folder as `phase-<n>-<slug>-tickets.md`, reusing the phase spec's file
+slug (Parlot: `.specs/language-learning-app/phases/phase-0-foundations-and-app-shell-tickets.md`).
+Do not edit the phase spec itself; it stays the scope authority. Write it in the same
+presentation form approved in the conversation, keeping the summary table:
+
+```markdown
+# Phase <n> ticket graph
+
+- Phase spec: <path> · Integration branch: `phase/<n>` from `<commit>`
+- Approved by: <confirmed human> · Approval evidence: <actual reference> · Revision: <n>
+
+| ID | Kind | Pri | Depends on | Scope | Reserved paths/resources |
+|---|---|---|---|---|---|
+| **P<n>-001** <title> | contract | 1 | — | <summary> | <paths>, **`<named resource>`** |
+
+## Concurrency
+<Which tickets run in parallel after which merges, and why reservations don't overlap.>
+
+## Human checkpoints
+<H1…Hn: contract agreement, external setup, preview verification, post-release checks.>
+
+## Coverage
+<Every scope item and acceptance criterion mapped to a ticket or checkpoint.>
+
+## Review needs
+<Human-required vs. eligible for automated approval, by changed-path rules.>
+
+## Decisions and open questions
+<Approved tradeoffs (e.g. dependency ownership) and unresolved spec questions with owners.>
+```
+
+The document is planning metadata, not a mutable status authority: no owners,
+claims, lifecycle states, blockers, branches, or PR references. Ticket definitions
+remain the per-ticket source; keep the table consistent with them. Integrate it into
+`phase/<n>` together with the ticket definitions. Approved backlog or dependency
+revisions update this document (bump its revision and record the new approval) in
+the same change as the affected ticket definitions. Reserve it in the closeout
+ticket's metadata paths so the coordinator can link it from the phase report.
 
 ### Ticket definition template
 
@@ -186,7 +232,7 @@ Eligibility requires:
 - Required dependencies actually reviewed/merged, reachable from fresh integration
   refs, incorporated where required, and verified to work.
 - All required file/directory and named resources available.
-- Confirmed developer/session, isolated checkout, and permitted branch/base.
+- Confirmed developer/session, the developer's own checkout, and permitted branch/base.
 
 Use only the approved ledger command. For Git coordination, the command must fetch
 its exact current remote head, validate the transition and all reservations, commit
@@ -332,7 +378,7 @@ Examples:
 Read `scripts/coordination/README.md` in full and its `src/schema.ts` from the
 project checkout. Tool availability is not activation. Confirm human initialization,
 private remote approval, developer/coordinator identities,
-isolated checkouts and passing real Git race tests first. Hosted branch protection
+per-developer checkouts and passing real Git race tests first. Hosted branch protection
 is optional and must not block claiming; use normal pushes and never delete the ledger branch. Never
 execute the human-only remote initialization workflow as an agent.
 
@@ -358,7 +404,7 @@ never publish its output or turn it into mutable ticket/Issue state.
 
 ### Approved definitions and claims
 
-After graph approval, write ticket Markdown, then have humans integrate the metadata
+After graph approval, write the phase ticket graph document and ticket Markdown, then have humans integrate the metadata
 into `phase/<n>` before registration/implementation claims. The confirmed coordinator
 submits a `register` operation with unique operationId, actor and definitions matching
 `definitionSchema`: ID, phase, SHA-256 revision of exact integrated source bytes,
@@ -432,7 +478,7 @@ Phase closeout remains coordinator-owned with full gate/report/human preview evi
 
 ### Same-version teammate installation
 
-Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.3.0.
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.4.0.
 Humans integrate it with tooling, then teammates replace their installed directory:
 
 ```sh

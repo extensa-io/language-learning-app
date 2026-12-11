@@ -45,7 +45,7 @@ Git for that shared record; it is separate from the application code.
    event-driven updates after ticket/PR actions. There is no polling, heartbeat or expiry.
 
 The shared record is initialized on the private tracker's `coordination` branch with
-GitHub usernames `extensa-io`, `nraboy` and `MMBazel`; `extensa-io` is coordinator.
+GitHub usernames `extensa-io`, `nraboy` and `mikikob-mongodb`; `extensa-io` is coordinator.
 There are no registered tickets yet. Confirm teammate access before they claim work.
 Branch protection is optional and does not block concurrent claiming; no GitHub upgrade
 is needed. Keep the tracker private and let the skill update its ledger through normal
@@ -54,8 +54,9 @@ pushes. Never manually force-push or delete the coordination branch.
 ### Once per teammate
 
 1. Clone the repository into your own directory and get the reviewed changes.
-   Never run two agents in the same working directory. If you need two sessions, ask
-   your agent to help prepare separate worktrees and separate test databases/ports.
+   Never run two agents in the same working directory. Agents work in your current
+   checkout and never create extra worktrees or clones on their own; if you want a
+   second session, create that clone yourself with its own test database and ports.
 2. Tell your agent:
 
 ```text
