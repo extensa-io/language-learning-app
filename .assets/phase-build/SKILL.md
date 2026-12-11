@@ -494,7 +494,7 @@ Phase closeout remains coordinator-owned with full gate/report/human preview evi
 
 ### Same-version teammate installation
 
-Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.4.0.
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.5.0.
 Humans integrate it with tooling, then teammates replace their installed directory:
 
 ```sh
