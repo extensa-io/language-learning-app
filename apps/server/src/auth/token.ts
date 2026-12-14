@@ -4,8 +4,10 @@ import { objectIdSchema, roleSchema, type Role } from "@parlot/contracts";
 
 export const sessionMaxAgeSeconds = 7 * 24 * 60 * 60;
 
-const issuer = "parlot";
-const audience = "parlot-session";
+export const sessionTokenIssuer = "parlot";
+export const sessionTokenAudience = "parlot-session";
+const issuer = sessionTokenIssuer;
+const audience = sessionTokenAudience;
 const algorithm = "HS256";
 
 export type SessionClaims = {
@@ -49,6 +51,8 @@ export const verifySessionToken = async (
       issuer,
       audience,
       algorithms: [algorithm],
+      // The signer always sets these; a token without them is never accepted.
+      requiredClaims: ["exp", "iat", "sub"],
     });
     const parsed = payloadSchema.safeParse(payload);
     if (!parsed.success) return null;
