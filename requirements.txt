@@ -1,1 +1,1 @@
-./services/lemmatizer
+parlot-lemmatizer @ ./services/lemmatizer
