@@ -1,22 +1,22 @@
 # 05 Authentication pages and route guards
 
-Status: ready. Roadmap items: User Authentication Pages, Session and Route Guards.
+Status: ready. Roadmap items: User Authentication Pages, Session and Route Guards. Revised for Phase 1 revision 2: no invites; accounts are created by an admin.
 
 Phase: 1, Accounts and AI access. Detail reference for the Phase 1 auth screens ticket; it starts after the Phase 1 contract PR (`auth.ts`) is merged. Where it differs from that ticket or the contracts, they win.
 
 ## Goal
 
-Learners can accept an invite, sign in, and sign out; unauthenticated visitors are sent to login; admin navigation and routes are hidden from learners. All against mock data, written so the real API drops in later.
+Learners can sign in and sign out; unauthenticated visitors are sent to login; admin navigation and routes are hidden from learners. All against mock data, written so the real API drops in later.
 
 ## Depends on
 
 - 01 App shell, 03 Responsive layout (navigation, account menu).
 - 04 API client and mocks (`useMe` over the contract `MeResponse`, Result errors, unauthenticated handler hook point).
-- The merged Phase 1 contract baseline (`LoginRequest`, `InviteAcceptRequest`, `InvitePreview`, `MeResponse`).
+- The merged Phase 1 contract baseline (`LoginRequest`, `MeResponse`).
 
 ## Background
 
-Accounts are created by admin invite only; there is no open registration. Sign-in is email plus password. The session is an httpOnly cookie the browser manages, so the frontend never reads or stores tokens. Role checks in the frontend are cosmetic; the server enforces authorization.
+Accounts are created by an admin only; there is no open registration. Sign-in is email plus password. The session is an httpOnly cookie the browser manages, so the frontend never reads or stores tokens. Role checks in the frontend are cosmetic; the server enforces authorization.
 
 ## In scope
 
@@ -33,31 +33,22 @@ Accounts are created by admin invite only; there is no open registration. Sign-i
 All unauthenticated screens use a minimal layout: centered card, app name, no navigation, theme applied.
 
 6. **`/login`.** Email and password, submit, and a loading state. Validation with react-hook-form and the Zod resolver using the contracts `LoginRequest` schema. Wrong credentials show one generic message that does not reveal whether the email exists. Rate-limited, network, and unexpected errors show their own friendly messages. Already signed in visitors are redirected away. No "forgot password" or "sign up" links, since neither exists.
-7. **`/invite/:token`.**
-   - Looks the invite up on load and shows the invited email (read only).
-   - States: loading, valid, expired, already used, not found. Expired, used, and not-found show a plain explanation and a link to login, with copy suggesting the person ask whoever invited them for a new link. The mapping from API results to these states (the `InvitePreview` expired flag, and the status/error code for used and unknown tokens) is defined by the Phase 1 contract's endpoint behavior reference; mocks implement exactly that mapping and invent no states of their own. Any state the contract does not distinguish is shown as the generic unavailable-invite state.
-   - Valid state: display name and password, a show/hide password toggle, submit. Validation uses the contracts `InviteAcceptRequest` schema (including its 12-character password minimum) so the frontend keeps no separate rules; server validation messages are also displayed against the field.
-   - On success the person is signed in and lands on the landing route (`/`).
-8. **Sign out.** A "Sign out" item in the account menu (03). It calls logout, clears cached queries, and goes to `/login`. Signing out in one tab is picked up by other tabs on their next request through the unauthenticated handler.
+7. **Sign out.** A "Sign out" item in the account menu (03). It calls logout, clears cached queries, and goes to `/login`. Signing out in one tab is picked up by other tabs on their next request through the unauthenticated handler.
 
 ### Mock support
 
-9. **Mock auth endpoints:** login, logout, invite lookup, and invite acceptance, with stateful behavior (signed in or out is held in the in-memory mock store).
-10. **Invite tokens for each state.** Fixed mock tokens trigger each case: a valid token, `expired`, `used`, and an unknown token (not found).
-11. **Failure simulation** reuses 04's parameters: wrong credentials and `rate_limited` are reachable on the login form.
-12. **Mock sign-in shortcut.** A development-only (see 04 item 16a) "Sign in as learner" and "Sign in as admin" pair on the login screen, shown only when mock mode is on. Not part of production bundles.
-13. Mock mode still starts signed in as a learner (04). Signing out then lands on login, where the shortcut is available.
+8. **Mock auth endpoints:** login and logout, with stateful behavior (signed in or out is held in the in-memory mock store).
+9. **Failure simulation** reuses 04's parameters: wrong credentials and `rate_limited` are reachable on the login form.
+10. **Mock sign-in shortcut.** A development-only (see 04 item 16a) "Sign in as learner" and "Sign in as admin" pair on the login screen, shown only when mock mode is on. Not part of production bundles.
+11. Mock mode still starts signed in as a learner (04). Signing out then lands on login, where the shortcut is available.
 
 ### Tests
 
-14. - Unauthenticated visit to a guarded route redirects to `/login` and returns to the requested path after login; an unsafe return path (for example an absolute URL) is ignored.
+12. - Unauthenticated visit to a guarded route redirects to `/login` and returns to the requested path after login; an unsafe return path (for example an absolute URL) is ignored.
     - Login success, wrong credentials (generic message), rate limited, and network error.
-    - Login and invite form validation come from the contract schemas (including the password minimum).
+    - Login form validation comes from the contract schema.
     - `useMe` network error, timeout and invalid response show a retryable error, not a redirect and not protected content.
     - A late response from the previous session does not repopulate the cache after logout or account switch.
-    - Invite states match the contract's status/error mapping.
-    - Invite page renders valid, expired, used, and not-found states from the mock tokens.
-    - Invite acceptance success lands on `/`; a backend validation error appears next to the password field.
     - Password show/hide toggle works and is keyboard operable.
     - Learner cannot see admin navigation and gets the not-available page on an admin URL; admin can.
     - Sign out clears cached data and redirects.
@@ -68,7 +59,7 @@ All unauthenticated screens use a minimal layout: centered card, app name, no na
 
 - Separate frontend password rules or strength meters (validation comes only from the shared contract schema).
 - Forgot-password, email verification, open sign-up, social login, and multi-factor auth (not in the product).
-- Admin invite creation (Admin Users ticket).
+- Invites (removed from the product); user creation is on the Admin Users page.
 - Profile and settings editing (own ticket).
 - Real cookie and Origin-check behavior, verified once the API exists.
 
@@ -82,11 +73,10 @@ All unauthenticated screens use a minimal layout: centered card, app name, no na
 ## Acceptance criteria
 
 - With a mock signed-out state, every guarded route lands on login, and signing in with the mock learner and admin works.
-- Each invite state is reachable by its mock token and reads clearly on a 320 px screen.
 - No token, cookie value, or password is stored in localStorage, sessionStorage, query cache keys, or logs (checked in tests and by inspection).
-- Password field uses the correct `autocomplete` values (`current-password`, `new-password`) so password managers work.
+- Password field uses the correct `autocomplete` values (`current-password`) so password managers work.
 - Typecheck, lint, and tests pass.
 
 ## Open questions
 
-None. Resolved: password rules come from the shared contract schema only; no confirm-password field (show/hide toggle only); accepting an invite goes straight to `/` with no welcome step.
+None. Resolved: password rules come from the shared contract schema only; no confirm-password field (show/hide toggle only).

@@ -42,7 +42,7 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
     - Ranking order for a fixture set around the target band.
     - Isolation with two users across list, detail, delete, feeds, word-adding, and similar search (run with the real autoEmbed index on a verified compatible atlas-local image or an isolated Atlas test database; no mocked search substitute).
     - Cron route rejects requests without the secret; batch limits respected.
-    - Ingestion/read succeeds before search readiness; eventual real search returns only owned same-language articles. Search failure produces the reviewed typed unavailable result. Atlas embedding charges are not fabricated as gateway usage.
+    - Ingestion/read succeeds before search readiness; eventual real search returns only owned same-language articles. Search failure produces the reviewed typed unavailable result.
     - Zod boundary tests for every new contract schema, lemmatizer responses and search results.
 
 ### Experience capabilities
@@ -77,5 +77,5 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
 ## Open questions
 
 - Verify current `voyage-4` autoEmbed availability, M10 index/storage limits (storage auto-scaling enabled) and billing; record actual observed costs only where measurable.
-- Verify local autoEmbed support; if unavailable, configure an isolated Atlas integration test database. Record ingestion and search-readiness latency separately, without inventing per-user embedding token usage.
+- Verify local autoEmbed support; if unavailable, configure an isolated Atlas integration test database. Record ingestion and search-readiness latency separately.
 - Behavior for sites that block server-side fetching or paywall content; the user can paste the text instead.

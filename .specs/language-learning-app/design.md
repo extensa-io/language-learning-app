@@ -4,16 +4,16 @@ This document locks the design decisions every phase leans on: architecture, dat
 
 ## Goals and non-goals
 
-**Goals.** One learning engine serving beginners (generated curriculum) and intermediate to advanced learners (real articles). Four launch languages in European variants: French (`fr-FR`), Spanish (`es-ES`), Italian (`it-IT`), Portuguese (`pt-PT`). Languages are added as data, never code. AI-generated exercises, AI grading with explanations, and validation of everything generated. A hybrid cost model: a shared Bedrock key for users the admin enables, bring-your-own-key for everyone else. Switchable gamification. Admin user and usage management. Deployable on Vercel with Atlas, running and releasable after every phase.
+**Goals.** One learning engine serving beginners (generated curriculum) and intermediate to advanced learners (real articles). Four launch languages in European variants: French (`fr-FR`), Spanish (`es-ES`), Italian (`it-IT`), Portuguese (`pt-PT`). Languages are added as data, never code. AI-generated exercises, AI grading with explanations, and validation of everything generated. A hybrid cost model: a shared Bedrock key for users the admin enables, bring-your-own-key for everyone else. Switchable gamification. Admin user management. Deployable on Vercel with Atlas, running and releasable after every phase.
 
-**Non-goals for this build.** Open self-service signup, email sending, and abuse controls beyond basic rate limits (accounts are created by admin invite). Listening (text-to-speech) and speaking. Offline use. UI languages other than English, and glosses in languages other than English. Native mobile apps. Payments. Additional languages beyond the four. Each is on the post-hackathon roadmap, and the design must allow it without a schema rewrite.
+**Non-goals for this build.** Open self-service signup, email sending, and abuse controls beyond basic rate limits (accounts are created by an admin). Listening (text-to-speech) and speaking. Offline use. UI languages other than English, and glosses in languages other than English. Native mobile apps. Payments. Additional languages beyond the four. Each is on the post-hackathon roadmap, and the design must allow it without a schema rewrite.
 
 ## Roadmap
 
 | Phase | Platform scope | Experience scope | Depends on |
 |---|---|---|---|
 | 0 | Platform foundations: workspace, check gate, CI, Vercel and Atlas pipeline, health endpoints | App shell: web app, design system, layout, PWA install, health view | none |
-| 1 | Accounts, admin API, encrypted user keys, model gateway with usage metering | Auth screens, settings with API keys, admin users and usage screens | 0 |
+| 1 | Accounts, admin API, encrypted user keys, model gateway | Login, settings with API keys, admin users screen | 0 |
 | 2 | Language registry, lemmatizer, lexicon, FSRS engine, placement, review queue | Enrollment, placement flow, flashcard reviews, progress | 1 |
 | 3 | Content ingestion (feeds, links, text), analysis, ranking, word lookup, similar articles | Library, add-content flows, feeds, reader (signature UI) | 2 |
 | 4 | Exercise generation, validation pipeline, grading, in-context reviews | Exercise player, feedback, in-context review mode | 3 |
@@ -42,8 +42,7 @@ Request flow: browser to Fastify route; route validates input with a contracts s
 
 | Collection | Key fields | Indexes |
 |---|---|---|
-| `users` | `email` (lowercase), `displayName`, `passwordHash`, `role`, `status` (`active`, `disabled`), `tokenVersion`, `timezone`, `sharedKey { enabled, monthlyBudgetUsd }` | unique `email` |
-| `invites` | `email`, `tokenHash` (sha256), `role`, `invitedBy`, `expiresAt`, `usedAt` | unique `tokenHash`; TTL on `expiresAt` |
+| `users` | `email` (lowercase), `displayName`, `passwordHash`, `role`, `status` (`active`, `disabled`), `tokenVersion`, `sharedKeyEnabled` | unique `email` |
 | `apiKeys` | `userId`, `provider` (`openai`, `anthropic`), `encryptedKey` (BinData subtype 6), `last4` | unique `{ userId, provider }` |
 | `encryption.__keyVault` | CSFLE data keys, key alt name `byok` | unique `keyAltNames` (partial) |
 | `languages` | `_id` (`pt-PT`), `name`, `nativeName`, `spacyModel`, `variantRules[]`, `enabled` | none |
@@ -59,9 +58,8 @@ Request flow: browser to Fastify route; route validates input with a contracts s
 | `grammarPoints` | `language`, `curriculumVersion`, `unitId`, `title`, `explanation`, `prerequisites[]` | `{ language, curriculumVersion }` |
 | `lessons` | `language`, `unitId`, `curriculumVersion`, `dialogue[]`, `reader`, `exercises[]`, `validation` | unique `{ language, unitId, curriculumVersion }` |
 | `lessonProgress` | `userId`, `language`, `unitId`, `curriculumVersion`, `completedAt`, `score` | unique `{ userId, language, unitId, curriculumVersion }` |
-| `usage` | time-series, `timeField: ts`, `metaField: meta { userId, provider, model, feature, keySource }`, `inputTokens`, `outputTokens`, `costUsd` | `{ meta.userId, ts }` |
 
-`keySource` is `byok`, `shared`, or `app` (`app` is the Voyage embedding key, used for every user).
+Usage metering, budgets, and user timezones are out of scope for the hackathon (Phase 1 revision 2). Day boundaries (daily new-item limit, streaks) use UTC.
 
 ## Learning engine rules
 
@@ -79,7 +77,7 @@ Request flow: browser to Fastify route; route validates input with a contracts s
 
 `packages/ai` exposes `createGateway(deps)` with typed task functions: `gloss`, `generateExercises`, `validateExercise`, `grade`, `generateCurriculum`, `generateLesson`, `embed`, and `ping`. Each task has a Zod output schema, a versioned prompt module in `packages/ai/src/prompts/`, and a model per provider set in `packages/ai/src/models.ts` (chosen at implementation time from live docs, recorded in the phase report). Structured outputs use the AI SDK's object generation with the task schema.
 
-Key resolution for a chat-model task: if the user has a key for the task's preferred provider, use it (`byok`); otherwise, if `sharedKey.enabled` and the current calendar month's `shared` spend is under `monthlyBudgetUsd`, use Bedrock (`shared`); otherwise return `needs_api_key` or `budget_exceeded` without calling a provider. BYOK provider preference order: OpenAI, then Anthropic. Embeddings always use the app Voyage key (`app`). Every call writes a `usage` event with token counts from the provider response and an estimated cost from `packages/ai/src/pricing.ts`.
+Key resolution for a chat-model task: if the user has a key for the task's preferred provider, use it (`byok`); otherwise, if `sharedKeyEnabled`, use Bedrock (`shared`); otherwise return `needs_api_key` without calling a provider. BYOK provider preference order: OpenAI, then Anthropic. Embeddings are generated by Atlas Automated Embedding, not the gateway. No usage events or cost estimates are recorded; shared Bedrock spend is capped by an AWS Budgets alert outside the app.
 
 Content generated for shared collections (glosses, lessons, curricula) is billed to the requesting user's key source and then cached for everyone.
 
@@ -108,7 +106,7 @@ Curricula cover A1 and A2, 12 to 16 units per language, generated by an admin wi
 
 ## Gamification rules
 
-Computed in `packages/engine/src/gamification.ts`, always accrued, displayed only when `gamification.enabled`. XP: self-rated or graded review `good` or `easy` 10, `hard` 5, `again` 2; correct exercise 10; completed lesson 50. A day counts toward the streak when it has at least 1 XP, in the user's timezone. One freeze is earned per 7 consecutive days, maximum 2, and a freeze is consumed automatically to cover a single missed day. Level is `floor(sqrt(xp / 50)) + 1`.
+Computed in `packages/engine/src/gamification.ts`, always accrued, displayed only when `gamification.enabled`. XP: self-rated or graded review `good` or `easy` 10, `hard` 5, `again` 2; correct exercise 10; completed lesson 50. A day (UTC) counts toward the streak when it has at least 1 XP. One freeze is earned per 7 consecutive days, maximum 2, and a freeze is consumed automatically to cover a single missed day. Level is `floor(sqrt(xp / 50)) + 1`.
 
 ## Visual identity
 
@@ -133,7 +131,7 @@ The reader is the screen that defines the product. Article text renders in Liter
 ## Anti-patterns to avoid
 
 - Letting a model compute schedules, ratings, ratios, or any number the engine can compute deterministically.
-- Calling a model or embedding API outside the gateway, or without recording usage.
+- Calling a model API outside the gateway.
 - Showing or storing generated content that has not passed validation.
 - Trusting client-side role checks, or reading `userId` from request input.
 - Writing user content into shared collections, or putting `userId` into them.
@@ -149,8 +147,8 @@ The reader is the screen that defines the product. Article text renders in Liter
 1. Monorepo: TypeScript strict, pnpm workspaces, layout as in AGENTS.md.
 2. One Vercel project: static Vite PWA, Fastify through `api/index.ts`, Python lemmatizer at `/api/lemmatize`; region `iad1`; Atlas in AWS us-east-1.
 3. MongoDB Atlas for all data; atlas-local Docker for development and tests.
-4. Accounts by admin invite only; email and password with argon2id; session as a signed JWT in an httpOnly, Secure, SameSite=Lax cookie, 7-day expiry, carrying user id, role, and token version; Origin check on state-changing requests.
-5. Hybrid model access: shared Bedrock key for admin-enabled users within a monthly budget; BYOK for OpenAI and Anthropic, preferred over the shared key when present; Voyage embeddings on an app key for everyone.
+4. Accounts created by an admin only; email and password with argon2id; session as a signed JWT in an httpOnly, Secure, SameSite=Lax cookie, 7-day expiry, carrying user id, role, and token version; Origin check on state-changing requests.
+5. Hybrid model access: shared Bedrock key for admin-enabled users (spend capped outside the app); BYOK for OpenAI and Anthropic, preferred over the shared key when present; embeddings by Atlas Automated Embedding.
 6. BYOK keys encrypted with explicit client-side field level encryption using a local master key from the environment.
 7. Lemmatization through spaCy small pipelines in a Python function; lexicon from wordfreq frequencies lemmatized with spaCy, top 20,000 lemmas per language, CEFR bands by rank thresholds.
 8. Scheduling with ts-fsrs; the verdict to rating table above.

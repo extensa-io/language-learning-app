@@ -36,7 +36,7 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
    - `cloze`: normalized exact match is `correct`; a match that differs only in accents is `minor_error`; a different surface form of the target lemma (checked with the lemmatizer) is `minor_error`; anything else goes to the `grade` task, which may still return `wrong`. The `grade` task writes the explanation whenever the verdict is not `correct`.
    - `short_answer` and `translation`: the `grade` task.
    - The verdict maps to a rating through the engine table for each target item, updating FSRS and writing `reviews` events with `exerciseType`.
-7. Typed errors (`needs_api_key`, `budget_exceeded`, `provider_error`) on every AI-backed route; flashcard reviews remain unaffected.
+7. Typed errors (`needs_api_key`, `provider_error`) on every AI-backed route; flashcard reviews remain unaffected.
 8. Tests:
    - Validation fixtures: two blanks, answer not matching the target lemma, duplicate options, two correct options, a Brazilian term in `pt-PT`, a Latin American term in `es-ES`; each is rejected, and a valid item passes.
    - Grading matrix against the real lemmatizer: exact, accent-only difference, wrong conjugation of the right lemma, wrong lemma.
@@ -54,7 +54,7 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
 3. Accent helper: a row of character buttons per language (French é è ê ë à â ç î ï ô û ù ü œ; Spanish á é í ó ú ü ñ ¿ ¡; Italian à è é ì ò ù; Portuguese á à â ã é ê í ó ô õ ú ç) that inserts at the cursor.
 4. Feedback panel after each answer: verdict with color and icon, corrected answer, explanation, and Continue; a session summary.
 5. Review session gains a mode switch, Flashcards or In context, remembered per language.
-6. AI-unavailable states: needs a key (link to settings) and budget reached (plain explanation); flashcards stay available.
+6. AI-unavailable states: needs a key (link to settings) and provider failure (plain explanation); flashcards stay available.
 7. Tests (MSW):
    - Each renderer submits the right attempt shape; keyboard paths work.
    - Accent helper inserts at the cursor position.
@@ -73,7 +73,7 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
 - `pnpm check` passes.
 - The tests listed in scope exist and pass inside the check gate.
 - On the Vercel preview of `phase/4`, through the API: generate an article set in Spanish and in Portuguese, answer each type, receive explanations for wrong answers, and see the targeted items rescheduled; context review works for due items.
-- The report records the validation rejection rate per language and the token cost per article set.
+- The report records the validation rejection rate per language.
 - On the Vercel preview of `phase/4`, a learner practices an article and runs an in-context review session through the UI on desktop and Android.
 - The phase report is written to `.specs/language-learning-app/reports/phase-4-exercises-and-feedback.md` (contents defined in AGENTS.md).
 - All required tickets have verified human non-author review and merge evidence, and a person verifies the complete phase preview end to end.
@@ -81,5 +81,5 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
 
 ## Open questions
 
-- Model choice per task (generation, validation, grading) per provider, balancing cost and quality; record measured rejection rates.
+- Model choice per task (generation, validation, grading) per provider, balancing speed and quality; record measured rejection rates.
 - Whether accent-only differences should be `minor_error` in every language or stricter for some; resolve with native-speaker testing.
