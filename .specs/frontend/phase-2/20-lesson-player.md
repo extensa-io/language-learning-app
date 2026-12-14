@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Lesson Player, Word Order and Match Exercises.
 
-Phase: 5, Curriculum, lessons, and gamification.
+Phase: 2, Reviews, reading, practice, and lessons (area C · Practice and path).
 
 ## Goal
 

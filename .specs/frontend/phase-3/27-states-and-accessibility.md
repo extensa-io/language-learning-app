@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Loading, Empty, and Error States; Accessibility Pass.
 
-Phase: 6, Hardening and demo readiness.
+Phase: 3, Hardening and demo readiness.
 
 ## Goal
 

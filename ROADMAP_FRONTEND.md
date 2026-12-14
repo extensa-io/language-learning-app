@@ -1,8 +1,8 @@
 # Frontend Roadmap
 
-Grouped by the project phases. Find the spec for any item through the index in `.specs/frontend/README.md`. Specs usually live in `.specs/frontend/phase-<n>/` for the item's own phase, but a split-phase item can have its spec in a later phase folder. For example, the Phase 0 Typed API Client is detailed in `phase-1/04-api-client-and-mocks.md`, which covers both its Phase 0 and Phase 1 parts. Phase 0 is already underway, so its items are refinements of existing Phase 0 scope.
+Grouped by the project phases. Find the spec for any item through the index in `.specs/frontend/README.md`. Specs usually live in `.specs/frontend/phase-<n>/` for the item's own phase, but a split-phase item can have its spec in a later phase folder. For example, the Phase 0 Typed API Client is detailed in `phase-1/04-api-client-and-mocks.md`, which covers both its Phase 0 and Phase 1 parts. Phase 0 is complete. Phase 2 merges the former Phases 2 to 5 into areas A, B and C; the former Phase 6 is Phase 3.
 
-## Phase 0: Foundations and app shell (underway)
+## Phase 0: Foundations and app shell (complete)
 
 - [ ] App Shell: Vite, React Router, TanStack Query, dev proxy to the API, not-found page
 - [ ] Design System: Tailwind tokens, Inter and Literata fonts, shadcn/ui component set
@@ -22,7 +22,7 @@ Grouped by the project phases. Find the spec for any item through the index in `
 - [ ] AI Access Settings: Bring-your-own provider keys (last four characters only), replace and delete, and a "Test AI access" button with typed errors
 - [ ] Admin Users Page: User table, create-user dialog, enable/disable with confirmation, role, and shared-key switch
 
-## Phase 2: Placement and reviews
+## Phase 2: Reviews, reading, practice, and lessons — area A, Review and Today
 
 - [ ] Language Onboarding: Language cards, enrollment, and "Add a language"
 - [ ] Placement Test: Intro, word-by-word answers with keyboard shortcuts, CEFR band stepper, and result screen
@@ -31,7 +31,7 @@ Grouped by the project phases. Find the spec for any item through the index in `
 - [ ] Learner Progress Page: Counts by status, estimated known words, and a 7-day review chart (the stats part of the profile)
 - [ ] Language Switcher: Active language control for learners with several enrolled languages
 
-## Phase 3: Content library and reader
+## Phase 2 — area B, Read
 
 - [ ] Library Page: Recommended and Recent tabs, article cards with known-percentage and new-word pills, empty state
 - [ ] URL Ingest Modal: Add a web page by link or pasted text, with validation, processing state, and typed errors
@@ -41,7 +41,7 @@ Grouped by the project phases. Find the spec for any item through the index in `
 - [ ] Reader Keyboard Navigation: Arrow keys between unknown words
 - [ ] Similar Articles and Delete: End-of-article suggestions and article removal
 
-## Phase 4: Exercises and feedback
+## Phase 2 — area C, Practice and path (exercises)
 
 - [ ] Exercise Player: One exercise at a time with progress bar and cloze, multiple choice, short answer, and translation renderers
 - [ ] Accent Helper: Per-language character buttons that insert at the cursor
@@ -50,7 +50,7 @@ Grouped by the project phases. Find the spec for any item through the index in `
 - [ ] Review Mode Switch: Flashcards or in-context, remembered per language
 - [ ] AI Unavailable States: Missing key and provider error messaging, with flashcards still usable
 
-## Phase 5: Curriculum, lessons, and gamification
+## Phase 2 — areas C (path, lessons, admin curriculum) and A (gamification, Lorito)
 
 - [ ] Lessons Page: Visual learning path of units with locked, available, and completed states and CEFR labels, plus a Today lesson card
 - [ ] Lesson Player: Dialogue view, short reader, exercises, and completion screen
@@ -60,7 +60,7 @@ Grouped by the project phases. Find the spec for any item through the index in `
 - [ ] Lorito Mascot: Original SVG parrot with short encouraging lines
 - [ ] Admin Curriculum Page: Generate drafts per language, review units and validation issues, and publish
 
-## Phase 6: Hardening and demo readiness
+## Phase 3: Hardening and demo readiness
 
 - [ ] Loading, Empty, and Error States: Skeletons and messaging on every screen, including rate limiting
 - [ ] Accessibility Pass: axe checks in component tests, focus management, and visible focus rings

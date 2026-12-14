@@ -1,22 +1,24 @@
-# Phase 6 Hardening and demo readiness
+# Phase 3 Hardening and demo readiness
 
 Goal: The API and platform are production-hardened for the demo and for continued use: rate limits, verified indexes, an audited invariant test map, clean errors and logs, a demo seed, and the hackathon notes in the README. Every screen has complete loading, empty, and error states, meets accessibility and responsive standards, loads fast, and is ready for the ten-minute demo.
 
-Depends on: Phase 5 released to `main` (all features of Phases 1 to 5 live).
+Depends on: Phase 2 released to `main` (all features of Phases 1 and 2 live).
 
-Ticket branches: `phase/6-<ticket-id>-<topic>` from `phase/6` (lowercase ticket ID, for example `phase/6-p6-001-contracts`).
+Formerly Phase 6; renumbered when the former Phases 2 to 5 merged into Phase 2 (2026-12-14).
+
+Ticket branches: `phase/3-<ticket-id>-<topic>` from `phase/3` (lowercase ticket ID, for example `phase/3-p3-001-contracts`).
 
 ## Ticket execution
 
-Three developers share one approved backlog under `tickets/phase-6/`, with IDs such as `P6-001`. Any confirmed developer may claim an eligible ticket; one session implements one claimed ticket after separate build-plan approval. Follow AGENTS.md for the authoritative ledger, atomic ticket/resource claims, allowed paths, shared-file coordination, agent pushes/PR creation, human review/merge, and coordinator-owned phase closeout. There are no architectural ownership tracks or blanket platform-before-experience merge rules.
+Three developers share one approved backlog under `tickets/phase-3/`, with IDs such as `P3-001`. As in earlier phases, `nraboy` takes the web tickets. Any confirmed developer may claim an eligible ticket; one session implements one claimed ticket after separate build-plan approval. Follow AGENTS.md for the authoritative ledger, atomic ticket/resource claims, allowed paths, shared-file coordination, agent pushes/PR creation, human review/merge, and coordinator-owned phase closeout. There are no architectural ownership tracks or blanket platform-before-experience merge rules.
 
-Map every scope item and acceptance criterion below to a ticket or named human checkpoint. Reserve overlapping paths and named shared resources atomically, including `workspace-dependencies` for manifest/lockfile changes. Required dependencies merge first; independent tickets may proceed concurrently. API consumers use schema-validated MSW fixtures but require the real local API before final review. Ticket progress never substitutes for phase completion. Automatic concurrent claiming stays disabled until the approved coordination tooling and private shared ledger are operational.
+Map every scope item and acceptance criterion below to a ticket or named human checkpoint. Reserve overlapping paths and named shared resources atomically, including `workspace-dependencies` for manifest/lockfile changes. Required dependencies merge first; independent tickets may proceed concurrently. API consumers use schema-validated MSW fixtures but require the real local API before final review. Ticket progress never substitutes for phase completion.
 
 ## Required handoffs
 
 Review the existing contract baseline with a human non-author consumer reviewer. If amendments are needed, deliver a separate reviewed contract ticket with boundary tests, validated fixtures, and agreed endpoint behavior before affected implementation; otherwise record agreement that no contract changes are needed.
 
-Affected polish tickets depend on any required contract amendment merged into `phase/6`; otherwise record consumer agreement on the existing baseline (`rate_limited` is already in the result enum from Phase 0). Pin the merged baseline in dependent tickets. Request contract amendments through a separate reviewed ticket rather than changing schemas silently in implementation.
+Affected polish tickets depend on any required contract amendment merged into `phase/3`; otherwise record consumer agreement on the existing baseline (`rate_limited` is already in the result enum from Phase 0). Pin the merged baseline in dependent tickets. Request contract amendments through a separate reviewed ticket rather than changing schemas silently in implementation.
 
 ## In scope
 
@@ -31,7 +33,7 @@ Affected polish tickets depend on any required contract amendment merged into `p
 7. Dependency audit with `pnpm audit` and `pip-audit`; fix or document findings.
 8. Tests:
     - Rate limits trigger at the configured thresholds and reset.
-    - Redaction covers every secret-bearing field introduced in Phases 1 to 5.
+    - Redaction covers every secret-bearing field introduced in Phases 1 and 2.
     - Demo seed is idempotent and creates no data for any other user.
 
 ### Experience capabilities
@@ -59,7 +61,7 @@ Affected polish tickets depend on any required contract amendment merged into `p
 - The demo seed runs against an isolated preview/test database, and the README Hackathon notes section exists with team-written learnings.
 - The reader-path demo gate passes end to end on the phase preview: a learner pastes an article, sees unknown words highlighted, looks up a word and adds it to reviews, reviews that word, and completes an AI-graded exercise with an explanation.
 - The demo tour also verifies that a Spanish learner reads a ranked article, a Portuguese beginner completes a gamified lesson, and an admin shows the users view.
-- The phase report is written to `.specs/language-learning-app/reports/phase-6-hardening-and-demo-readiness.md` (contents defined in AGENTS.md).
+- The phase report is written to `.specs/language-learning-app/reports/phase-3-hardening-and-demo-readiness.md` (contents defined in AGENTS.md).
 - All required tickets have verified human non-author review and merge evidence, and a person verifies the complete phase preview end to end.
 - `STATUS.md` marks the phase `complete` only after the required evidence is recorded.
 

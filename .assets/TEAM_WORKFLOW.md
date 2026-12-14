@@ -164,7 +164,7 @@ After build-plan approval, the agent creates a ticket branch, for example
 `phase/0-p0-001-contracts`, from the current integration baseline. It implements only
 approved paths/resources, runs required checks, updates ticket evidence and commits
 locally, then stops so the developer can test. It pushes nothing until asked. When the
-developer says "create the PR", the agent runs `coderabbit review --agent --base phase/<n>`
+developer says "create the PR", the agent runs `coderabbit review --agent --committed --base phase/<n>`
 on the committed changes, fixes valid findings, commits the fixes and reruns checks on
 that commit, then pushes its own
 branch and creates a PR targeting `phase/<n>`. Revisions work the same way with

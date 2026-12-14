@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap item: Admin Curriculum Page.
 
-Phase: 5, Curriculum, lessons, and gamification.
+Phase: 2, Reviews, reading, practice, and lessons (area C · Practice and path).
 
 ## Goal
 

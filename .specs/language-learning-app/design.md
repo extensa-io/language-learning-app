@@ -14,13 +14,10 @@ This document locks the design decisions every phase leans on: architecture, dat
 |---|---|---|---|
 | 0 | Platform foundations: workspace, check gate, CI, Vercel and Atlas pipeline, health endpoints | App shell: web app, design system, layout, PWA install, health view | none |
 | 1 | Accounts, admin API, encrypted user keys, model gateway | Login, settings with API keys, admin users screen | 0 |
-| 2 | Language registry, lemmatizer, lexicon, FSRS engine, placement, review queue | Enrollment, placement flow, flashcard reviews, progress | 1 |
-| 3 | Content ingestion (feeds, links, text), analysis, ranking, word lookup, similar articles | Library, add-content flows, feeds, reader (signature UI) | 2 |
-| 4 | Exercise generation, validation pipeline, grading, in-context reviews | Exercise player, feedback, in-context review mode | 3 |
-| 5 | Curriculum, lessons, beginner path, gamification engine | Path map, lesson player, gamification UI, admin curriculum | 4 |
-| 6 | Hardening: rate limits, index review, invariant audit, demo seed | Polish: states, accessibility, responsive QA, performance | 5 |
+| 2 | Shared core (language registry, lemmatizer, lexicon and glosses, FSRS engine, enrollments, learner items), then three areas in parallel: A placement, review queue, progress, gamification engine; B content ingestion (feeds, links, text), analysis, ranking, word lookup, similar articles; C exercise generation, validation, grading, in-context reviews, curriculum, lessons, beginner path | A enrollment, placement, flashcard and in-context reviews, progress, Today, gamification UI; B library, add-content flows, feeds, reader (signature UI); C exercise player, feedback, path map, lesson player, admin curriculum | 1 |
+| 3 | Hardening: rate limits, index review, invariant audit, demo seed | Polish: states, accessibility, responsive QA, performance | 2 |
 
-Hackathon calendar: Phase 0 on December 10, Phase 1 on December 11, Phase 2 on December 12, Phase 3 on December 13, Phase 4 on December 14, Phase 5 on December 15, Phase 6 on December 16, code freeze and demo on December 17.
+Hackathon calendar: Phase 0 on December 10 to 14, Phase 1 from December 14, Phase 2 and Phase 3 to follow, code freeze and demo on December 17. The former Phases 2 to 5 were merged into Phase 2 and the former Phase 6 became Phase 3 on December 14 to fit the remaining days.
 
 ## Architecture
 
@@ -126,7 +123,7 @@ shadcn/ui components generated into `apps/web/src/components/ui/`, styled by the
 
 ## Signature feature UI
 
-The reader is the screen that defines the product. Article text renders in Literata, tokenized by the analysis offsets. Unknown words carry a solid amber underline with a soft amber background; learning words carry a dotted sky underline; known words are plain; ignored tokens are plain. The two styles differ in shape as well as color, so they stay distinguishable for color-blind users, and each token has an accessible label with its status. A sticky header shows the title and a known-words meter ("96% known"). Tapping or clicking a word opens a popover with the lemma, part of speech, English gloss, and an "Add to my reviews" action that updates every occurrence of that lemma on the page immediately. Keyboard users move between unknown words with arrow keys and open the popover with Enter. Below the text: "Practice this article" (from Phase 4) and similar articles.
+The reader is the screen that defines the product. Article text renders in Literata, tokenized by the analysis offsets. Unknown words carry a solid amber underline with a soft amber background; learning words carry a dotted sky underline; known words are plain; ignored tokens are plain. The two styles differ in shape as well as color, so they stay distinguishable for color-blind users, and each token has an accessible label with its status. A sticky header shows the title and a known-words meter ("96% known"). Tapping or clicking a word opens a popover with the lemma, part of speech, English gloss, and an "Add to my reviews" action that updates every occurrence of that lemma on the page immediately. Keyboard users move between unknown words with arrow keys and open the popover with Enter. Below the text: "Practice this article" (from Phase 2, area C) and similar articles.
 
 ## Anti-patterns to avoid
 

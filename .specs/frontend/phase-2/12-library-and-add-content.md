@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Library Page, URL Ingest Modal.
 
-Phase: 3, Content library and reader.
+Phase: 2, Reviews, reading, practice, and lessons (area B · Read).
 
 ## Goal
 

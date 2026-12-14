@@ -10,8 +10,5 @@ Phase 0 is complete and awaits release to `main`; later phases remain pending. C
 |---|---|---|---|---|
 | 0 | Foundations and app shell | complete | 2026-12-14 | `.specs/language-learning-app/reports/phase-0-foundations-and-app-shell.md` |
 | 1 | Accounts and AI access | pending | | `.specs/language-learning-app/reports/phase-1-accounts-and-ai-access.md` |
-| 2 | Placement and reviews | pending | | `.specs/language-learning-app/reports/phase-2-placement-and-reviews.md` |
-| 3 | Content library and reader | pending | | `.specs/language-learning-app/reports/phase-3-content-library-and-reader.md` |
-| 4 | Exercises and feedback | pending | | `.specs/language-learning-app/reports/phase-4-exercises-and-feedback.md` |
-| 5 | Curriculum, lessons, and gamification | pending | | `.specs/language-learning-app/reports/phase-5-curriculum-lessons-and-gamification.md` |
-| 6 | Hardening and demo readiness | pending | | `.specs/language-learning-app/reports/phase-6-hardening-and-demo-readiness.md` |
+| 2 | Reviews, reading, practice, and lessons | pending | | `.specs/language-learning-app/reports/phase-2-reviews-reading-practice-and-lessons.md` |
+| 3 | Hardening and demo readiness | pending | | `.specs/language-learning-app/reports/phase-3-hardening-and-demo-readiness.md` |
