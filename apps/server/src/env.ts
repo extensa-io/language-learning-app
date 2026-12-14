@@ -19,7 +19,8 @@ export const envSchema = z.object({
   MONGODB_DB: z.string().regex(/^[A-Za-z0-9_-]{1,63}$/),
   APP_ORIGIN: z.url({ protocol: /^https?$/ }),
   LEMMATIZER_URL: z.url({ protocol: /^https?$/ }),
-  LEMMATIZER_TOKEN: z.string().min(1),
+  // Same minimum as the lemmatizer, so a short token fails in both services.
+  LEMMATIZER_TOKEN: z.string().min(16),
   LOG_LEVEL: logLevelSchema.default("info"),
 });
 
