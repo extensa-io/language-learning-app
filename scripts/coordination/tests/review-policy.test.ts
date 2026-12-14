@@ -11,7 +11,7 @@ const approval = {
   blockingFindingsResolved: true,
   approvalUrl: "https://github.com/example/repo/pull/1#review",
 };
-function ledger() {
+function ledger(handoffReviewer: string = CODE_RABBIT) {
   return ledgerSchema.parse({
     config: {
       schemaVersion: 1,
@@ -60,7 +60,7 @@ function ledger() {
           head: sha,
           base: sha,
           pr: "https://github.com/example/repo/pull/1",
-          reviewer: CODE_RABBIT,
+          reviewer: handoffReviewer,
           checks: ["passed"],
           evidence: "PR exists",
         },
@@ -68,7 +68,11 @@ function ledger() {
     ],
   });
 }
-async function reconcile(paths: string[], automatedApproval: unknown) {
+async function reconcile(
+  paths: string[],
+  automatedApproval: unknown,
+  handoffReviewer: string = CODE_RABBIT,
+) {
   const facts: GitFacts = {
     integrationHead: sha,
     ancestor: () => Promise.resolve(true),
@@ -78,7 +82,7 @@ async function reconcile(paths: string[], automatedApproval: unknown) {
     mergeParents: () => Promise.resolve([sha, sha]),
   };
   return apply(
-    ledger(),
+    ledger(handoffReviewer),
     {
       command: "reconcile",
       operationId: "merge",
@@ -157,12 +161,16 @@ describe("automated review policy", () => {
       false,
     );
     expect((await reconcile([], approval)).ok).toBe(false);
+    expect(
+      (await reconcile(["apps/web/src/button.tsx"], approval, "bob")).ok,
+    ).toBe(false);
   });
-  it("applies the same bot policy to external reconciliation using the merge diff", async () => {
+  it("accepts only human review for external reconciliation and the handed-off head", async () => {
+    const other = "c".repeat(40);
     const external = (
-      paths: string[],
-      automatedApproval: unknown,
+      review: Record<string, unknown>,
       parents: string[] | null = [sha, sha],
+      expectedClaimId: string | null = "claim",
     ) =>
       apply(
         ledger(),
@@ -172,15 +180,16 @@ describe("automated review policy", () => {
           actor: "alice",
           ticket: "P0-001",
           expectedStatus: "ready for review",
+          expectedClaimId,
           mergeCommit: "b".repeat(40),
           review: {
-            reviewer: CODE_RABBIT,
+            reviewer: "bob",
             author: "alice",
             head: sha,
             pr: "https://github.com/example/repo/pull/1",
             reviewedAt: at,
-            evidence: "Actual bot review",
-            ...(automatedApproval ? { automatedApproval } : {}),
+            evidence: "Actual review",
+            ...review,
           },
         },
         {
@@ -188,27 +197,21 @@ describe("automated review policy", () => {
           ancestor: () => Promise.resolve(true),
           branchHead: () => Promise.resolve(sha),
           definitionVerified: () => Promise.resolve(true),
-          changedPaths: () => Promise.resolve(paths),
+          changedPaths: () => Promise.resolve(["apps/web/src/button.tsx"]),
           mergeParents: () => Promise.resolve(parents),
         },
         at,
       );
-    expect((await external(["apps/web/src/button.tsx"], approval)).ok).toBe(
-      true,
-    );
-    expect((await external(["apps/web/src/button.tsx"], null)).ok).toBe(false);
-    expect((await external(["apps/web/package.json"], approval)).ok).toBe(
-      false,
-    );
-    expect((await external(["apps/server/src/app.ts"], approval)).ok).toBe(
-      false,
-    );
-    expect((await external([], approval)).ok).toBe(false);
+    expect((await external({})).ok).toBe(true);
     expect(
-      (await external(["apps/web/src/button.tsx"], approval, [sha])).ok,
+      (await external({ reviewer: CODE_RABBIT, automatedApproval: approval }))
+        .ok,
     ).toBe(false);
-    expect(
-      (await external(["apps/web/src/button.tsx"], approval, null)).ok,
-    ).toBe(false);
+    expect((await external({ automatedApproval: approval })).ok).toBe(false);
+    expect((await external({ head: other }, [sha, other])).ok).toBe(false);
+    expect((await external({}, [sha, sha], "other-claim")).ok).toBe(false);
+    expect((await external({}, [sha, sha], null)).ok).toBe(false);
+    expect((await external({}, [sha])).ok).toBe(false);
+    expect((await external({}, null)).ok).toBe(false);
   });
 });

@@ -246,6 +246,7 @@ export class CoordinationClient {
               const output = await required(repo, [
                 "diff",
                 "--name-only",
+                "--no-renames",
                 "-z",
                 base,
                 head,
