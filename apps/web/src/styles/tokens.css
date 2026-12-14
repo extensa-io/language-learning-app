@@ -1,0 +1,92 @@
+/*
+ * Design tokens. Every color is a semantic variable with a light value (:root)
+ * and a dark value (.dark). Components use the Tailwind theme names mapped in
+ * index.css, never raw palette values. Contrast ratios are asserted in
+ * src/styles/tokens.test.ts.
+ */
+:root {
+  /* Palette */
+  --parrot: #1f9d55;
+  --parrot-strong: #15803d;
+  --sunflower: #f2b705;
+  --coral: #e5533d;
+  --sky: #3b82f6;
+
+  /* Surfaces and text (slate neutrals) */
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
+  --input: #64748b;
+  --ring: #1f9d55;
+
+  /* Actions */
+  --primary: var(--parrot);
+  --primary-foreground: #020617;
+  --primary-text: var(--parrot-strong);
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  /* shadcn's "accent" is the neutral hover/selected surface; the sunflower brand accent is "highlight". */
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --highlight: var(--sunflower);
+  --highlight-foreground: #020617;
+  --danger: var(--coral);
+  --danger-foreground: #020617;
+  --destructive: var(--danger);
+  --success: var(--parrot);
+  --success-foreground: #020617;
+  --warning: var(--sunflower);
+  --warning-foreground: #020617;
+  --info: color-mix(in srgb, var(--sky) 15%, transparent);
+  --info-foreground: #1e40af;
+
+  /* Reader word status */
+  --word-unknown: #d97706;
+  --word-unknown-bg: color-mix(in srgb, #f59e0b 18%, transparent);
+  --word-learning: var(--sky);
+
+  /* Shape, depth, motion */
+  --radius: 0.5rem;
+  --radius-card: 0.75rem;
+  --shadow-overlay: 0 4px 16px rgb(15 23 42 / 0.08);
+  --motion-duration: 175ms;
+  --motion-ease: cubic-bezier(0, 0, 0.2, 1);
+}
+
+.dark {
+  --parrot: #3ccb7f;
+  --parrot-strong: #3ccb7f;
+  --sunflower: #f2b705;
+  --coral: #f2836f;
+  --sky: #60a5fa;
+
+  --background: #020617;
+  --foreground: #f8fafc;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --popover: #0f172a;
+  --popover-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --border: #1e293b;
+  --input: #64748b;
+  --ring: #3ccb7f;
+
+  --primary-foreground: #020617;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --info-foreground: #bfdbfe;
+
+  --word-unknown: #fbbf24;
+  --word-unknown-bg: color-mix(in srgb, #f59e0b 22%, transparent);
+
+  --shadow-overlay: 0 4px 16px rgb(0 0 0 / 0.4);
+}

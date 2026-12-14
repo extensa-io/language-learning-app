@@ -15,7 +15,7 @@ scope. Commands below are prompts to the agent, not shell commands unless marked
 | Open ticket | Atomically claim, propose build plan | Request ticket; approve its build plan |
 | Implement | Code, test, commit, push ticket branch, create PR | Resolve decisions outside approved scope |
 | Review | Assist; implement requested revisions | Non-author review and approval |
-| Merge | Automatically merge qualifying low-risk PRs; sync ledger | Review and authorize higher-risk merges |
+| Merge | Automatically merge PRs CodeRabbit approves (up to high risk); sync ledger | Review and authorize critical-risk and sensitive-path merges |
 | Close ticket | Verify/reconcile human merge; release reservations | Supply actual review/merge evidence |
 | Close phase | Coordinator's agent consolidates report and checks | Verify preview end to end |
 | Release | Prepare evidence; never deploy/migrate | Merge phase to main; production migration if needed |
@@ -172,18 +172,20 @@ then stops. It holds reservations through review. Public PR text describes code 
 verified behavior, never private specs or ledger contents.
 
 If scope expands, approve the scope/resource change and coordinate it before editing.
-If a peer's PR merges, open sessions refresh integration, incorporate the baseline and
-rerun checks before final review. Rewriting a published branch needs explicit approval.
+If a peer's PR merges, open sessions incorporate the new baseline only when needed: before
+recording a review handoff, on a conflict, or when the ticket depends on the merged work.
+A PR already in review is not refreshed just because `phase/<n>` moved: every new head
+needs a fresh CodeRabbit assessment and loses its approval. Rewriting a published branch needs explicit approval.
 
 ## 5. Review and close the ticket
 
 CodeRabbit automatically reviews non-draft PRs targeting `main` or `phase/<n>` and
 reviews subsequent pushes. The agent reads its feedback, fixes valid findings and
-explains any rejected suggestions. CodeRabbit may approve minimal/low-risk PRs; the agent then merges and syncs the ledger after checking final-head approval, successful checks and resolved major/critical findings.
+explains any rejected suggestions. CodeRabbit may approve PRs up to high merge risk; the agent then merges and syncs the ledger after re-checking, immediately before merging, final-head approval, successful checks and resolved major/critical findings.
 Its configuration excludes `.specs/**`, ignored assets and lockfiles from review;
 these exclusions are not a privacy boundary for files already tracked in a public repo.
 
-Higher-risk or sensitive PRs require a human other than the author to review the final head. Routine low-risk PRs use CodeRabbit approval instead.
+Critical-risk or sensitive-path PRs require a human other than the author to review the final head. Everything else uses CodeRabbit approval instead.
 If revisions are needed, tell the owning agent:
 
 ```text
@@ -267,7 +269,7 @@ ticket rather than reopening its merged history.
 
 ## Which PRs need a human?
 
-Routine minimal/low-risk UI, documentation and test changes can be reviewed by CodeRabbit
+PRs up to high merge risk outside sensitive paths can be reviewed by CodeRabbit
 and merged by the agent without another approval step. Checks must pass and major/critical
 findings must be resolved. The bot must actually approve the final head—not merely finish
 a review. Missing risk/approval evidence means stop, not assume safe.

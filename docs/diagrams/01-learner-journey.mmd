@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph D1["Day 1: onboarding"]
+    direction LR
+    A1["Sign up, pick a language<br/>(Spanish or pt-PT)"] --> A2["Self-report CEFR level<br/>+ quick vocabulary check"]
+    A2 --> A3["Top ~1,500–2,000 frequency<br/>lemmas seeded as known"]
+    A3 --> A4{"Level?"}
+  end
+  subgraph W1["Week 1: building the habit"]
+    direction LR
+    B1["Beginner path<br/>A1 lessons, XP, streak"]
+    B2["Reader path<br/>paste an article, unknown<br/>words highlighted"]
+    B3["Daily review queue<br/>(~10 min, FSRS)"]
+  end
+  subgraph W4["Weeks 2–4: frontier grows"]
+    direction LR
+    C1["Review intervals stretch<br/>from days to weeks"]
+    C2["Tap-to-translate words become<br/>cards; exercises from articles"]
+    C3["Mistakes explained;<br/>weak items come back sooner"]
+  end
+  subgraph M3["Months: real content"]
+    direction LR
+    D1x["Articles recommended by interest<br/>at 95–98% known words"]
+    D2x["Beginners graduate from the<br/>curriculum graph into articles"]
+    D3x["Fewer new cards, more reading;<br/>gamification optional throughout"]
+  end
+  A4 -- "A1–A2" --> B1
+  A4 -- "B1+" --> B2
+  B1 --> B3
+  B2 --> B3
+  B3 --> C1
+  B3 --> C2
+  C2 --> C3
+  C1 --> D1x
+  C3 --> D1x
+  B1 -. "after A2" .-> D2x
+  D2x --> D1x
+  D1x --> D3x

@@ -11,7 +11,7 @@ const approval = {
   blockingFindingsResolved: true,
   approvalUrl: "https://github.com/example/repo/pull/1#review",
 };
-function ledger() {
+function ledger(handoffReviewer: string = CODE_RABBIT) {
   return ledgerSchema.parse({
     config: {
       schemaVersion: 1,
@@ -60,7 +60,7 @@ function ledger() {
           head: sha,
           base: sha,
           pr: "https://github.com/example/repo/pull/1",
-          reviewer: CODE_RABBIT,
+          reviewer: handoffReviewer,
           checks: ["passed"],
           evidence: "PR exists",
         },
@@ -68,16 +68,21 @@ function ledger() {
     ],
   });
 }
-async function reconcile(paths: string[], automatedApproval: unknown) {
+async function reconcile(
+  paths: string[],
+  automatedApproval: unknown,
+  handoffReviewer: string = CODE_RABBIT,
+) {
   const facts: GitFacts = {
     integrationHead: sha,
     ancestor: () => Promise.resolve(true),
     branchHead: () => Promise.resolve(sha),
     definitionVerified: () => Promise.resolve(true),
     changedPaths: () => Promise.resolve(paths),
+    mergeParents: () => Promise.resolve([sha, sha]),
   };
   return apply(
-    ledger(),
+    ledger(handoffReviewer),
     {
       command: "reconcile",
       operationId: "merge",
@@ -123,7 +128,7 @@ describe("automated review policy", () => {
     ])
       expect(requiresHumanReview(path)).toBe(false);
   });
-  it("requires low-risk approval evidence with successful checks and resolved findings", () => {
+  it("requires approval evidence within the risk limit with successful checks and resolved findings", () => {
     const review = {
       reviewer: CODE_RABBIT,
       author: "alice",
@@ -135,7 +140,7 @@ describe("automated review policy", () => {
     };
     expect(reviewSchema.safeParse(review).success).toBe(true);
     for (const change of [
-      { risk: "high" },
+      { risk: "critical" },
       { checksPassed: false },
       { blockingFindingsResolved: false },
       { approvalUrl: "not-url" },
@@ -147,7 +152,7 @@ describe("automated review policy", () => {
         }).success,
       ).toBe(false);
   });
-  it("accepts low-risk bot reconciliation and rejects missing, sensitive or unassessed evidence", async () => {
+  it("accepts bot reconciliation within the risk limit and rejects missing, sensitive or unassessed evidence", async () => {
     expect((await reconcile(["apps/web/src/button.tsx"], approval)).ok).toBe(
       true,
     );
@@ -156,5 +161,57 @@ describe("automated review policy", () => {
       false,
     );
     expect((await reconcile([], approval)).ok).toBe(false);
+    expect(
+      (await reconcile(["apps/web/src/button.tsx"], approval, "bob")).ok,
+    ).toBe(false);
+  });
+  it("accepts only human review for external reconciliation and the handed-off head", async () => {
+    const other = "c".repeat(40);
+    const external = (
+      review: Record<string, unknown>,
+      parents: string[] | null = [sha, sha],
+      expectedClaimId: string | null = "claim",
+    ) =>
+      apply(
+        ledger(),
+        {
+          command: "reconcile-external",
+          operationId: "external",
+          actor: "alice",
+          ticket: "P0-001",
+          expectedStatus: "ready for review",
+          expectedClaimId,
+          mergeCommit: "b".repeat(40),
+          review: {
+            reviewer: "bob",
+            author: "alice",
+            head: sha,
+            pr: "https://github.com/example/repo/pull/1",
+            reviewedAt: at,
+            evidence: "Actual review",
+            ...review,
+          },
+        },
+        {
+          integrationHead: sha,
+          ancestor: () => Promise.resolve(true),
+          branchHead: () => Promise.resolve(sha),
+          definitionVerified: () => Promise.resolve(true),
+          changedPaths: () => Promise.resolve(["apps/web/src/button.tsx"]),
+          mergeParents: () => Promise.resolve(parents),
+        },
+        at,
+      );
+    expect((await external({})).ok).toBe(true);
+    expect(
+      (await external({ reviewer: CODE_RABBIT, automatedApproval: approval }))
+        .ok,
+    ).toBe(false);
+    expect((await external({ automatedApproval: approval })).ok).toBe(false);
+    expect((await external({ head: other }, [sha, other])).ok).toBe(false);
+    expect((await external({}, [sha, sha], "other-claim")).ok).toBe(false);
+    expect((await external({}, [sha, sha], null)).ok).toBe(false);
+    expect((await external({}, [sha])).ok).toBe(false);
+    expect((await external({}, null)).ok).toBe(false);
   });
 });

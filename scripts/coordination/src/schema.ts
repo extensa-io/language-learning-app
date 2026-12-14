@@ -132,7 +132,7 @@ export const handoffSchema = z.strictObject({
   evidence: textSchema,
 });
 export const automatedApprovalSchema = z.strictObject({
-  risk: z.enum(["minimal", "low"]),
+  risk: z.enum(["minimal", "low", "moderate", "high"]),
   checksPassed: z.literal(true),
   blockingFindingsResolved: z.literal(true),
   approvalUrl: z.url(),
@@ -229,6 +229,15 @@ export const operationSchema = z.discriminatedUnion("command", [
   z.strictObject({
     ...owned,
     command: z.literal("reconcile"),
+    mergeCommit: shaSchema,
+    review: reviewSchema,
+  }),
+  z.strictObject({
+    ...common,
+    command: z.literal("reconcile-external"),
+    ticket: ticketIdSchema,
+    expectedStatus: z.enum(["pending", "in progress", "ready for review"]),
+    expectedClaimId: idSchema.nullable(),
     mergeCommit: shaSchema,
     review: reviewSchema,
   }),

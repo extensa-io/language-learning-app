@@ -1,0 +1,52 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Inter, DejaVu Sans, sans-serif",
+    "fontSize": "15px",
+    "primaryColor": "#E8F5EE",
+    "primaryBorderColor": "#00684A",
+    "primaryTextColor": "#1C2D38",
+    "lineColor": "#5C6C75",
+    "secondaryColor": "#EEF3FB",
+    "tertiaryColor": "#FAFAF7",
+    "clusterBkg": "#FAFAF7",
+    "clusterBorder": "#B8C4C2",
+    "actorBkg": "#E8F5EE",
+    "actorBorder": "#00684A",
+    "noteBkgColor": "#FFF8E6",
+    "noteBorderColor": "#E0B84C",
+    "critBkgColor": "#FFF8E6",
+    "critBorderColor": "#E0B84C",
+    "taskBkgColor": "#E8F5EE",
+    "taskBorderColor": "#00684A",
+    "doneTaskBkgColor": "#E8F5EE",
+    "activeTaskBkgColor": "#E8F5EE",
+    "sectionBkgColor": "#FAFAF7",
+    "altSectionBkgColor": "#FFFFFF",
+    "sectionBkgColor2": "#FAFAF7",
+    "todayLineColor": "#FFFFFF"
+  },
+  "flowchart": {
+    "curve": "basis",
+    "padding": 14,
+    "wrappingWidth": 320,
+    "nodeSpacing": 40,
+    "rankSpacing": 45
+  },
+  "sequence": {
+    "mirrorActors": false,
+    "wrap": true,
+    "width": 190,
+    "actorMargin": 60,
+    "messageMargin": 38,
+    "boxMargin": 12,
+    "bottomMarginAdj": 20,
+    "noteMargin": 12
+  },
+  "gantt": {
+    "leftPadding": 170,
+    "barHeight": 26,
+    "fontSize": 13,
+    "sectionFontSize": 13
+  }
+}

@@ -1,0 +1,8 @@
+flowchart LR
+  I["Learner interests<br/>(any language, e.g. English)"] --> Q
+  K["Learner's known lemmas<br/>(cards collection)"] --> C
+  subgraph Pipe["One aggregation pipeline on articles"]
+    Q["$rankFusion<br/>$search (language analyzer)<br/>+ $vectorSearch (autoEmbed)"] --> C["$match / $addFields<br/>coverage between 95% and 98%"]
+    C --> R["$rerank<br/>Voyage reranker with instruction:<br/>'interesting for this learner'"]
+  end
+  R --> O["Top articles shown<br/>on the home screen"]

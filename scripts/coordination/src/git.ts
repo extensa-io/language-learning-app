@@ -246,6 +246,7 @@ export class CoordinationClient {
               const output = await required(repo, [
                 "diff",
                 "--name-only",
+                "--no-renames",
                 "-z",
                 base,
                 head,
@@ -253,6 +254,22 @@ export class CoordinationClient {
               return z
                 .array(z.string())
                 .parse(output.split("\0").filter(Boolean));
+            },
+            mergeParents: async (commit) => {
+              if (!shaSchema.safeParse(commit).success) return null;
+              const result = await git(repo, [
+                "rev-list",
+                "--parents",
+                "-n",
+                "1",
+                commit,
+              ]);
+              if (result.code !== 0) return null;
+              const parsed = z
+                .array(shaSchema)
+                .min(1)
+                .safeParse(result.out.split(" "));
+              return parsed.success ? parsed.data.slice(1) : null;
             },
           };
           if ("workingHead" in operation) {
