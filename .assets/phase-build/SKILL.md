@@ -323,8 +323,15 @@ valid findings within ticket ownership, explain rejected suggestions and rerun a
 checks. Qualifying CodeRabbit approval replaces human review for PRs up to high merge risk; sensitive paths and critical-risk changes still need human non-author approval. Never publish private
 spec/ledger text in replies; review path exclusions do not make tracked files private.
 
-When checks and handoff evidence are ready, commit ticket-owned changes, push the
-agent's ticket branch, and create/update the PR if project permissions authorize it.
+When coding is done and the full gate passes, commit ticket-owned changes on the ticket
+branch and STOP without pushing or opening a PR. Report what changed, the check results
+and how to test it locally. Push and create/update the PR only when the developer
+explicitly asks ("create the PR", "update the PR") and project permissions authorize it.
+On that request, first run a local CodeRabbit review of the committed changes:
+`coderabbit review --agent --base phase/<n>`. Fix valid findings within ticket
+ownership, rerun the gate, and report rejected findings with a reason. If the CLI is
+unavailable, fails or hits usage limits, say so and continue; never fake a review.
+Then push the agent's ticket branch and create/update the PR.
 Use code and verified behavior for public PR text, not private specs or ledger data.
 Verify actual push/PR outcomes; record failure/blocker if unavailable. Then use the
 ledger command to record head/base, reviewer, PR, checks, and `ready for review`.
@@ -467,8 +474,9 @@ handoff. Updates happen only on workflow events; no heartbeat, polling or expiry
   Record real check results, PR existence and qualifying human or CodeRabbit identity;
   nonempty strings are not proof. Retain claims through review.
 - Revisions use status `in progress`, handoff null and expectedStatus `ready for review`.
-  Refresh integration when needed (see above), rerun the full gate, update the PR and
-  submit a fresh handoff. Published rebase needs explicit authorization and force-with-lease.
+  Refresh integration when needed (see above), rerun the full gate, commit, and stop;
+  on the developer's "update the PR", run the local CodeRabbit review, push, update the
+  PR and submit a fresh handoff. Published rebase needs explicit authorization and force-with-lease.
   Stop at handoff; never automatically claim another ticket or approve a PR.
   Merge only on an explicit user request after verified human non-author approval.
 
@@ -519,8 +527,9 @@ Interpret “open next ticket” as claim-next and “open ticket <ID>” as cla
 selection, inspect recorded PRs with GitHub and reconcile any externally merged ones
 using final-head human review and fresh Git evidence. Do this on invocation, not polling.
 
-“Create PR” means run checks, push the owned branch, create/update the actual PR and
-synchronize ready-for-review status. “Reopen ticket <ID>” uses the `reopen` operation
+Finishing a ticket never pushes or opens a PR by itself. “Create PR” / “update PR” means
+run checks, run the local CodeRabbit review and address valid findings, push the owned
+branch, create/update the actual PR and synchronize ready-for-review status. “Reopen ticket <ID>” uses the `reopen` operation
 with current actor/session/claim and expectedStatus `ready for review`; it clears the
 old handoff, sets in progress and retains reservations. Pending released work needs
 explicit handoff/new claim; merged work needs a new follow-up ticket.
