@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { healthOk } from "@parlot/contracts/fixtures";
 import { build } from "vite";
+import { mockPassword } from "../mocks/fixtures/auth";
 import { afterAll, describe, expect, it } from "vitest";
 
 const webRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -73,6 +74,8 @@ describe("production bundle", () => {
       expect(bundle).not.toContain("mockServiceWorker");
       expect(bundle).not.toContain("MSW");
       expect(bundle).not.toContain(healthOk.version);
+      expect(bundle).not.toContain("Sign in as admin");
+      expect(bundle).not.toContain(mockPassword);
     },
     120_000,
   );
