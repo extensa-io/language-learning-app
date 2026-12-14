@@ -28,7 +28,7 @@
 ## Human checkpoints
 
 - **H1 — Contract agreement** (P1-001): `nraboy` (web consumer) agrees on the contract in the P1-001 PR review. If `nraboy` authors P1-001, the coordinator names another non-author.
-- **H2 — Environment and data setup** (blocks preview verification), owner `extensa-io`: Vercel preview env vars `SESSION_SECRET`, `CSFLE_LOCAL_MASTER_KEY`, `BEDROCK_API_KEY`, `BEDROCK_REGION`, `BOOTSTRAP_ADMIN_EMAIL`; Bedrock model access in the chosen region; an AWS Budgets alert on the Bedrock account; `pnpm db:migrate` and `pnpm seed:admin` against the shared preview/production database (preview and production share one database, so these are production operations and stay human-owned).
+- **H2 — Environment and data setup** (blocks preview verification), owner `extensa-io`: Vercel preview env vars `SESSION_SECRET`, `CSFLE_LOCAL_MASTER_KEY`, `BEDROCK_API_KEY`, `BEDROCK_REGION`, `BOOTSTRAP_ADMIN_EMAIL`; Bedrock model access in the chosen region; `pnpm db:migrate` and `pnpm seed:admin` against the shared preview/production database (preview and production share one database, so these are production operations and stay human-owned).
 - **H3 — Phase preview end to end**, owner `extensa-io`: on the `phase/1` preview, the seeded admin logs in, creates a learner, enables the shared key, and the learner's AI test succeeds through Bedrock; a second learner adds an OpenAI key and the AI test succeeds through BYOK; all through the UI on desktop and Android.
 - **H4 — Post-release production check** (not a completion prerequisite), owner `extensa-io`.
 
@@ -66,7 +66,7 @@
 
 ## Decisions and open questions
 
-- **Scope cuts (spec revision 2):** no invites, usage metering, budgets, admin usage report, or user timezones. Admins create users with a password; `seed:admin` creates the first admin. The shared Bedrock key is gated only by `sharedKeyEnabled`; spend is capped by an AWS Budgets alert (H2). The existing `budget_exceeded` error code stays in the Phase 0 contract enum but is unused.
+- **Scope cuts (spec revision 2):** no invites, usage metering, budgets, admin usage report, or user timezones. Admins create users with a password; `seed:admin` creates the first admin. The shared Bedrock key is gated only by `sharedKeyEnabled`, with no spend limit. The existing `budget_exceeded` error code stays in the Phase 0 contract enum but is unused.
 - **Contract agreement** happens in the P1-001 PR review (AGENTS.md contract-first gate, as revised).
 - **Dependency ownership:** P1-001 installs all Phase 1 npm dependencies so P1-002, P1-003 and P1-201 can run concurrently. P1-002 adds only the `seed:admin` script line.
 - **`/api/me` AI source:** P1-002 ships `GET /api/me` with an injected resolver that returns `none`; P1-004 replaces it with the real resolver. This keeps P1-002 independent of the gateway.
