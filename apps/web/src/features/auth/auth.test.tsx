@@ -1,10 +1,17 @@
 import { apiRequest } from "@/lib/api";
 import {
   apiErrorRateLimited,
+  apiErrorUnauthenticated,
   meAdmin,
   meLearnerShared,
 } from "@parlot/contracts/fixtures";
-import { loginPath, mePath, meResponseSchema } from "@parlot/contracts";
+import {
+  loginPath,
+  logoutPath,
+  mePath,
+  meResponseSchema,
+  ok,
+} from "@parlot/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -17,6 +24,7 @@ import { appRoutes } from "@/routes/app-routes";
 import { renderApp } from "@/test/render-app";
 import { AdminGuard, AuthGuard } from "./guards";
 import { meKeys } from "./me-keys";
+import { markSignedIn } from "@/lib/unauthenticated";
 import { clearSession } from "./session";
 
 const learnerEmail = "lea@parlot.test";
@@ -355,5 +363,69 @@ describe("account menu", () => {
     await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByText("Léa Learner")).toBeInTheDocument();
+  });
+});
+
+describe("session resilience", () => {
+  it("keeps the signed-in user through a transient refetch failure", async () => {
+    const { queryClient } = renderApp("/");
+    server.use(http.get(mePath, () => HttpResponse.error()));
+    await queryClient.invalidateQueries({ queryKey: meKeys.all });
+    await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(await screen.findByText("Léa Learner")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("redirects when an unrelated request reports an expired session", async () => {
+    server.use(
+      http.get("/api/other", () =>
+        HttpResponse.json(apiErrorUnauthenticated, { status: 401 }),
+      ),
+    );
+    const { router } = renderApp("/");
+    setMockSession(null);
+    await apiRequest("/api/other", meResponseSchema);
+    expect(
+      await screen.findByText("Please sign in again."),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+  });
+
+  it("ignores a late 401 from a previous session", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/other", async () => {
+        await gate;
+        return HttpResponse.json(apiErrorUnauthenticated, { status: 401 });
+      }),
+    );
+    const { router, queryClient } = renderApp("/");
+    const stale = apiRequest("/api/other", meResponseSchema);
+    await clearSession(queryClient);
+    queryClient.setQueryData(meKeys.all, ok(meLearnerShared));
+    markSignedIn();
+    release();
+    await stale;
+    await delay(30);
+    expect(router.state.location.pathname).toBe("/");
+    expect(screen.queryByText("Please sign in again.")).toBeNull();
+  });
+
+  it("stays signed in and says so when logout cannot reach the server", async () => {
+    server.use(http.post(logoutPath, () => HttpResponse.error()));
+    const { router, queryClient } = renderApp("/");
+    await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Sign out" }),
+    );
+    await waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
+    await delay(30);
+    expect(router.state.location.pathname).toBe("/");
+    expect(queryClient.getQueryData(meKeys.all)).toMatchObject({ ok: true });
   });
 });

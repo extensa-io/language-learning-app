@@ -6,7 +6,10 @@ import {
   type Result,
 } from "@parlot/contracts";
 import { z } from "zod";
-import { notifyUnauthenticated } from "./unauthenticated";
+import {
+  currentSessionGeneration,
+  notifyUnauthenticated,
+} from "./unauthenticated";
 
 /** Client-side failures that never come from the server; they stay out of the contracts. */
 export const webErrorCodeSchema = z.enum(["invalid_response", "network_error"]);
@@ -65,6 +68,7 @@ export async function apiRequest<T extends z.ZodType>(
   expect: T | typeof noContent,
   options: RequestOptions = {},
 ): Promise<Result<z.infer<T> | undefined, ApiClientError>> {
+  const startedIn = currentSessionGeneration();
   const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   const signal = options.signal
     ? AbortSignal.any([options.signal, timeout])
@@ -94,7 +98,7 @@ export async function apiRequest<T extends z.ZodType>(
       failed.error.code === "unauthenticated" &&
       options.ignoreUnauthenticated !== true
     )
-      notifyUnauthenticated();
+      notifyUnauthenticated(startedIn);
     return failed;
   }
 

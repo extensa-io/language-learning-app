@@ -3,6 +3,7 @@ type Handler = () => void;
 let handler: Handler | null = null;
 let signedIn = false;
 let expired = false;
+let generation = 0;
 
 /**
  * Registers the single app-level reaction to a lost session and returns its
@@ -17,17 +18,27 @@ export function registerUnauthenticatedHandler(next: Handler): () => void {
 
 /** Called once a response proves a user is signed in, so a later 401 means the session was lost. */
 export function markSignedIn(): void {
+  generation += 1;
   signedIn = true;
   expired = false;
 }
 
 export function markSignedOut(): void {
+  generation += 1;
   signedIn = false;
 }
 
-/** Fires the handler at most once per signed-in session. */
-export function notifyUnauthenticated(): void {
-  if (!signedIn || handler === null) return;
+export function currentSessionGeneration(): number {
+  return generation;
+}
+
+/**
+ * Fires the handler at most once per signed-in session. `startedIn` is the
+ * generation when the request began, so a late 401 from an earlier session
+ * cannot expire a newer one.
+ */
+export function notifyUnauthenticated(startedIn: number): void {
+  if (startedIn !== generation || !signedIn || handler === null) return;
   signedIn = false;
   expired = true;
   handler();
@@ -39,6 +50,7 @@ export function wasSessionExpired(): boolean {
 }
 
 export function resetUnauthenticatedState(): void {
+  generation += 1;
   signedIn = false;
   expired = false;
 }

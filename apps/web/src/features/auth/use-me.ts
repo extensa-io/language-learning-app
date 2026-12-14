@@ -4,6 +4,12 @@ import { apiRequest, type ApiClientError } from "@/lib/api";
 import { markSignedIn } from "@/lib/unauthenticated";
 import { meKeys } from "./me-keys";
 
+class MeFailure extends Error {
+  constructor(readonly failure: ApiClientError) {
+    super(failure.message);
+  }
+}
+
 export type SessionState =
   | { readonly kind: "loading" }
   | { readonly kind: "signed-in"; readonly me: MeResponse }
@@ -20,6 +26,10 @@ export function useMe() {
     queryFn: async ({ signal }) => {
       const result = await apiRequest(mePath, meResponseSchema, { signal });
       if (result.ok) markSignedIn();
+      // Only a success or an explicit sign-out becomes query data. Any other
+      // failure throws, so an established session survives a transient error.
+      if (!result.ok && result.error.code !== "unauthenticated")
+        throw new MeFailure(result.error);
       return result;
     },
     networkMode: "always",
@@ -27,11 +37,13 @@ export function useMe() {
   });
 
   const state: SessionState = (() => {
-    if (query.data === undefined) return { kind: "loading" };
+    if (query.data === undefined) {
+      if (query.error instanceof MeFailure)
+        return { kind: "error", error: query.error.failure };
+      return { kind: "loading" };
+    }
     if (query.data.ok) return { kind: "signed-in", me: query.data.value };
-    if (query.data.error.code === "unauthenticated")
-      return { kind: "signed-out" };
-    return { kind: "error", error: query.data.error };
+    return { kind: "signed-out" };
   })();
 
   return {

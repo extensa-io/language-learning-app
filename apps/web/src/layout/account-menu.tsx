@@ -1,5 +1,6 @@
 import { LogOut, UserRound } from "lucide-react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -40,8 +41,9 @@ export function AccountMenu({ align }: { align: "start" | "end" }) {
           disabled={logout.isPending}
           onSelect={() => {
             void logout.mutateAsync().then((result) => {
-              if (result.ok || result.error.code === "network_error")
+              if (result.ok || result.error.code === "unauthenticated")
                 void navigate("/login", { replace: true });
+              else toast.error("We couldn't sign you out. Please try again.");
             });
           }}
         >

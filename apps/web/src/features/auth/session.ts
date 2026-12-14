@@ -9,6 +9,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { err } from "@parlot/contracts";
 import { apiRequest, noContent } from "@/lib/api";
 import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
 import { meKeys } from "./me-keys";
@@ -21,6 +22,23 @@ export async function clearSession(queryClient: QueryClient): Promise<void> {
   markSignedOut();
   await queryClient.cancelQueries();
   queryClient.clear();
+}
+
+/**
+ * The session was lost while the app is open. Drops every cached query except
+ * `me`, which is updated in place so mounted observers (the auth guard) see
+ * the signed-out result immediately.
+ */
+export async function expireSession(queryClient: QueryClient): Promise<void> {
+  markSignedOut();
+  await queryClient.cancelQueries();
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== meKeys.all[0],
+  });
+  queryClient.setQueryData(
+    meKeys.all,
+    err({ code: "unauthenticated", message: "Please sign in again." } as const),
+  );
 }
 
 /** Resolves to a `Result`; wrong credentials are an expected failure, not a throw. */
@@ -52,9 +70,9 @@ export function useLogout() {
         ignoreUnauthenticated: true,
       }),
     onSuccess: async (result) => {
-      // Logging out is idempotent: clear local state even when the server
-      // could not be reached, so the user is never stuck looking signed in.
-      if (result.ok || result.error.code === "network_error")
+      // Logout is idempotent: an already-expired session counts as signed out.
+      // Any other failure keeps the user signed in so they can try again.
+      if (result.ok || result.error.code === "unauthenticated")
         await clearSession(queryClient);
     },
   });

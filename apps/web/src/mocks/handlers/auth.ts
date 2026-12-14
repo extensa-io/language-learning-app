@@ -69,7 +69,9 @@ export const authHandlers = [
     setMockSession(user);
     return HttpResponse.json(mockAccounts[user]);
   }),
-  http.post(logoutPath, () => {
+  http.post(logoutPath, async ({ request }) => {
+    const failure = await failureFor(readMockCondition(request));
+    if (failure) return failure;
     setMockSession(null);
     return new HttpResponse(null, { status: 204 });
   }),

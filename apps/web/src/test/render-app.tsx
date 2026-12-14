@@ -10,6 +10,7 @@ import {
 } from "react-router";
 import { meKeys } from "@/features/auth/me-keys";
 import { createQueryClient } from "@/lib/query-client";
+import { setMockSession } from "@/mocks/session-store";
 import { markSignedIn } from "@/lib/unauthenticated";
 import { appRoutes } from "@/routes/app-routes";
 import { ThemeProvider } from "@/theme/theme-provider";
@@ -35,6 +36,7 @@ export function renderApp(
 ): RenderAppResult {
   const queryClient = createQueryClient();
   if (user !== null) {
+    setMockSession(user);
     queryClient.setQueryData(
       meKeys.all,
       ok(user === "admin" ? meAdmin : meLearnerShared),
