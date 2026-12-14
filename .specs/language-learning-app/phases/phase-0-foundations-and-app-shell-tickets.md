@@ -80,3 +80,7 @@
 - **Single Vercel project** serving SPA, Fastify adapter and Python function: open, resolved in P0-007 (fallback: two projects on one domain via rewrites, recorded in the report).
 - **Node.js Active LTS and Python 3.12 on Vercel:** open, verified in P0-001 (versions) and P0-007 (runtime).
 - **Checkpoint owners:** H1 reviewer `nraboy`; H2, H3 and H4 `extensa-io`.
+
+## Phase report
+
+`.specs/language-learning-app/reports/phase-0-foundations-and-app-shell.md` (P0-008).

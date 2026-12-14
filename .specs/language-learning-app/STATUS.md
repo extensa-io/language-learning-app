@@ -8,7 +8,7 @@ All phases remain pending; no implementation tickets have been approved or creat
 
 | Phase | Name | Status | Completed | Report |
 |---|---|---|---|---|
-| 0 | Foundations and app shell | pending | | `.specs/language-learning-app/reports/phase-0-foundations-and-app-shell.md` |
+| 0 | Foundations and app shell | pending H3 (all tickets merged; gate green on `118a392`; report written) | | `.specs/language-learning-app/reports/phase-0-foundations-and-app-shell.md` |
 | 1 | Accounts and AI access | pending | | `.specs/language-learning-app/reports/phase-1-accounts-and-ai-access.md` |
 | 2 | Placement and reviews | pending | | `.specs/language-learning-app/reports/phase-2-placement-and-reviews.md` |
 | 3 | Content library and reader | pending | | `.specs/language-learning-app/reports/phase-3-content-library-and-reader.md` |
