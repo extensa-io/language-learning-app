@@ -165,8 +165,9 @@ Validated at startup by the env schema in `apps/server/src/env.ts` (and `service
 | `APP_ORIGIN` | Public origin of the app, used for cookies and Origin checks |
 | `SESSION_SECRET` | Signing key for session tokens |
 | `CSFLE_LOCAL_MASTER_KEY` | Base64 96-byte local master key for client-side field level encryption |
-| `BEDROCK_API_KEY` | Shared app key for Amazon Bedrock |
-| `BEDROCK_REGION` | AWS region for Bedrock calls |
+| `AWS_ACCESS_KEY_ID` | Access key ID of the IAM user for the shared Amazon Bedrock account (`bedrock:InvokeModel`) |
+| `AWS_SECRET_ACCESS_KEY` | Secret access key of that IAM user |
+| `AWS_REGION` | AWS region for Bedrock calls (`us-east-1`) |
 | `LEMMATIZER_URL` | Base URL of the lemmatizer endpoint |
 | `LEMMATIZER_TOKEN` | Shared secret between the API and the lemmatizer |
 | `CRON_SECRET` | Secret Vercel Cron sends to cron routes |
