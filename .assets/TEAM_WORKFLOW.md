@@ -164,8 +164,9 @@ After build-plan approval, the agent creates a ticket branch, for example
 approved paths/resources, runs required checks, updates ticket evidence, commits,
 pushes its own branch and creates a PR targeting `phase/0` when authorized.
 
-Contract changes require human non-author consumer agreement before schema coding;
-affected implementation waits for the reviewed contract merge.
+Contract changes require human non-author consumer agreement, which may be given in
+the contract PR review (no separate pre-coding step); affected implementation waits
+for the reviewed contract merge.
 
 The agent records `ready for review` only when checks/evidence and an actual PR exist,
 then stops. It holds reservations through review. Public PR text describes code and

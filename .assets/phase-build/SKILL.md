@@ -2,7 +2,7 @@
 name: phase-build
 description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
 metadata:
-  version: "2.6.0"
+  version: "2.7.0"
 ---
 
 # Phase build
@@ -277,8 +277,9 @@ inferred types, error/status pairs, auth/ownership/privacy boundaries, validated
 success/failure examples, and applicable pagination, ordering, timestamp, retry,
 and idempotency behavior. Include internal HTTP interfaces where applicable.
 
-Obtain author and human non-author consumer agreement before coding schemas.
-Record unresolved questions as blockers. Implementation approval is not teammate
+Obtain author and human non-author consumer agreement; it may be given in the
+contract PR review itself, with no separate pre-coding step. Record unresolved
+questions as blockers. Implementation approval is not teammate
 agreement. Deliver shared exports, valid/invalid boundary tests, validated MSW
 fixtures, and an endpoint behavior reference in reserved paths. No API/UI behavior
 implementation belongs in a contract ticket except minimum permitted scaffold.
@@ -497,7 +498,7 @@ Phase closeout remains coordinator-owned with full gate/report/human preview evi
 
 ### Same-version teammate installation
 
-Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.6.0.
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.7.0.
 Humans integrate it with tooling, then teammates replace their installed directory:
 
 ```sh
