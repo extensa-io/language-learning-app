@@ -329,7 +329,7 @@ changes on the ticket branch and STOP without pushing or opening a PR. Report wh
 and how to test it locally. Push and create/update the PR only when the developer
 explicitly asks ("create the PR", "update the PR") and project permissions authorize it.
 On that request, first run a local CodeRabbit review of the committed changes:
-`coderabbit review --agent --base phase/<n>`. Fix valid findings within ticket
+`coderabbit review --agent --committed --base phase/<n>`. Fix valid findings within ticket
 ownership, commit the fixes, rerun the gate on that commit, and report rejected findings with a reason. If the CLI is
 unavailable, fails or hits usage limits, say so and continue; never fake a review.
 Then push the agent's ticket branch and create/update the PR.
