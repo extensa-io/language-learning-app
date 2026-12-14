@@ -89,9 +89,11 @@ schema) to `validation_error` locally; these never come from the server.
   `parlot_session` (`sessionCookieName`), valid for 7 days. It carries the user id,
   role and token version. The role always comes from the server, never from the
   request.
-- **Authenticated routes** (everything except login) return `401 unauthenticated`
-  when the cookie is missing, invalid or expired, when the user is disabled, or when
-  the token version no longer matches the stored one (role change or disable).
+- **Authenticated routes** (everything except login and logout) return
+  `401 unauthenticated` when the cookie is missing, invalid or expired, when the user
+  is disabled, or when the token version no longer matches the stored one (role
+  change or disable). Logout never requires a valid session, so a stale or expired
+  cookie can always be cleared.
 - **Origin check.** Every non-GET request whose `Origin` header is not `APP_ORIGIN`
   returns `403 forbidden` before any other processing.
 - **Validation.** A body or path parameter failing its schema returns
