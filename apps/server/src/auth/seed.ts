@@ -31,6 +31,14 @@ export const parseSeedEnv = (
   };
 };
 
+/**
+ * The generated password is shown exactly once, so it may only go to an interactive
+ * terminal: never to a pipe, file or CI log where it would be kept.
+ */
+export const canShowPassword = (stdout: {
+  readonly isTTY?: boolean;
+}): boolean => stdout.isTTY === true;
+
 /** 18 random bytes as base64url: a 24-character password. */
 export const generatePassword = (): string =>
   randomBytes(18).toString("base64url");

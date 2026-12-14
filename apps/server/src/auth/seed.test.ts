@@ -8,7 +8,12 @@ import {
   uniqueTestDatabaseName,
 } from "@parlot/db";
 import { verifyPassword } from "./password.ts";
-import { generatePassword, parseSeedEnv, seedAdmin } from "./seed.ts";
+import {
+  canShowPassword,
+  generatePassword,
+  parseSeedEnv,
+  seedAdmin,
+} from "./seed.ts";
 
 const db = getClient(testDatabaseUri()).db(uniqueTestDatabaseName("seed"));
 
@@ -45,6 +50,14 @@ describe("seedAdmin", () => {
     });
     expect(await users.findByEmail("boot@parlot.test")).toStrictEqual(admin);
     expect(await db.collection("users").countDocuments()).toBe(1);
+  });
+});
+
+describe("canShowPassword", () => {
+  it("allows only an interactive terminal", () => {
+    expect(canShowPassword({ isTTY: true })).toBe(true);
+    expect(canShowPassword({ isTTY: false })).toBe(false);
+    expect(canShowPassword({})).toBe(false);
   });
 });
 
