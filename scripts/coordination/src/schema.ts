@@ -232,6 +232,14 @@ export const operationSchema = z.discriminatedUnion("command", [
     mergeCommit: shaSchema,
     review: reviewSchema,
   }),
+  z.strictObject({
+    ...common,
+    command: z.literal("reconcile-external"),
+    ticket: ticketIdSchema,
+    expectedStatus: z.enum(["pending", "in progress", "ready for review"]),
+    mergeCommit: shaSchema,
+    review: reviewSchema,
+  }),
 ]);
 export type Operation = z.infer<typeof operationSchema>;
 export const eventSchema = z.strictObject({

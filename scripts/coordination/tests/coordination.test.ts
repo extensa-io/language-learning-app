@@ -897,6 +897,183 @@ describe("real disposable Git transactions", () => {
       await f.b.execute(claim(merge, "bob", "P0-002", "dependency-ready")),
     );
   });
+  it("reconciles with any confirmed non-author reviewer, not only the handoff-named one", async () => {
+    const f = await fixture([definition("P0-001", [file("a")])]);
+    unwrap(await f.a.execute(claim(f.base)));
+    await run(f.author, "checkout", "-b", "phase/0-p0-001-test");
+    await writeFile(join(f.author, "a"), "implementation\n");
+    await run(f.author, "add", ".");
+    await run(f.author, "commit", "-m", "Test implementation");
+    await run(f.author, "push", "origin", "phase/0-p0-001-test");
+    const head = await run(f.author, "rev-parse", "HEAD");
+    const pr = "https://example.com/pr/1";
+    unwrap(
+      await f.a.execute(
+        owned("status", "review", {
+          status: "ready for review",
+          handoff: {
+            head,
+            base: f.base,
+            pr,
+            reviewer: "bob",
+            checks: ["pnpm check passed"],
+            evidence: "Handoff evidence",
+          },
+        }),
+      ),
+    );
+    await run(f.author, "checkout", "phase/0");
+    await run(
+      f.author,
+      "merge",
+      "--no-ff",
+      "phase/0-p0-001-test",
+      "-m",
+      "Merge",
+    );
+    await run(f.author, "push", "origin", "phase/0");
+    const merge = await run(f.author, "rev-parse", "HEAD");
+    const review = {
+      reviewer: "carol",
+      author: "alice",
+      head,
+      pr,
+      reviewedAt: new Date().toISOString(),
+      evidence: "Approved by a teammate other than the named reviewer",
+    };
+    const reconcile = (id: string, change: Record<string, unknown>) =>
+      f.a.execute(
+        owned("reconcile", id, {
+          expectedStatus: "ready for review",
+          mergeCommit: merge,
+          review: { ...review, ...change },
+        }),
+      );
+    expect((await reconcile("self", { reviewer: "alice" })).ok).toBe(false);
+    expect((await reconcile("outsider", { reviewer: "dave" })).ok).toBe(false);
+    expect((await reconcile("stale-head", { head: f.base })).ok).toBe(false);
+    unwrap(await reconcile("other-reviewer", {}));
+    const entry = unwrap(await f.a.inspect()).ledger.entries[0];
+    expect(entry?.status).toBe("merged");
+    expect(entry?.merge?.review.reviewer).toBe("carol");
+    expect(entry?.claim).toBeNull();
+  });
+  it("lets only the coordinator reconcile merges made outside the handoff flow, verifying the merge, review and ownership", async () => {
+    const f = await fixture([
+      definition("P0-001", [file("a")]),
+      definition("P0-002", [file("b")]),
+    ]);
+    unwrap(await f.a.execute(claim(f.base)));
+    const mergeBranch = async (
+      branch: string,
+      files: Record<string, string>,
+    ) => {
+      await run(f.author, "checkout", "-b", branch, "phase/0");
+      for (const [name, content] of Object.entries(files))
+        await writeFile(join(f.author, name), content);
+      await run(f.author, "add", ".");
+      await run(f.author, "commit", "-m", `Work on ${branch}`);
+      const head = await run(f.author, "rev-parse", "HEAD");
+      await run(f.author, "checkout", "phase/0");
+      await run(f.author, "merge", "--no-ff", branch, "-m", `Merge ${branch}`);
+      await run(f.author, "push", "origin", "phase/0");
+      return { head, merge: await run(f.author, "rev-parse", "HEAD") };
+    };
+    const first = await mergeBranch("phase/0-p0-001-test", { a: "done\n" });
+    const review = {
+      reviewer: "bob",
+      author: "alice",
+      head: first.head,
+      pr: "https://example.com/pr/1",
+      reviewedAt: new Date().toISOString(),
+      evidence: "Merged before the handoff was recorded",
+    };
+    const external = (
+      id: string,
+      change: Record<string, unknown> = {},
+      reviewChange: Record<string, unknown> = {},
+    ): unknown => ({
+      command: "reconcile-external",
+      operationId: id,
+      actor: "carol",
+      ticket: "P0-001",
+      expectedStatus: "in progress",
+      mergeCommit: first.merge,
+      review: { ...review, ...reviewChange },
+      ...change,
+    });
+    expect(
+      (await f.a.execute(external("not-coordinator", { actor: "alice" }))).ok,
+    ).toBe(false);
+    expect(
+      (
+        await f.c.execute(
+          external("stale", { expectedStatus: "ready for review" }),
+        )
+      ).ok,
+    ).toBe(false);
+    expect(
+      (await f.c.execute(external("not-a-merge", { mergeCommit: first.head })))
+        .ok,
+    ).toBe(false);
+    expect(
+      (await f.c.execute(external("wrong-head", {}, { head: f.base }))).ok,
+    ).toBe(false);
+    expect(
+      (await f.c.execute(external("self-review", {}, { reviewer: "alice" })))
+        .ok,
+    ).toBe(false);
+    expect(
+      (
+        await f.c.execute(
+          external("not-owner", {}, { author: "bob", reviewer: "carol" }),
+        )
+      ).ok,
+    ).toBe(false);
+    unwrap(await f.c.execute(external("merged")));
+    const merged = unwrap(await f.c.inspect()).ledger.entries[0];
+    expect(merged?.status).toBe("merged");
+    expect(merged?.claim).toBeNull();
+
+    await run(f.bob, "fetch", "origin");
+    await run(f.bob, "merge", "--ff-only", "origin/phase/0");
+    unwrap(await f.b.execute(claim(first.merge, "bob", "P0-002", "claim-bob")));
+    unwrap(
+      await f.b.execute(
+        owned("release", "release-bob", {
+          actor: "bob",
+          ticket: "P0-002",
+          session: "bob-session",
+          claimId: "bob-claim",
+          reason: "Stopped before handoff",
+          existingWork: true,
+          oldSessionStopped: true,
+        }),
+      ),
+    );
+    const released = (
+      id: string,
+      merge: { head: string; merge: string },
+    ): unknown => ({
+      command: "reconcile-external",
+      operationId: id,
+      actor: "carol",
+      ticket: "P0-002",
+      expectedStatus: "pending",
+      mergeCommit: merge.merge,
+      review: { ...review, author: "bob", reviewer: "alice", head: merge.head },
+    });
+    const unowned = await mergeBranch("phase/0-p0-002-test", {
+      b: "done\n",
+      unowned: "outside\n",
+    });
+    expect((await f.c.execute(released("unowned", unowned))).ok).toBe(false);
+    const owned2 = await mergeBranch("phase/0-p0-002-fix", { b: "fixed\n" });
+    unwrap(await f.c.execute(released("released-merged", owned2)));
+    const second = unwrap(await f.c.inspect()).ledger.entries[1];
+    expect(second?.status).toBe("merged");
+    expect(second?.blocker).toBeNull();
+  });
   it("rejects changed files outside reservation before review handoff", async () => {
     const f = await fixture([definition("P0-001", [file("a")])]);
     unwrap(await f.a.execute(claim(f.base)));
@@ -1012,6 +1189,7 @@ describe("ledger invariants", () => {
       branchHead: () => Promise.resolve(null),
       definitionVerified: () => Promise.resolve(true),
       changedPaths: () => Promise.resolve([]),
+      mergeParents: () => Promise.resolve(null),
     };
     expect((await apply({}, claim("a".repeat(40)), facts, at)).ok).toBe(false);
     expect(digest({ x: 1 })).toHaveLength(64);
