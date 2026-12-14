@@ -391,6 +391,62 @@ describe("session resilience", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
+  it("keeps expiring after a same-session refresh", async () => {
+    server.use(
+      http.get("/api/other", async () => {
+        await delay(30);
+        return HttpResponse.json(apiErrorUnauthenticated, { status: 401 });
+      }),
+    );
+    const { router, queryClient } = renderApp("/");
+    const pending = apiRequest("/api/other", meResponseSchema);
+    await queryClient.invalidateQueries({ queryKey: meKeys.all });
+    setMockSession(null);
+    await pending;
+    expect(
+      await screen.findByText("Please sign in again."),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
+  });
+
+  it("clears the previous account's data when another account takes over", async () => {
+    const { queryClient } = renderApp("/");
+    queryClient.setQueryData(["private", "lea"], { secret: true });
+    setMockSession("admin");
+    await queryClient.invalidateQueries({ queryKey: meKeys.all });
+    await waitFor(() => {
+      expect(queryClient.getQueryData(meKeys.all)).toMatchObject({
+        value: { user: { role: "admin" } },
+      });
+    });
+    expect(queryClient.getQueryData(["private", "lea"])).toBeUndefined();
+  });
+
+  it("does not sign out a newer session when an older logout finishes late", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post(logoutPath, async () => {
+        await gate;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router, queryClient } = renderApp("/");
+    await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Sign out" }),
+    );
+    await clearSession(queryClient);
+    queryClient.setQueryData(meKeys.all, ok(meAdmin));
+    markSignedIn();
+    release();
+    await delay(40);
+    expect(router.state.location.pathname).toBe("/");
+    expect(queryClient.getQueryData(meKeys.all)).toMatchObject({ ok: true });
+  });
+
   it("ignores a late 401 from a previous session", async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {

@@ -40,10 +40,11 @@ export function AccountMenu({ align }: { align: "start" | "end" }) {
         <DropdownMenuItem
           disabled={logout.isPending}
           onSelect={() => {
-            void logout.mutateAsync().then((result) => {
-              if (result.ok || result.error.code === "unauthenticated")
+            void logout.mutateAsync().then((outcome) => {
+              if (outcome === "signed-out")
                 void navigate("/login", { replace: true });
-              else toast.error("We couldn't sign you out. Please try again.");
+              else if (outcome === "failed")
+                toast.error("We couldn't sign you out. Please try again.");
             });
           }}
         >

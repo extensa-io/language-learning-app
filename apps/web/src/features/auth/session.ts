@@ -11,7 +11,11 @@ import {
 } from "@tanstack/react-query";
 import { err } from "@parlot/contracts";
 import { apiRequest, noContent } from "@/lib/api";
-import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
+import {
+  currentSessionGeneration,
+  markSignedIn,
+  markSignedOut,
+} from "@/lib/unauthenticated";
 import { meKeys } from "./me-keys";
 
 /**
@@ -61,19 +65,28 @@ export function useLogin() {
   });
 }
 
+export type LogoutOutcome = "signed-out" | "failed" | "superseded";
+
+/**
+ * Signs out the session that started the request. Logout is idempotent, so an
+ * already-expired session counts as signed out; any other failure keeps the
+ * user signed in. A completion that belongs to an earlier session is
+ * "superseded" and never touches the current one.
+ */
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiRequest(logoutPath, noContent, {
+    mutationFn: async (): Promise<LogoutOutcome> => {
+      const startedIn = currentSessionGeneration();
+      const result = await apiRequest(logoutPath, noContent, {
         method: "POST",
         ignoreUnauthenticated: true,
-      }),
-    onSuccess: async (result) => {
-      // Logout is idempotent: an already-expired session counts as signed out.
-      // Any other failure keeps the user signed in so they can try again.
-      if (result.ok || result.error.code === "unauthenticated")
-        await clearSession(queryClient);
+      });
+      if (startedIn !== currentSessionGeneration()) return "superseded";
+      if (!result.ok && result.error.code !== "unauthenticated")
+        return "failed";
+      await clearSession(queryClient);
+      return "signed-out";
     },
   });
 }

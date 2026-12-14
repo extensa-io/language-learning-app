@@ -17,14 +17,15 @@ export function registerUnauthenticatedHandler(next: Handler): () => void {
 }
 
 /** Called once a response proves a user is signed in, so a later 401 means the session was lost. */
+/** Advances the generation only when a new session begins, not on same-session refreshes. */
 export function markSignedIn(): void {
-  generation += 1;
+  if (!signedIn) generation += 1;
   signedIn = true;
   expired = false;
 }
 
 export function markSignedOut(): void {
-  generation += 1;
+  if (signedIn) generation += 1;
   signedIn = false;
 }
 

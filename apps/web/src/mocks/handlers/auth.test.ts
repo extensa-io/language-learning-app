@@ -72,6 +72,20 @@ describe("mock auth handlers", () => {
     );
   });
 
+  it.each(["internal_error", "not_found", "budget_exceeded"] as const)(
+    "fails login and logout with %s instead of succeeding",
+    async (code) => {
+      const query = `?mock=error:${code}`;
+      const loginResponse = await login(learnerEmail, mockPassword, query);
+      expect(apiErrorSchema.parse(await loginResponse.json()).code).toBe(code);
+      const logoutResponse = await fetch(`${logoutPath}${query}`, {
+        method: "POST",
+      });
+      expect(logoutResponse.ok).toBe(false);
+      expect((await fetch(mePath)).status).toBe(200);
+    },
+  );
+
   it("logs out with 204 and then answers 401", async () => {
     const response = await fetch(logoutPath, { method: "POST" });
     expect(response.status).toBe(204);

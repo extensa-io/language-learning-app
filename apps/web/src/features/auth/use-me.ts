@@ -1,5 +1,5 @@
 import { mePath, meResponseSchema, type MeResponse } from "@parlot/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, type ApiClientError } from "@/lib/api";
 import { markSignedIn } from "@/lib/unauthenticated";
 import { meKeys } from "./me-keys";
@@ -21,11 +21,23 @@ export type SessionState =
  * `unauthenticated` result, never a separate store.
  */
 export function useMe() {
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: meKeys.all,
     queryFn: async ({ signal }) => {
       const result = await apiRequest(mePath, meResponseSchema, { signal });
-      if (result.ok) markSignedIn();
+      if (result.ok) {
+        // A different account replaced the session (for example in another
+        // tab): drop everything the previous account had cached.
+        const previous = queryClient.getQueryData<
+          Awaited<ReturnType<typeof apiRequest<typeof meResponseSchema>>>
+        >(meKeys.all);
+        if (previous?.ok && previous.value.user.id !== result.value.user.id)
+          queryClient.removeQueries({
+            predicate: (query) => query.queryKey[0] !== meKeys.all[0],
+          });
+        markSignedIn();
+      }
       // Only a success or an explicit sign-out becomes query data. Any other
       // failure throws, so an established session survives a transient error.
       if (!result.ok && result.error.code !== "unauthenticated")

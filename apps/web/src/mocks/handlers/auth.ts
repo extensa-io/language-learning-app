@@ -34,9 +34,10 @@ async function failureFor(
           ? condition.name.slice("error:".length)
           : "",
       );
-      const body = code.success ? mockErrorBodies[code.data] : undefined;
-      return code.success && body
-        ? HttpResponse.json(body, { status: errorHttpStatus[code.data] })
+      return code.success
+        ? HttpResponse.json(mockErrorBodies[code.data], {
+            status: errorHttpStatus[code.data],
+          })
         : undefined;
     }
     case "default":

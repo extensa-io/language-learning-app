@@ -1,6 +1,8 @@
 import {
   apiErrorConflict,
   apiErrorForbidden,
+  apiErrorInternal,
+  apiErrorNotFound,
   apiErrorNeedsApiKey,
   apiErrorProviderError,
   apiErrorRateLimited,
@@ -9,7 +11,7 @@ import {
   meAdmin,
   meLearnerShared,
 } from "@parlot/contracts/fixtures";
-import type { ApiError, MeResponse } from "@parlot/contracts";
+import type { ApiError, ErrorCode, MeResponse } from "@parlot/contracts";
 
 export type MockUserKey = "learner" | "admin";
 
@@ -22,7 +24,7 @@ export const mockAccounts: Readonly<Record<MockUserKey, MeResponse>> = {
 };
 
 /** Bodies for `?mock=error:<code>` on the auth endpoints. */
-export const mockErrorBodies: Readonly<Record<string, ApiError>> = {
+export const mockErrorBodies: Readonly<Record<ErrorCode, ApiError>> = {
   unauthenticated: apiErrorUnauthenticated,
   rate_limited: apiErrorRateLimited,
   forbidden: apiErrorForbidden,
@@ -30,6 +32,12 @@ export const mockErrorBodies: Readonly<Record<string, ApiError>> = {
   validation_error: apiErrorValidation,
   needs_api_key: apiErrorNeedsApiKey,
   provider_error: apiErrorProviderError,
+  not_found: apiErrorNotFound,
+  internal_error: apiErrorInternal,
+  budget_exceeded: {
+    code: "budget_exceeded",
+    message: "This feature is paused until the spending limit resets.",
+  },
 };
 
 export { apiErrorUnauthenticated, apiErrorValidation };
