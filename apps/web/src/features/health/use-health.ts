@@ -10,5 +10,9 @@ export function useHealth() {
     queryKey: healthQueryKey,
     queryFn: ({ signal }) =>
       apiRequest(healthPath, healthResponseSchema, { signal }),
+    // Run even when the browser reports offline, so the card shows
+    // "unreachable" instead of staying paused in loading.
+    networkMode: "always",
+    refetchOnReconnect: true,
   });
 }

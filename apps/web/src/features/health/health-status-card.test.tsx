@@ -4,7 +4,7 @@ import {
   healthOk,
 } from "@parlot/contracts/fixtures";
 import { healthPath } from "@parlot/contracts";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -67,6 +67,18 @@ describe("HealthStatusCard", () => {
     renderCard();
     expect(await within(card()).findByText("Offline")).toBeInTheDocument();
     expect(card()).toHaveAttribute("data-state", "unreachable");
+  });
+
+  it("shows unreachable instead of pausing when the browser is offline", async () => {
+    onlineManager.setOnline(false);
+    try {
+      useHealthResponse(() => HttpResponse.error());
+      renderCard();
+      expect(await within(card()).findByText("Offline")).toBeInTheDocument();
+      expect(card()).toHaveAttribute("data-state", "unreachable");
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("shows unreachable for a server error", async () => {
