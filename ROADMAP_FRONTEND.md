@@ -16,12 +16,11 @@ Grouped by the project phases. Find the spec for any item through the index in `
 ## Phase 1: Accounts and AI access
 
 - [ ] Mock Data Layer: Browser MSW, fixtures, simulated slow and error conditions, and typed query hooks
-- [ ] User Authentication Pages: Invite acceptance, login with email and password, and logout (invite-only; sessions are server-set cookies)
+- [ ] User Authentication Pages: Login with email and password, and logout (admin-created accounts; sessions are server-set cookies)
 - [ ] Session and Route Guards: Current-user query, redirect to login, and admin-only navigation hiding
-- [ ] User Profile Page: Edit display name and timezone
+- [ ] User Profile Page: Edit display name
 - [ ] AI Access Settings: Bring-your-own provider keys (last four characters only), replace and delete, and a "Test AI access" button with typed errors
-- [ ] Admin Users Page: User table, invite dialog showing the link once, enable/disable with confirmation, role, shared-key switch, and monthly budget
-- [ ] Admin Usage Page: Date range, group by user, feature, or model, with cost bars
+- [ ] Admin Users Page: User table, create-user dialog, enable/disable with confirmation, role, and shared-key switch
 
 ## Phase 2: Placement and reviews
 
@@ -49,7 +48,7 @@ Grouped by the project phases. Find the spec for any item through the index in `
 - [ ] Feedback Panel: Verdict, corrected answer, explanation, and session summary
 - [ ] Practice This Article: Entry point from the reader, with a "New set" action
 - [ ] Review Mode Switch: Flashcards or in-context, remembered per language
-- [ ] AI Unavailable States: Missing key and budget reached messaging, with flashcards still usable
+- [ ] AI Unavailable States: Missing key and provider error messaging, with flashcards still usable
 
 ## Phase 5: Curriculum, lessons, and gamification
 

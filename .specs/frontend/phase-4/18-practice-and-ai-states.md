@@ -32,7 +32,6 @@ Give learners ways into the exercise player (practice an article, or review in c
 
 9. **One shared component** renders the unavailable states for any AI-dependent feature:
     - **Needs a key** (`needs_api_key`): explains that exercises need an AI key, links to `/settings/ai`, and mentions asking an admin about shared access.
-    - **Budget reached** (`budget_exceeded`): plain explanation that the shared monthly budget is used up, that it resets, and that adding their own key restores access now.
     - **Provider problem** (`provider_error`): says the AI service had a problem, offers retry, and links to the AI access tab.
     Tone is calm and never blames the learner.
 10. **Where it appears.** In place of the player on the practice page and in place of the in-context mode content; also as the failure result when set generation or queue fetching returns these errors. The shared component accepts what to offer as the fallback: flashcards in review contexts, the article elsewhere.
@@ -55,7 +54,7 @@ Give learners ways into the exercise player (practice an article, or review in c
 
 - Exercise generation settings (difficulty, types, length).
 - Practice for feeds or libraries as a whole.
-- Admin-side budget changes (admin specs).
+- Budgets (removed from the product).
 - Offline practice.
 
 ## Decisions and assumptions

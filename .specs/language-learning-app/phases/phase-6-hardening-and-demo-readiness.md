@@ -23,7 +23,7 @@ Affected polish tickets depend on any required contract amendment merged into `p
 ### Platform capabilities
 
 1. Rate limits per user with typed `rate_limited` results: AI-backed routes 30 requests per minute, ingestion 10 per minute, feed creation 5 per minute; admin routes exempt.
-2. Index review: run `explain` on the hot queries (review queue, article list, path, usage report, vector search) against seeded data; add or adjust indexes in `indexes.ts`; record plans and timings in the report.
+2. Index review: run `explain` on the hot queries (review queue, article list, path, vector search) against seeded data; add or adjust indexes in `indexes.ts`; record plans and timings in the report.
 3. Invariant audit: a table in the report mapping each AGENTS.md invariant to the tests that would fail if it broke; add tests for any invariant without one.
 4. Error and logging audit: every route's error paths return only user-safe messages; structured logs carry request id, user id, route, and latency, with redaction verified.
 5. `pnpm seed:demo`: idempotent seed of two demo learners against a target database (a Spanish reader-path learner with progress and articles, and a Portuguese beginner with a published curriculum and one completed lesson), using only text written for the project, never copied articles.
@@ -55,10 +55,10 @@ Affected polish tickets depend on any required contract amendment merged into `p
 - `pnpm check` passes.
 - The tests listed in scope exist and pass inside the check gate.
 - Every invariant in AGENTS.md maps to at least one passing test in the report's audit table.
-- Hot-query timings and plans are recorded, with no collection scans on the review queue, article list, or usage report.
+- Hot-query timings and plans are recorded, with no collection scans on the review queue or article list.
 - The demo seed runs against an isolated preview/test database, and the README Hackathon notes section exists with team-written learnings.
 - The reader-path demo gate passes end to end on the phase preview: a learner pastes an article, sees unknown words highlighted, looks up a word and adds it to reviews, reviews that word, and completes an AI-graded exercise with an explanation.
-- The demo tour also verifies that a Spanish learner reads a ranked article, a Portuguese beginner completes a gamified lesson, and an admin shows the usage view.
+- The demo tour also verifies that a Spanish learner reads a ranked article, a Portuguese beginner completes a gamified lesson, and an admin shows the users view.
 - The phase report is written to `.specs/language-learning-app/reports/phase-6-hardening-and-demo-readiness.md` (contents defined in AGENTS.md).
 - All required tickets have verified human non-author review and merge evidence, and a person verifies the complete phase preview end to end.
 - `STATUS.md` marks the phase `complete` only after the required evidence is recorded.
@@ -68,4 +68,4 @@ Affected polish tickets depend on any required contract amendment merged into `p
 These retained production checks happen after the human release and are not prerequisites for marking the phase complete. Verify equivalent behavior on the phase preview before release, record production follow-up ownership, and capture actual post-release evidence separately.
 
 - The demo seed runs against the production database before the demo (human-owned).
-- The demo tour runs end to end on the production deploy after release: a Spanish learner reads a ranked article, adds a word, and gets an exercise graded with an explanation; a Portuguese beginner completes a gamified lesson; an admin shows the usage view.
+- The demo tour runs end to end on the production deploy after release: a Spanish learner reads a ranked article, adds a word, and gets an exercise graded with an explanation; a Portuguese beginner completes a gamified lesson; an admin shows the users view.

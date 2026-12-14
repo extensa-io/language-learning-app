@@ -23,7 +23,7 @@ A learner works through one unit's lesson: a short dialogue, a short reading, th
 5. **Practice.** The exercise player (17) runs the lesson's exercises with all existing renderers plus the two below. Feedback, retry, and the summary behave as specified in 17.
 6. **Completion screen.** A warm results screen: exercises correct, close, and incorrect, a one-line encouragement, a **Continue to next lesson** button when the next unit is available, **Back to the path**, and **Review what you learned** linking to Today's review when items are due. XP and celebrations appear only when gamification is enabled (spec 21).
 7. **Completion is recorded** by the backend when the learner finishes; the frontend sends it once and refreshes the path and Today.
-8. **Errors.** Submit and network failures keep the learner's work and offer retry (as in 17); AI states (needs key, budget) apply only to the exercises that require AI, using spec 18's shared component, while the dialogue and reading remain usable.
+8. **Errors.** Submit and network failures keep the learner's work and offer retry (as in 17); AI states (needs key, provider error) apply only to the exercises that require AI, using spec 18's shared component, while the dialogue and reading remain usable.
 9. **Reduced motion and accessibility.** Stage transitions respect `prefers-reduced-motion`; the stepper announces the current stage; focus moves to the stage heading on each change.
 
 ### Word order exercise

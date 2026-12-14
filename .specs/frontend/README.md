@@ -7,6 +7,8 @@ Shared decisions for all frontend specs:
 - The web app lives in `apps/web`.
 - Mock data comes from MSW, running in the browser dev server and in Vitest from one shared set of handlers. A flag switches the browser to the real API.
 - Visual identity, component library, and breakpoints follow `.specs/language-learning-app/design.md`.
+- **Schemas come from `packages/contracts` only.** Where a spec says "Schemas (local placeholders)", read it as the list of contract schemas the screen needs from that phase's merged contract PR; never create local copies in `apps/web` (see 04 item 7).
+- **Phase 1 revision 2 (hackathon scope):** no invites (admins create users), no usage metering or admin usage page (24 removed), no budgets or `budget_exceeded` states, no user timezones (UTC day boundaries).
 - Specs describe frontend behavior only. Backend contracts, the ticket graph, and claims follow the project's collaboration rules and are not restated here.
 
 ## Phase 0: Foundations and app shell (refinements)
@@ -25,7 +27,6 @@ Shared decisions for all frontend specs:
 | 05 | [05 Authentication pages and route guards](phase-1/05-auth-and-guards.md) |
 | 09 | [09 Settings: profile and AI access](phase-1/09-settings.md) |
 | 23 | [23 Admin users](phase-1/23-admin-users.md) |
-| 24 | [24 Admin usage](phase-1/24-admin-usage.md) |
 
 ## Phase 2: Placement and reviews
 
@@ -103,6 +104,6 @@ Resolved in these specs:
 - **Errors.** `network_error` and `invalid_response` are client-only and never enter the contracts; 204/no-body success needs an explicit marker (04).
 - **Production mocks.** Development-only worker, bundle exclusion, and env-flag tests (04 item 16a, 01, 05).
 - **Auth failure vs signed out.** Only `unauthenticated` redirects; other `useMe` failures show a retry state; late responses cannot repopulate the cache after logout (05).
-- **Clarifications.** Password rules come from the shared contract schema; invite states follow the contract's status mapping; fixtures hold data and handlers hold behaviour; `?mock=http:<status>` replaces the invalid `error:server`; named exports only apart from tool config and Vercel entrypoints.
+- **Clarifications.** Password rules come from the shared contract schema; fixtures hold data and handlers hold behaviour; `?mock=http:<status>` replaces the invalid `error:server`; named exports only apart from tool config and Vercel entrypoints.
 
 Approved by the frontend developer and applied (pending team PR review): bottom bar below `lg` (design doc and Phase 0 spec updated); Phase 0 malformed-payload test now expects `invalid_response`; Home stays at `/` through Phase 1 and Today replaces it in Phase 2 (post-login lands on `/`); `.specs/INDEX.md` lists this folder.

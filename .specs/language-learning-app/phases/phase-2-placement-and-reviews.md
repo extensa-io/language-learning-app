@@ -2,7 +2,7 @@
 
 Goal: The language registry, a working lemmatizer, a ranked lexicon with cached glosses, the FSRS engine, placement, the review queue, and progress for each enrolled language. Learners can enroll in a language, take the placement test, run flashcard review sessions, and see their progress.
 
-Depends on: Phase 1 released to `main` (sessions, admin, gateway with usage metering, `ping` task).
+Depends on: Phase 1 released to `main` (sessions, admin, gateway, `ping` task).
 
 Ticket branches: `phase/2-<ticket-id>-<topic>` from `phase/2` (lowercase ticket ID, for example `phase/2-p2-001-contracts`).
 
@@ -38,7 +38,7 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
    - `scripts/lexicon/build.py` (`pnpm lexicon:build`): for each language, take the top 30,000 word forms from wordfreq, lemmatize each with spaCy, aggregate frequency by `(lemma, pos)`, drop `PROPN`, `NUM`, `PUNCT`, `SYM`, `X`, keep the top 20,000, assign `rank` and `cefrBand` by the thresholds in design.md, and write `data/lexicon/<language>.json`.
    - `pnpm lexicon:import`: validates the files with Zod and upserts `lexemes` idempotently.
    - Attribution for wordfreq data in the README and a `data/lexicon/README.md`.
-5. Glosses: gateway task `gloss` (batches of up to 50 lemmas, English gloss of at most 8 words each, Zod schema), cached in `lexemes.glosses.en`. The review queue fills missing glosses for its cards in one batch; if the gateway returns `needs_api_key` or `budget_exceeded`, cards carry `gloss: null` and the session still works.
+5. Glosses: gateway task `gloss` (batches of up to 50 lemmas, English gloss of at most 8 words each, Zod schema), cached in `lexemes.glosses.en`. The review queue fills missing glosses for its cards in one batch; if the gateway returns `needs_api_key` or `provider_error`, cards carry `gloss: null` and the session still works.
 6. Engine in `packages/engine` (pure, no I/O):
    - ts-fsrs wrapper: `newCard(now)`, `applyRating(card, rating, now)`, `retrievability(card, now)`.
    - `lemmaStatus(item | undefined, rank, baselineRank, now)` per design.md Learning engine rules.
@@ -55,7 +55,7 @@ API-consuming experience tickets depend on this phase's reviewed contract PR mer
     - Lemmatizer (pytest): irregular forms per language (fr "étions" to "être", es "tuvimos" to "tener", it "andavamo" to "andare", pt "fizemos" to "fazer"), offsets match the input text, 401 without token, 413 over the limit, 422 for an unknown language.
     - Lexicon import is idempotent and rejects malformed files.
     - Engine unit tests: rating transitions, retrievability monotonic decay, status rules including the baseline, placement stop rule and level for scripted answer patterns, verdict table.
-    - Review flow against the real database: queue order, new-item limit per day in the user's timezone, answer updates state and writes one event.
+    - Review flow against the real database: queue order, new-item limit per UTC day, answer updates state and writes one event.
     - Isolation with two users: queue, answers, placement, and progress never touch the other's items; answering another user's item id returns `not_found`.
     - Gloss cache holds no `userId`; gloss output failing the schema is not cached.
     - Zod boundary tests for every new contract schema.
