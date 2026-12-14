@@ -4,7 +4,7 @@
 - Ticket graph: `.specs/language-learning-app/phases/phase-0-foundations-and-app-shell-tickets.md` (revision 4)
 - Integration branch: `phase/0` at `118a392` (PR #21 merge), 2026-12-14
 - Coordinator: `extensa-io` (closeout ticket P0-008)
-- Status: report written; **H3 (human end-to-end preview check) pending**, so the phase is not yet complete.
+- Status: complete. H3 verified and review exceptions accepted by `extensa-io` on 2026-12-14.
 
 ## What was built
 
@@ -27,12 +27,12 @@ Process PRs into `phase/0`: #8 (contract baseline pin), #9/#10/#11 (graph revisi
 |---|---|---|
 | `pnpm check` passes locally and in CI | Local on `118a392`: exit 0 in 20 s. CI "Check" run success on `118a392`, `78b66ca`, `6d08567` | met |
 | Scope tests exist and pass in the gate | Vitest 28 files / 279 tests, pytest 16 tests; env, health (real atlas-local, unreachable and stalled database), error handler, logger redaction, lemmatizer auth, status card states, layout widths, theme, API client mappings | met |
-| Preview API health `ok`/`db: ok`; lemmatizer 200/401 | `phase/0` preview, see below | verified by agent; H3 pending |
-| Preview shell loads, status card ok, deep links, Android install | Shell and deep link verified by HTTP; status card rendering and Android install need a person | **H3 pending** |
+| Preview API health `ok`/`db: ok`; lemmatizer 200/401 | `phase/0` preview, see below; H3 | met |
+| Preview shell loads, status card ok, deep links, Android install | Shell and deep link verified by HTTP; status card and Android install verified by `extensa-io` (H3) | met |
 | WCAG AA contrast in both themes | Table below, computed from `tokens.css` by `tokens.test.ts` | met |
 | Phase report written | This document | met |
-| Verified human non-author review and merge evidence; person verifies preview | See "Review and merge evidence"; deviations listed there | **partly met; H3 pending** |
-| `STATUS.md` complete only with evidence | Row updated to "pending H3", not complete | held |
+| Verified human non-author review and merge evidence; person verifies preview | Preview verified end to end by `extensa-io` (H3). Review: see "Review and merge evidence"; deviations listed there, accepted by the coordinator | met (with accepted exceptions) |
+| `STATUS.md` complete only with evidence | Set to complete after H3 and the coordinator's acceptance of review exceptions | met |
 
 ## Preview verification (agent-run, part of H3)
 
@@ -48,7 +48,7 @@ Process PRs into `phase/0`: #8 (contract baseline pin), #9/#10/#11 (graph revisi
 | `GET /review/deep/link` | 200, app shell HTML (SPA fallback) |
 | `/manifest.webmanifest`, `/sw.js` | 200, manifest names Parlot; service worker served |
 
-Still needs a person (H3, owner `extensa-io`): the status card shows ok in a browser, and Chrome on Android offers installation; end-to-end sign-off.
+H3, owner `extensa-io`: status card ok in a browser, Chrome on Android offers installation, end-to-end sign-off. Reported as passing by `extensa-io` on 2026-12-14.
 
 ## WCAG AA contrast
 
@@ -123,7 +123,7 @@ From the coordination ledger (`ledger.json`, coordination branch, revision `255d
 | P0-007 | #21 | extensa-io | Merged by non-author `nraboy`; no GitHub approval submitted |
 | P0-009 | #20 | extensa-io | Merged by non-author `nraboy`; no GitHub approval submitted; ledger hand correction |
 
-Deviation from the acceptance criterion "verified human non-author review": P0-004 and P0-005 relied on CodeRabbit under the risk-based policy (non-sensitive web paths); P0-002, P0-007 and P0-009 have no formal pre-merge GitHub approval (non-author merge or post-merge written approval instead). These are recorded as they happened; the coordinator decides whether they satisfy the criterion.
+Deviation from the acceptance criterion "verified human non-author review": P0-004 and P0-005 relied on CodeRabbit under the risk-based policy (non-sensitive web paths); P0-002, P0-007 and P0-009 have no formal pre-merge GitHub approval (non-author merge or post-merge written approval instead). These are recorded as they happened. Coordinator `extensa-io` accepted them as satisfying the criterion on 2026-12-14. P0-008 (#22) was approved by `mikikob-mongodb` on its final head and merged as `940f818`.
 
 ## Dependency versions
 
@@ -151,7 +151,6 @@ GitHub Actions: `actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-set
 
 ## Follow-ups
 
-- **H3** (owner `extensa-io`): browser status card, Chrome on Android install, end-to-end sign-off on the `phase/0` preview. Required before the phase is complete.
 - **H4** (owner `extensa-io`): after the release to `main`, the production deploy serves the same endpoints. Not a completion prerequisite.
 - Tests for the Vercel adapter and bundle step (CodeRabbit minor finding on PR #21).
 - Stock shadcn destructive dropdown-item text is 3.73:1; switch it to a dark danger text token before any destructive menu item ships.
