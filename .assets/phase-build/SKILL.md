@@ -323,13 +323,14 @@ valid findings within ticket ownership, explain rejected suggestions and rerun a
 checks. Qualifying CodeRabbit approval replaces human review for PRs up to high merge risk; sensitive paths and critical-risk changes still need human non-author approval. Never publish private
 spec/ledger text in replies; review path exclusions do not make tracked files private.
 
-When coding is done and the full gate passes, commit ticket-owned changes on the ticket
-branch and STOP without pushing or opening a PR. Report what changed, the check results
+When coding is done and the full gate passes (or, for a contract checkpoint, applicable
+checks pass and full-gate gaps are recorded as permitted above), commit ticket-owned
+changes on the ticket branch and STOP without pushing or opening a PR. Report what changed, the check results
 and how to test it locally. Push and create/update the PR only when the developer
 explicitly asks ("create the PR", "update the PR") and project permissions authorize it.
 On that request, first run a local CodeRabbit review of the committed changes:
 `coderabbit review --agent --base phase/<n>`. Fix valid findings within ticket
-ownership, rerun the gate, and report rejected findings with a reason. If the CLI is
+ownership, commit the fixes, rerun the gate on that commit, and report rejected findings with a reason. If the CLI is
 unavailable, fails or hits usage limits, say so and continue; never fake a review.
 Then push the agent's ticket branch and create/update the PR.
 Use code and verified behavior for public PR text, not private specs or ledger data.
@@ -346,7 +347,8 @@ After integration merges, refresh an open branch only when needed: before record
 review handoff, when GitHub reports a conflict, or when the ticket depends on the merged
 work. Do not merge the baseline into a PR already in review just because the phase
 branch moved: a new head needs a fresh CodeRabbit assessment and withdraws its approval.
-After a needed refresh, rerun the full gate, push, and comment `@coderabbitai review`. Do not rebase dirty unrelated work or resolve out-of-ownership conflicts.
+After a needed refresh, rerun the full gate, commit and stop; on the developer's "update
+the PR", push and comment `@coderabbitai review`. Do not rebase dirty unrelated work or resolve out-of-ownership conflicts.
 Published branch rewrites need the project's explicit authorization and must use
 `--force-with-lease`, never unconditional force. A changed head requires fresh review.
 
