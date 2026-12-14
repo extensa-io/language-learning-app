@@ -2,7 +2,7 @@
 
 Status: ready for review by the backend owners (needs a backend decision, see below). Roadmap item: Leaderboard Page.
 
-Phase: 7, After the hackathon (not in the current phase plan).
+Phase: none, after the hackathon (not in the current phase plan).
 
 **Not in the current phase plan.** No phase from 0 to 6 includes a leaderboard or its backend endpoint, so this is unscheduled work after the hackathon phases, pending the backend decision below.
 

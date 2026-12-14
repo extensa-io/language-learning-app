@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Exercise Player, Accent Helper, Feedback Panel.
 
-Phase: 4, Exercises and feedback.
+Phase: 2, Reviews, reading, practice, and lessons (area C · Practice and path).
 
 ## Goal
 

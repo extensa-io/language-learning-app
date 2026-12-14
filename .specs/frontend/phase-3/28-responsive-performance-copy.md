@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Responsive QA, Performance, Copy Review.
 
-Phase: 6, Hardening and demo readiness.
+Phase: 3, Hardening and demo readiness.
 
 ## Goal
 

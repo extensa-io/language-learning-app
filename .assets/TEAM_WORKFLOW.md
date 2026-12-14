@@ -72,8 +72,16 @@ echo '{ "coordinationRemote": "coordination-private", "productRemote": "origin" 
 pnpm --dir scripts/coordination install --frozen-lockfile
 pnpm --dir scripts/coordination check
 mkdir -p ~/.agents/skills/phase-build
-git show origin/main:.assets/phase-build/SKILL.md > ~/.agents/skills/phase-build/SKILL.md
+SKILL_REF=origin/phase/1 # active phase branch; origin/main between phases
+git show "$SKILL_REF:.assets/phase-build/SKILL.md" > ~/.agents/skills/phase-build/SKILL.md.new \
+  && mv ~/.agents/skills/phase-build/SKILL.md.new ~/.agents/skills/phase-build/SKILL.md
 ```
+
+   While a phase is active, workflow updates land on `phase/<n>` first, so set
+   `SKILL_REF` to the active phase branch (`origin/phase/<n>`); between phases, set it
+   to `origin/main`. After workflow changes merge, reinstall by running
+   `git fetch origin` and then the last three lines again. If `git show` fails, the
+   installed skill is left unchanged.
 
    The transport file holds only remote names, no secrets; Git authenticates with your
    normal GitHub login. If you choose another remote name, put that name in the
@@ -164,7 +172,7 @@ After build-plan approval, the agent creates a ticket branch, for example
 `phase/0-p0-001-contracts`, from the current integration baseline. It implements only
 approved paths/resources, runs required checks, updates ticket evidence and commits
 locally, then stops so the developer can test. It pushes nothing until asked. When the
-developer says "create the PR", the agent runs `coderabbit review --agent --base phase/<n>`
+developer says "create the PR", the agent runs `coderabbit review --agent --committed --base phase/<n>`
 on the committed changes, fixes valid findings, commits the fixes and reruns checks on
 that commit, then pushes its own
 branch and creates a PR targeting `phase/<n>`. Revisions work the same way with

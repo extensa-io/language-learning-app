@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Reader Page (rendering and layout). Word interaction is spec 15; similar articles and delete are spec 16.
 
-Phase: 3, Content library and reader.
+Phase: 2, Reviews, reading, practice, and lessons (area B · Read).
 
 ## Goal
 

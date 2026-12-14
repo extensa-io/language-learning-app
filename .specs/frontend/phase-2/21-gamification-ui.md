@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Gamification UI, Gamification Settings.
 
-Phase: 5, Curriculum, lessons, and gamification.
+Phase: 2, Reviews, reading, practice, and lessons (area A · Review and Today).
 
 ## Goal
 

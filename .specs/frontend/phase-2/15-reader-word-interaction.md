@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: Reader Word Popover, Reader Keyboard Navigation.
 
-Phase: 3, Content library and reader.
+Phase: 2, Reviews, reading, practice, and lessons (area B · Read).
 
 ## Goal
 

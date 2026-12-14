@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap items: PWA Support, PWA Install Check.
 
-Phase: 6, Hardening and demo readiness.
+Phase: 3, Hardening and demo readiness.
 
 **The base PWA (manifest, icons, app-shell-only service worker, Android installability) is Phase 0 scope.** This spec covers what remains: the update prompt, the install menu item, offline behavior, and the recorded Android install check in Phase 6.
 

@@ -2,7 +2,7 @@
 
 Status: ready. Roadmap item: Language Switcher.
 
-Phase: 2, Placement and reviews.
+Phase: 2, Reviews, reading, practice, and lessons (area A · Review and Today).
 
 ## Goal
 
