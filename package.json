@@ -27,11 +27,14 @@
     "py:test": "uv run --directory services/lemmatizer --frozen pytest",
     "db:up": "docker compose up -d --wait mongodb",
     "db:down": "docker compose down",
-    "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts",
+    "build:vercel": "pnpm --filter @parlot/web build && pnpm build:vercel-api",
+    "build:vercel-api": "[ \"$VERCEL\" = 1 ] || { echo 'build:vercel-api rewrites api/index.ts and runs only in Vercel builds' >&2; exit 1; } && esbuild api/index.ts --bundle --platform=node --format=esm --target=node26 --outfile=api/_bundle.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --external:kerberos --external:@mongodb-js/zstd --external:@aws-sdk/credential-providers --external:gcp-metadata --external:snappy --external:socks --external:aws4 --external:mongodb-client-encryption --log-level=warning && printf '// @ts-expect-error The generated bundle carries no type declarations.\\nexport { default } from \"./_bundle.mjs\";\\n' > api/index.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
