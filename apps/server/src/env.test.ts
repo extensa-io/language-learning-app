@@ -59,6 +59,22 @@ describe("parseEnv", () => {
     });
   });
 
+  it("rejects a LEMMATIZER_TOKEN shorter than 16 characters without echoing it", () => {
+    const short = "short-secret-15";
+    const result = parseEnv({ ...valid, LEMMATIZER_TOKEN: short });
+    expect(result).toStrictEqual({
+      ok: false,
+      error: { invalid: ["LEMMATIZER_TOKEN"] },
+    });
+    expect(JSON.stringify(result)).not.toContain(short);
+  });
+
+  it("accepts a LEMMATIZER_TOKEN of exactly 16 characters", () => {
+    const token = "sixteen-chars-ok";
+    const result = parseEnv({ ...valid, LEMMATIZER_TOKEN: token });
+    expect(result.ok && result.value.LEMMATIZER_TOKEN).toBe(token);
+  });
+
   it("never includes values in the result or message", () => {
     const result = parseEnv({
       MONGODB_URI: `https://${secret}`,
