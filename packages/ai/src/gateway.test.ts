@@ -208,6 +208,9 @@ describe("gateway ping: output budget", () => {
     });
     expect(bedrockCall).toMatchObject({
       inferenceConfig: { maxTokens: 1024 },
+      additionalModelRequestFields: {
+        output_config: { effort: "low", format: { type: "json_schema" } },
+      },
     });
   });
 });

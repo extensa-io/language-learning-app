@@ -17,6 +17,9 @@ export const pingPrompt = {
   providerOptions: {
     openai: { reasoningEffort: "none" },
     anthropic: { effort: "low" },
+    amazonBedrock: {
+      additionalModelRequestFields: { output_config: { effort: "low" } },
+    },
   },
   outputSchema: pingOutputSchema,
 } as const;
