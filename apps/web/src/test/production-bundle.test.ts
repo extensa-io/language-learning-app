@@ -22,12 +22,15 @@ function restoreEnv(name: string, value: string | undefined): void {
   else process.env[name] = value;
 }
 
-async function buildWithFlag(flag: "true" | "false"): Promise<string> {
+async function buildWithFlag(
+  flag: "true" | "false",
+  nodeEnv: "production" | "development" = "production",
+): Promise<string> {
   const outDir = await mkdtemp(join(tmpdir(), "parlot-web-build-"));
   outDirs.push(outDir);
   // Vitest sets NODE_ENV=test, which would make Vite build in development mode.
   const previous = { ...process.env };
-  process.env["NODE_ENV"] = "production";
+  process.env["NODE_ENV"] = nodeEnv;
   process.env["VITE_USE_MOCKS"] = flag;
   try {
     await build({
@@ -73,4 +76,10 @@ describe("production bundle", () => {
     },
     120_000,
   );
+
+  it("fails instead of shipping mocks when the build keeps the development branch", async () => {
+    await expect(buildWithFlag("true", "development")).rejects.toThrow(
+      /virtual:msw/,
+    );
+  }, 120_000);
 });

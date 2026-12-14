@@ -7,12 +7,13 @@ import { defineConfig } from "vitest/config";
 
 const API_PORT = 3001;
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    // Serves the mock worker in development; emitted only by builds that import virtual:msw.
-    msw(),
+    // Dev server only. Builds never get the plugin, so a build that keeps the
+    // development mock branch fails to resolve virtual:msw instead of shipping mocks.
+    ...(command === "serve" ? [msw()] : []),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "script-defer",
@@ -64,4 +65,4 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
   },
-});
+}));
