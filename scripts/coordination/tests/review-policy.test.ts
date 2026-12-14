@@ -75,6 +75,7 @@ async function reconcile(paths: string[], automatedApproval: unknown) {
     branchHead: () => Promise.resolve(sha),
     definitionVerified: () => Promise.resolve(true),
     changedPaths: () => Promise.resolve(paths),
+    mergeParents: () => Promise.resolve([sha, sha]),
   };
   return apply(
     ledger(),
@@ -156,5 +157,58 @@ describe("automated review policy", () => {
       false,
     );
     expect((await reconcile([], approval)).ok).toBe(false);
+  });
+  it("applies the same bot policy to external reconciliation using the merge diff", async () => {
+    const external = (
+      paths: string[],
+      automatedApproval: unknown,
+      parents: string[] | null = [sha, sha],
+    ) =>
+      apply(
+        ledger(),
+        {
+          command: "reconcile-external",
+          operationId: "external",
+          actor: "alice",
+          ticket: "P0-001",
+          expectedStatus: "ready for review",
+          mergeCommit: "b".repeat(40),
+          review: {
+            reviewer: CODE_RABBIT,
+            author: "alice",
+            head: sha,
+            pr: "https://github.com/example/repo/pull/1",
+            reviewedAt: at,
+            evidence: "Actual bot review",
+            ...(automatedApproval ? { automatedApproval } : {}),
+          },
+        },
+        {
+          integrationHead: sha,
+          ancestor: () => Promise.resolve(true),
+          branchHead: () => Promise.resolve(sha),
+          definitionVerified: () => Promise.resolve(true),
+          changedPaths: () => Promise.resolve(paths),
+          mergeParents: () => Promise.resolve(parents),
+        },
+        at,
+      );
+    expect((await external(["apps/web/src/button.tsx"], approval)).ok).toBe(
+      true,
+    );
+    expect((await external(["apps/web/src/button.tsx"], null)).ok).toBe(false);
+    expect((await external(["apps/web/package.json"], approval)).ok).toBe(
+      false,
+    );
+    expect((await external(["apps/server/src/app.ts"], approval)).ok).toBe(
+      false,
+    );
+    expect((await external([], approval)).ok).toBe(false);
+    expect(
+      (await external(["apps/web/src/button.tsx"], approval, [sha])).ok,
+    ).toBe(false);
+    expect(
+      (await external(["apps/web/src/button.tsx"], approval, null)).ok,
+    ).toBe(false);
   });
 });

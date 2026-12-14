@@ -202,14 +202,15 @@ Every owner update includes:
 
 Add the following fields for other commands (strict boundaries reject missing/extra fields):
 
-| Command              | Additional fields                                                                         |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `blocker`            | `blocker:null` to clear, or `{reason,owner,nextAction}` with confirmed owner              |
-| `status` (review)    | `status:"ready for review"`, `handoff:{head,base,pr,reviewer,checks:[...],evidence}`      |
-| `status` (revisions) | `status:"in progress"`, `handoff:null`; set expectedStatus to `ready for review`          |
-| `extend`             | `resources:[...]`, `approvedBy` (coordinator), `approvalEvidence` (actual scope approval) |
-| `release`            | `reason`, `existingWork` boolean, `oldSessionStopped:true`                                |
-| `reconcile`          | `mergeCommit`, `review:{reviewer,author,head,pr,reviewedAt,evidence}`                     |
+| Command              | Additional fields                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `blocker`            | `blocker:null` to clear, or `{reason,owner,nextAction}` with confirmed owner                                                  |
+| `status` (review)    | `status:"ready for review"`, `handoff:{head,base,pr,reviewer,checks:[...],evidence}`                                          |
+| `status` (revisions) | `status:"in progress"`, `handoff:null`; set expectedStatus to `ready for review`                                              |
+| `extend`             | `resources:[...]`, `approvedBy` (coordinator), `approvalEvidence` (actual scope approval)                                     |
+| `release`            | `reason`, `existingWork` boolean, `oldSessionStopped:true`                                                                    |
+| `reconcile`          | `mergeCommit`, `review:{reviewer,author,head,pr,reviewedAt,evidence}`                                                         |
+| `reconcile-external` | No session/claim fields; `ticket`, `expectedStatus` (`pending`, `in progress` or `ready for review`), `mergeCommit`, `review` |
 
 `reviewedAt` is UTC ISO timestamp. PR is a URL. Review readiness verifies pushed ticket
 head, exact fresh integration base, dependency inclusion and changed-path ownership;
@@ -247,9 +248,22 @@ recovery; do not impersonate it. Coordination updates happen only on workflow ev
 Owner or confirmed coordinator may reconcile using the current session/claim IDs and
 `expectedStatus:"ready for review"`. Git verifies the merge is reachable from fresh
 integration and the exact reviewed ticket head is an ancestor of that merge. Human evidence
-must match handoff author, reviewer, PR and final head. Only after this succeeds does the
+must match the handoff author (claim owner), PR and final head. The reviewer may be any
+confirmed developer other than the author, not only the one named at handoff, or CodeRabbit
+with approval evidence on non-sensitive paths. Only after this succeeds does the
 ledger mark merged and atomically release reservations. Delayed reconciliation is normal;
 dependents remain ineligible until reconciliation and baseline incorporation.
+
+**Merges outside the handoff flow.** When a ticket was merged before its handoff was
+recorded, or after its claim was released, the coordinator records it with
+`reconcile-external` (`ticket`, `expectedStatus`, `mergeCommit`, `review`; no session or
+claim IDs). Git verifies that `mergeCommit` is reachable from fresh integration, has exactly
+two parents, and its second parent is the reviewed head; the paths the merge introduced
+(first parent to merge) must be owned by the ticket definition. The author must be a
+confirmed developer (and the claim owner when a claim exists), and the reviewer a different
+confirmed developer or CodeRabbit under the same automated-approval and sensitive-path
+rules. Success marks the ticket merged and clears its claim and blocker. Squash and
+fast-forward merges are rejected by this command.
 
 **Git facts vs assertions:** tool verifies commit ancestry, remote ticket head, definition
 blob hash, path ownership, configured identity membership and state/resource rules. Humans

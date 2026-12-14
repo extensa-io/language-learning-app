@@ -50,6 +50,7 @@ export interface GitFacts {
   branchHead: (branch: string) => Promise<string | null>;
   definitionVerified: (path: string, revision: string) => Promise<boolean>;
   changedPaths: (base: string, head: string) => Promise<string[]>;
+  mergeParents: (commit: string) => Promise<string[] | null>;
 }
 export function ownsPath(resources: Resource[], path: string): boolean {
   return resources.some((r) =>
@@ -264,6 +265,56 @@ export async function apply(
     entry.blocker = null;
     entry.handoff = null;
     selected = entry.definition.id;
+  } else if (op.command === "reconcile-external") {
+    const entry = ledger.entries.find((e) => e.definition.id === op.ticket);
+    if (!coordinator || entry?.status !== op.expectedStatus)
+      return failure(
+        "conflict",
+        "External merge reconciliation requires coordinator authority and the expected unmerged state",
+      );
+    const review = op.review;
+    const parents = await facts.mergeParents(op.mergeCommit);
+    const first = parents?.[0];
+    if (
+      parents?.length !== 2 ||
+      first === undefined ||
+      parents[1] !== review.head ||
+      !config.developers.includes(review.author) ||
+      (entry.claim !== null && review.author !== entry.claim.owner) ||
+      review.reviewer === review.author ||
+      (!config.developers.includes(review.reviewer) &&
+        review.reviewer !== CODE_RABBIT) ||
+      !(await facts.ancestor(op.mergeCommit, facts.integrationHead))
+    )
+      return failure(
+        "conflict",
+        "External reconciliation requires a reachable merge commit of the reviewed head with non-author review",
+      );
+    const paths = await facts.changedPaths(first, op.mergeCommit);
+    if (
+      paths.length === 0 ||
+      paths.some((p) => !ownsPath(entry.definition.resources, p))
+    )
+      return failure(
+        "conflict",
+        "Merged changes exceed approved path ownership",
+      );
+    if (review.reviewer === CODE_RABBIT) {
+      if (!review.automatedApproval || paths.some(requiresHumanReview))
+        return failure(
+          "conflict",
+          "Automated review requires approval evidence and no sensitive paths",
+        );
+    } else if (review.automatedApproval)
+      return failure(
+        "validation",
+        "Human review must not carry bot approval evidence",
+      );
+    entry.merge = { commit: op.mergeCommit, review, reconciledAt: at };
+    entry.status = "merged";
+    entry.claim = null;
+    entry.blocker = null;
+    selected = entry.definition.id;
   } else {
     const entry = ledger.entries.find((e) => e.definition.id === op.ticket);
     if (
@@ -381,7 +432,6 @@ export async function apply(
         review.author !== entry.claim.owner ||
         (!config.developers.includes(review.reviewer) &&
           review.reviewer !== CODE_RABBIT) ||
-        review.reviewer !== h.reviewer ||
         review.head !== h.head ||
         review.pr !== h.pr ||
         !(await facts.ancestor(op.mergeCommit, facts.integrationHead)) ||
