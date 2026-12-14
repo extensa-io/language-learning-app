@@ -961,7 +961,7 @@ describe("real disposable Git transactions", () => {
   it("lets only the coordinator reconcile merges made outside the handoff flow, verifying the merge, review and ownership", async () => {
     const f = await fixture([
       definition("P0-001", [file("a")]),
-      definition("P0-002", [file("b")]),
+      definition("P0-002", [file("b"), file("c")]),
     ]);
     unwrap(await f.a.execute(claim(f.base)));
     const mergeBranch = async (
@@ -998,6 +998,7 @@ describe("real disposable Git transactions", () => {
       actor: "carol",
       ticket: "P0-001",
       expectedStatus: "in progress",
+      expectedClaimId: "alice-claim",
       mergeCommit: first.merge,
       review: { ...review, ...reviewChange },
       ...change,
@@ -1030,6 +1031,10 @@ describe("real disposable Git transactions", () => {
         )
       ).ok,
     ).toBe(false);
+    expect(
+      (await f.c.execute(external("stale-claim", { expectedClaimId: null })))
+        .ok,
+    ).toBe(false);
     unwrap(await f.c.execute(external("merged")));
     const merged = unwrap(await f.c.inspect()).ledger.entries[0];
     expect(merged?.status).toBe("merged");
@@ -1060,6 +1065,7 @@ describe("real disposable Git transactions", () => {
       actor: "carol",
       ticket: "P0-002",
       expectedStatus: "pending",
+      expectedClaimId: null,
       mergeCommit: merge.merge,
       review: { ...review, author: "bob", reviewer: "alice", head: merge.head },
     });
@@ -1068,6 +1074,30 @@ describe("real disposable Git transactions", () => {
       unowned: "outside\n",
     });
     expect((await f.c.execute(released("unowned", unowned))).ok).toBe(false);
+    await run(f.author, "checkout", "-b", "phase/0-p0-002-rename", "phase/0");
+    await run(f.author, "mv", "baseline.txt", "c");
+    await run(f.author, "commit", "-m", "Rename an unowned file into c");
+    const renameHead = await run(f.author, "rev-parse", "HEAD");
+    await run(f.author, "checkout", "phase/0");
+    await run(
+      f.author,
+      "merge",
+      "--no-ff",
+      "phase/0-p0-002-rename",
+      "-m",
+      "Merge rename",
+    );
+    await run(f.author, "push", "origin", "phase/0");
+    const renamed = {
+      head: renameHead,
+      merge: await run(f.author, "rev-parse", "HEAD"),
+    };
+    expect(
+      (await run(f.author, "diff", "--name-only", "HEAD^1", "HEAD")).split(
+        "\n",
+      ),
+    ).toEqual(["c"]);
+    expect((await f.c.execute(released("renamed", renamed))).ok).toBe(false);
     const owned2 = await mergeBranch("phase/0-p0-002-fix", { b: "fixed\n" });
     unwrap(await f.c.execute(released("released-merged", owned2)));
     const second = unwrap(await f.c.inspect()).ledger.entries[1];

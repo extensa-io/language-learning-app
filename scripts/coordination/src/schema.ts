@@ -237,6 +237,7 @@ export const operationSchema = z.discriminatedUnion("command", [
     command: z.literal("reconcile-external"),
     ticket: ticketIdSchema,
     expectedStatus: z.enum(["pending", "in progress", "ready for review"]),
+    expectedClaimId: idSchema.nullable(),
     mergeCommit: shaSchema,
     review: reviewSchema,
   }),

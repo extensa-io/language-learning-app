@@ -40,3 +40,16 @@ Exclusions: squash or fast-forward merge support, GitHub API verification, ledge
 - New real-Git tests: reviewer other than the handoff-named one succeeds; owner, outsider and stale head rejected. External reconcile: non-coordinator, stale status, non-merge commit, wrong head, self-review and non-owner author rejected; in-progress and released tickets reconcile; unowned merged paths rejected.
 - New policy tests: external CodeRabbit reconcile allowed on UI paths, rejected without approval, on sensitive paths, with no paths, single-parent or unknown commits.
 - Mutation check: restoring the old reviewer-match line makes the new reviewer test fail.
+
+## Review follow-up
+
+PR #23 was merged (`a4b41fc`) with CodeRabbit changes requested and unresolved. All six findings were valid and are fixed in a follow-up PR:
+
+- Major: `reconcile-external` ignored a recorded handoff. It now requires the handoff head (when present) to equal the reviewed head.
+- Major: `changedPaths` used rename detection, so `--name-only` hid the source path of a rename. It now passes `--no-renames`, so both sides count for ownership and sensitive-path checks (also fixes handoff and ordinary reconcile). Real-Git regression added.
+- Minor: a delayed external request could close a later claim. The operation now carries `expectedClaimId` (current claim ID or `null`).
+- Minor: clients without `reconcile-external` cannot parse a ledger containing it. Documented: every developer updates tooling before its first use. Not used yet.
+- Minor: CodeRabbit evidence was judged on the net merge diff, which can hide sensitive PR changes. `reconcile-external` now accepts only human review.
+- Trivial: ordinary `reconcile` accepted CodeRabbit against a human-named handoff. CodeRabbit is now accepted only when the handoff named it.
+
+Verification: `pnpm check` in `scripts/coordination`, 24 tests. Mutation check: removing `--no-renames` fails the rename regression.

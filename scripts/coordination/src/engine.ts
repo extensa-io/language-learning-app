@@ -267,7 +267,11 @@ export async function apply(
     selected = entry.definition.id;
   } else if (op.command === "reconcile-external") {
     const entry = ledger.entries.find((e) => e.definition.id === op.ticket);
-    if (!coordinator || entry?.status !== op.expectedStatus)
+    if (
+      !coordinator ||
+      entry?.status !== op.expectedStatus ||
+      (entry.claim?.claimId ?? null) !== op.expectedClaimId
+    )
       return failure(
         "conflict",
         "External merge reconciliation requires coordinator authority and the expected unmerged state",
@@ -279,16 +283,17 @@ export async function apply(
       parents?.length !== 2 ||
       first === undefined ||
       parents[1] !== review.head ||
+      (entry.handoff !== null && entry.handoff.head !== review.head) ||
       !config.developers.includes(review.author) ||
       (entry.claim !== null && review.author !== entry.claim.owner) ||
       review.reviewer === review.author ||
-      (!config.developers.includes(review.reviewer) &&
-        review.reviewer !== CODE_RABBIT) ||
+      !config.developers.includes(review.reviewer) ||
+      review.automatedApproval !== undefined ||
       !(await facts.ancestor(op.mergeCommit, facts.integrationHead))
     )
       return failure(
         "conflict",
-        "External reconciliation requires a reachable merge commit of the reviewed head with non-author review",
+        "External reconciliation requires a reachable merge commit of the handed-off reviewed head with non-author human review",
       );
     const paths = await facts.changedPaths(first, op.mergeCommit);
     if (
@@ -298,17 +303,6 @@ export async function apply(
       return failure(
         "conflict",
         "Merged changes exceed approved path ownership",
-      );
-    if (review.reviewer === CODE_RABBIT) {
-      if (!review.automatedApproval || paths.some(requiresHumanReview))
-        return failure(
-          "conflict",
-          "Automated review requires approval evidence and no sensitive paths",
-        );
-    } else if (review.automatedApproval)
-      return failure(
-        "validation",
-        "Human review must not carry bot approval evidence",
       );
     entry.merge = { commit: op.mergeCommit, review, reconciledAt: at };
     entry.status = "merged";
@@ -432,6 +426,7 @@ export async function apply(
         review.author !== entry.claim.owner ||
         (!config.developers.includes(review.reviewer) &&
           review.reviewer !== CODE_RABBIT) ||
+        (review.reviewer === CODE_RABBIT && h.reviewer !== CODE_RABBIT) ||
         review.head !== h.head ||
         review.pr !== h.pr ||
         !(await facts.ancestor(op.mergeCommit, facts.integrationHead)) ||
