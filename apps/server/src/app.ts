@@ -1,3 +1,5 @@
+import fastifyCookie from "@fastify/cookie";
+import fastifyRateLimit from "@fastify/rate-limit";
 import { fastify, type FastifyInstance } from "fastify";
 import type { Db } from "mongodb";
 import {
@@ -5,9 +7,24 @@ import {
   healthResponseSchema,
   type DbStatus,
 } from "@parlot/contracts";
+import { createUsersRepository } from "@parlot/db";
+import { adminPrefix, adminRoutes } from "./admin/routes.ts";
+import { originCheck } from "./auth/origin.ts";
+import { authRoutes } from "./auth/routes.ts";
+import { noAiSource, type AiSourceResolver } from "./auth/session.ts";
 import type { LogLevel } from "./env.ts";
 import { toErrorReply } from "./errors.ts";
 import { loggerOptions, type LogDestination } from "./logger.ts";
+import { meRoutes } from "./me/routes.ts";
+
+/** Configuration for accounts: sessions, the Origin check, and the auth, me and admin routes. */
+export type AccountsDeps = {
+  readonly sessionSecret: string;
+  /** Public origin of the web app; state-changing requests must come from it. */
+  readonly appOrigin: string;
+  /** Defaults to reporting no AI source. */
+  readonly resolveAiSource?: AiSourceResolver;
+};
 
 export type AppDeps = {
   readonly db: Db;
@@ -15,6 +32,10 @@ export type AppDeps = {
   readonly version: string;
   readonly logLevel: LogLevel;
   readonly logDestination?: LogDestination;
+  /** Registers the account routes. Every deployed entrypoint passes it. */
+  readonly accounts?: AccountsDeps;
+  /** Trust `X-Forwarded-For` for the client IP. Only behind a proxy that sets it (Vercel). */
+  readonly trustProxy?: boolean;
 };
 
 export const dbPingTimeoutMs = 1_000;
@@ -46,6 +67,7 @@ const pingDb = async (db: Db): Promise<DbStatus> => {
 export const buildApp = (deps: AppDeps): FastifyInstance => {
   const app = fastify({
     logger: loggerOptions(deps.logLevel, deps.logDestination),
+    trustProxy: deps.trustProxy ?? false,
   });
 
   app.setErrorHandler(async (error, request, reply) => {
@@ -70,5 +92,33 @@ export const buildApp = (deps: AppDeps): FastifyInstance => {
     return reply.header("cache-control", "no-store").send(body);
   });
 
+  if (deps.accounts !== undefined)
+    registerAccounts(app, deps.db, deps.accounts);
+
   return app;
+};
+
+const registerAccounts = (
+  app: FastifyInstance,
+  db: Db,
+  accounts: AccountsDeps,
+): void => {
+  const users = createUsersRepository(db);
+  const routeOptions = {
+    users,
+    sessionSecret: accounts.sessionSecret,
+    resolveAiSource: accounts.resolveAiSource ?? noAiSource,
+  };
+
+  app.decorateRequest("session", null);
+  app.addHook("onRequest", originCheck(accounts.appOrigin));
+  void app.register(fastifyCookie);
+  void app.register(fastifyRateLimit, { global: false });
+  void app.register(authRoutes, routeOptions);
+  void app.register(meRoutes, routeOptions);
+  void app.register(adminRoutes, {
+    prefix: adminPrefix,
+    users,
+    sessionSecret: accounts.sessionSecret,
+  });
 };

@@ -25,6 +25,10 @@ const app = buildApp({
   db: getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB),
   version: serverPackage.version,
   logLevel: env.value.LOG_LEVEL,
+  accounts: {
+    sessionSecret: env.value.SESSION_SECRET,
+    appOrigin: env.value.APP_ORIGIN,
+  },
 });
 
 const shutdown = createShutdown({

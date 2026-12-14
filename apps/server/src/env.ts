@@ -21,6 +21,8 @@ export const envSchema = z.object({
   LEMMATIZER_URL: z.url({ protocol: /^https?$/ }),
   // Same minimum as the lemmatizer, so a short token fails in both services.
   LEMMATIZER_TOKEN: z.string().min(16),
+  // Signs session tokens; 32+ characters (for example: openssl rand -base64 48).
+  SESSION_SECRET: z.string().min(32),
   LOG_LEVEL: logLevelSchema.default("info"),
 });
 

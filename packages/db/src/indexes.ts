@@ -1,4 +1,5 @@
 import type { Db, IndexDescription } from "mongodb";
+import { usersCollection } from "./schemas/users.ts";
 
 /** Indexes for one collection, applied by `pnpm db:migrate`, never at request time. */
 export type CollectionIndexes = {
@@ -7,7 +8,12 @@ export type CollectionIndexes = {
 };
 
 /** The registry of index definitions. Collections add entries as they are introduced. */
-export const indexRegistry: readonly CollectionIndexes[] = [];
+export const indexRegistry: readonly CollectionIndexes[] = [
+  {
+    collection: usersCollection,
+    indexes: [{ key: { email: 1 }, name: "email_1", unique: true }],
+  },
+];
 
 export type ApplyIndexesSummary = {
   readonly collections: number;

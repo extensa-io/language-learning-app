@@ -9,6 +9,7 @@ const valid = {
   APP_ORIGIN: "http://localhost:5173",
   LEMMATIZER_URL: "http://localhost:8001",
   LEMMATIZER_TOKEN: secret,
+  SESSION_SECRET: `${secret}-padded-to-32-chars`,
   LOG_LEVEL: "info",
 };
 
@@ -35,6 +36,7 @@ describe("parseEnv", () => {
     "APP_ORIGIN",
     "LEMMATIZER_URL",
     "LEMMATIZER_TOKEN",
+    "SESSION_SECRET",
   ] as const)("fails when %s is missing", (name) => {
     expect(parseEnv(without(name))).toStrictEqual({
       ok: false,
@@ -51,6 +53,7 @@ describe("parseEnv", () => {
     ["APP_ORIGIN", `ftp://${secret}.example.com`],
     ["LEMMATIZER_URL", `nope-${secret}`],
     ["LEMMATIZER_TOKEN", ""],
+    ["SESSION_SECRET", secret],
     ["LOG_LEVEL", `loud-${secret}`],
   ] as const)("fails when %s is malformed", (name, value) => {
     expect(parseEnv({ ...valid, [name]: value })).toStrictEqual({
@@ -89,7 +92,7 @@ describe("parseEnv", () => {
     const message = envErrorMessage(result.error);
     expect(message).not.toContain(secret);
     expect(message).toBe(
-      "Missing or invalid environment variables: MONGODB_URI, MONGODB_DB, APP_ORIGIN, LEMMATIZER_URL, LEMMATIZER_TOKEN, LOG_LEVEL",
+      "Missing or invalid environment variables: MONGODB_URI, MONGODB_DB, APP_ORIGIN, LEMMATIZER_URL, LEMMATIZER_TOKEN, SESSION_SECRET, LOG_LEVEL",
     );
   });
 });

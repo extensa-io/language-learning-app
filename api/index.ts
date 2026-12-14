@@ -24,6 +24,12 @@ const createApp = (): ReturnType<typeof buildApp> | null => {
     db: getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB),
     version: deploymentVersion(process.env["VERCEL_GIT_COMMIT_SHA"]),
     logLevel: env.value.LOG_LEVEL,
+    accounts: {
+      sessionSecret: env.value.SESSION_SECRET,
+      appOrigin: env.value.APP_ORIGIN,
+    },
+    // Vercel sets X-Forwarded-For to the client address.
+    trustProxy: true,
   });
 };
 

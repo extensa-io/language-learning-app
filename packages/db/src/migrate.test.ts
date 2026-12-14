@@ -40,9 +40,9 @@ describe("runMigration", () => {
     await closeClients();
   });
 
-  it("applies the empty registry to the real test database", async () => {
+  it("applies the registry to the real test database", async () => {
     await expect(
       runMigration({ MONGODB_URI: testDatabaseUri(), MONGODB_DB: name }),
-    ).resolves.toStrictEqual({ collections: 0, indexes: 0 });
+    ).resolves.toStrictEqual({ collections: 1, indexes: 1 });
   });
 });
