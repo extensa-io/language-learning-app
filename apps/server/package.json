@@ -10,10 +10,16 @@
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/rate-limit": "^11.3.0",
+    "@node-rs/argon2": "^2.2.2",
+    "@parlot/ai": "workspace:*",
     "@parlot/contracts": "workspace:*",
     "@parlot/db": "workspace:*",
     "fastify": "^5.12.8",
+    "jose": "^6.3.1",
     "mongodb": "^7.10.0",
+    "mongodb-client-encryption": "^7.2.2",
     "zod": "^4.6.7"
   }
 }
