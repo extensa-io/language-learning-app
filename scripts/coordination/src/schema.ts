@@ -132,7 +132,7 @@ export const handoffSchema = z.strictObject({
   evidence: textSchema,
 });
 export const automatedApprovalSchema = z.strictObject({
-  risk: z.enum(["minimal", "low"]),
+  risk: z.enum(["minimal", "low", "moderate", "high"]),
   checksPassed: z.literal(true),
   blockingFindingsResolved: z.literal(true),
   approvalUrl: z.url(),

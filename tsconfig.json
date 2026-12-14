@@ -8,10 +8,23 @@
   },
   "include": ["*.ts", "api/**/*.ts", "scripts/*.ts"],
   "references": [
-    { "path": "packages/contracts" },
-    { "path": "packages/db" },
-    { "path": "packages/engine" },
-    { "path": "packages/ai" },
-    { "path": "apps/server" }
+    {
+      "path": "packages/contracts"
+    },
+    {
+      "path": "packages/db"
+    },
+    {
+      "path": "packages/engine"
+    },
+    {
+      "path": "packages/ai"
+    },
+    {
+      "path": "apps/server"
+    },
+    {
+      "path": "apps/web"
+    }
   ]
 }
