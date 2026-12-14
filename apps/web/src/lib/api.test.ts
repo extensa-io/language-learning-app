@@ -8,6 +8,7 @@ import {
 import { healthPath, healthResponseSchema } from "@parlot/contracts";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { server } from "@/mocks/server";
 import { jsonResponse } from "@/mocks/json-response";
 import { apiRequest, noContent, webErrorCodeSchema } from "./api";
@@ -54,6 +55,15 @@ describe("apiRequest", () => {
     const result = await apiRequest(path, healthResponseSchema);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("invalid_response");
+  });
+
+  it("returns invalid_response for malformed JSON even when the schema accepts undefined", async () => {
+    respond(() => new HttpResponse("{not json", { status: 200 }));
+    const result = await apiRequest(path, z.string().optional());
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "invalid_response", status: 200 },
+    });
   });
 
   it("succeeds on 204 and on an empty 200 only with noContent", async () => {

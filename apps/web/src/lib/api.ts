@@ -93,7 +93,9 @@ export async function apiRequest<T extends z.ZodType>(
   }
   if (expect === noContent) return failure("invalid_response", response.status);
 
-  const parsed = expect.safeParse(parseJson(text));
+  const json = parseJson(text);
+  if (!json.ok) return failure("invalid_response", response.status);
+  const parsed = expect.safeParse(json.value);
   return parsed.success
     ? ok(parsed.data)
     : failure("invalid_response", response.status);
@@ -103,8 +105,9 @@ function errorResult(
   status: number,
   text: string,
 ): Result<never, ApiClientError> {
-  const body = apiErrorSchema.safeParse(parseJson(text));
-  if (body.success) {
+  const json = parseJson(text);
+  const body = json.ok ? apiErrorSchema.safeParse(json.value) : undefined;
+  if (body?.success) {
     // validation_error is only believable on a 400 or 422.
     if (
       body.data.code === "validation_error" &&
@@ -130,10 +133,13 @@ function failure(
   );
 }
 
-function parseJson(text: string): unknown {
+/** Parse success is tracked separately so a schema accepting `undefined` never passes malformed JSON. */
+function parseJson(
+  text: string,
+): { readonly ok: true; readonly value: unknown } | { readonly ok: false } {
   try {
-    return JSON.parse(text) as unknown;
+    return { ok: true, value: JSON.parse(text) as unknown };
   } catch {
-    return undefined;
+    return { ok: false };
   }
 }
