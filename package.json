@@ -8,7 +8,7 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "dev": "pnpm run --parallel \"/^dev:/\"",
+    "dev": "pnpm run \"/^dev:/\"",
     "dev:server": "pnpm --filter @parlot/server dev",
     "dev:web": "pnpm --filter @parlot/web dev",
     "dev:lemmatizer": "uv run --directory services/lemmatizer --frozen uvicorn lemmatizer.app:app --port 8001 --reload",
