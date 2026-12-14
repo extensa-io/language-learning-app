@@ -1093,9 +1093,16 @@ describe("real disposable Git transactions", () => {
       merge: await run(f.author, "rev-parse", "HEAD"),
     };
     expect(
-      (await run(f.author, "diff", "--name-only", "HEAD^1", "HEAD")).split(
-        "\n",
-      ),
+      (
+        await run(
+          f.author,
+          "diff",
+          "--name-only",
+          "--find-renames",
+          "HEAD^1",
+          "HEAD",
+        )
+      ).split("\n"),
     ).toEqual(["c"]);
     expect((await f.c.execute(released("renamed", renamed))).ok).toBe(false);
     const owned2 = await mergeBranch("phase/0-p0-002-fix", { b: "fixed\n" });
