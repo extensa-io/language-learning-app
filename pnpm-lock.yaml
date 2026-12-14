@@ -184,6 +184,13 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@parlot/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@parlot/server':
+        specifier: workspace:*
+        version: link:apps/server
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -191,6 +198,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)
