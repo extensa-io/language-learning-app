@@ -1,0 +1,32 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @parlot/web build",
+  "outputDirectory": "apps/web/dist",
+  "regions": ["iad1"],
+  "functions": {
+    "api/index.ts": {},
+    "api/lemmatize.py": {
+      "excludeFiles": "{apps/**,packages/**,scripts/**,docs/**,assets/**,services/lemmatizer/tests/**,**/node_modules/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/lemmatize/:path*",
+      "destination": "/api/lemmatize"
+    },
+    {
+      "source": "/api/lemmatize",
+      "destination": "/api/lemmatize"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

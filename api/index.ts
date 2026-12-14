@@ -1,0 +1,46 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { getClient } from "@parlot/db";
+import {
+  buildApp,
+  envErrorMessage,
+  parseEnv,
+  toErrorReply,
+} from "@parlot/server";
+
+/** Short commit SHA of the deployment when Vercel provides it, otherwise a fixed label. */
+const deploymentVersion = (sha: string | undefined): string =>
+  sha && sha.length >= 7 ? sha.slice(0, 7) : "vercel";
+
+const createApp = (): ReturnType<typeof buildApp> | null => {
+  const env = parseEnv(process.env);
+  if (!env.ok) {
+    // Names only; values never reach the log.
+    console.error(envErrorMessage(env.error));
+    return null;
+  }
+  return buildApp({
+    db: getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB),
+    version: deploymentVersion(process.env["VERCEL_GIT_COMMIT_SHA"]),
+    logLevel: env.value.LOG_LEVEL,
+  });
+};
+
+// Built once per function instance and reused across invocations.
+const app = createApp();
+const ready = app?.ready();
+
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  if (!app || !ready) {
+    // Same safe body the app sends for any unexpected failure.
+    const { status, body } = toErrorReply(null);
+    res.statusCode = status;
+    res.setHeader("content-type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(body));
+    return;
+  }
+  await ready;
+  app.server.emit("request", req, res);
+}
