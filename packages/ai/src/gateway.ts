@@ -7,6 +7,8 @@ import {
   NoObjectGeneratedError,
   NoOutputGeneratedError,
   Output,
+  RetryError,
+  type JSONValue,
   TypeValidationError,
 } from "ai";
 import { z } from "zod";
@@ -77,6 +79,7 @@ type ChatPrompt<T> = {
   readonly system: string;
   readonly prompt: string;
   readonly maxOutputTokens: number;
+  readonly providerOptions?: Record<string, Record<string, JSONValue>>;
   readonly outputSchema: z.ZodType<T>;
 };
 
@@ -85,8 +88,10 @@ const failureReason = (
   signal: AbortSignal,
 ): { reason: ProviderErrorReason; status?: number } => {
   if (signal.aborted) return { reason: "timeout" };
-  if (APICallError.isInstance(error) && error.statusCode !== undefined) {
-    return { reason: "call_failed", status: error.statusCode };
+  // Exhausted retries wrap the provider's last error.
+  const cause = RetryError.isInstance(error) ? error.lastError : error;
+  if (APICallError.isInstance(cause) && cause.statusCode !== undefined) {
+    return { reason: "call_failed", status: cause.statusCode };
   }
   return { reason: "call_failed" };
 };
@@ -133,6 +138,9 @@ export const createGateway = (deps: GatewayDeps): Gateway => {
         instructions: chat.system,
         prompt: chat.prompt,
         maxOutputTokens: chat.maxOutputTokens,
+        ...(chat.providerOptions
+          ? { providerOptions: chat.providerOptions }
+          : {}),
         output: Output.object({ schema: chat.outputSchema }),
         maxRetries: options.maxRetries,
         abortSignal: signal,

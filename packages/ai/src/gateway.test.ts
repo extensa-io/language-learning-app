@@ -187,6 +187,31 @@ describe("gateway ping: key resolution", () => {
   });
 });
 
+describe("gateway ping: output budget", () => {
+  it("turns reasoning down so thinking cannot use up the reply budget", async () => {
+    const { fetch, calls } = answerWith(pong);
+    const gateway = gatewayWith(fetch);
+    await gateway.ping(openaiOnly);
+    await gateway.ping(anthropicOnly);
+    await gateway.ping(sharedOnly);
+
+    const [openai, anthropic, bedrockCall] = calls.map(
+      (c) => c.body as Record<string, unknown>,
+    );
+    expect(openai).toMatchObject({
+      reasoning: { effort: "none" },
+      max_output_tokens: 1024,
+    });
+    expect(anthropic).toMatchObject({
+      max_tokens: 1024,
+      output_config: { effort: "low" },
+    });
+    expect(bedrockCall).toMatchObject({
+      inferenceConfig: { maxTokens: 1024 },
+    });
+  });
+});
+
 describe("gateway ping: environment isolation", () => {
   it("ignores provider keys and base URLs in the environment", async () => {
     vi.stubEnv("OPENAI_API_KEY", "sk-env-should-not-be-used");
@@ -312,6 +337,25 @@ describe("gateway ping: provider failures", () => {
         reason: "timeout",
         provider: "anthropic",
         model: taskModels.ping.anthropic,
+      },
+    });
+  });
+
+  it("keeps the provider status when retries run out", async () => {
+    const { fetch, calls } = stubFetch(() =>
+      Promise.resolve(errorResponse(503, { error: { message: "overloaded" } })),
+    );
+    const result = await gatewayWith(fetch, { maxRetries: 1 }).ping(openaiOnly);
+
+    expect(calls).toHaveLength(2);
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "provider_error",
+        reason: "call_failed",
+        provider: "openai",
+        model: taskModels.ping.openai,
+        status: 503,
       },
     });
   });

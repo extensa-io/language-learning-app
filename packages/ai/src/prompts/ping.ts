@@ -12,6 +12,11 @@ export const pingPrompt = {
   system:
     "You are a connectivity check for a language learning app. Respond only with the requested JSON object.",
   prompt: 'Reply with the JSON object {"reply":"pong"}.',
-  maxOutputTokens: 64,
+  // Headroom for models that think before answering; reasoning is also turned down.
+  maxOutputTokens: 1024,
+  providerOptions: {
+    openai: { reasoningEffort: "none" },
+    anthropic: { effort: "low" },
+  },
   outputSchema: pingOutputSchema,
 } as const;
