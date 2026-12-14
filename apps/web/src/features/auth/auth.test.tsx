@@ -24,7 +24,7 @@ import { appRoutes } from "@/routes/app-routes";
 import { renderApp } from "@/test/render-app";
 import { AdminGuard, AuthGuard } from "./guards";
 import { meKeys } from "./me-keys";
-import { markSignedIn } from "@/lib/unauthenticated";
+import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
 import { clearSession } from "./session";
 
 const learnerEmail = "lea@parlot.test";
@@ -445,6 +445,48 @@ describe("session resilience", () => {
     await delay(40);
     expect(router.state.location.pathname).toBe("/");
     expect(queryClient.getQueryData(meKeys.all)).toMatchObject({ ok: true });
+  });
+
+  it("does not sign a user back in when a login finishes after the session changed", async () => {
+    setMockSession(null);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post(loginPath, async () => {
+        await gate;
+        return HttpResponse.json(meLearnerShared);
+      }),
+    );
+    const { router, queryClient } = renderApp("/login", { user: null });
+    await signInWith(learnerEmail, mockPassword);
+    // Someone else's session starts and ends while the login is in flight.
+    markSignedIn();
+    markSignedOut();
+    release();
+    await delay(40);
+    expect(router.state.location.pathname).toBe("/login");
+    expect(queryClient.getQueryData(meKeys.all)).not.toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("ignores a late 401 for the previous account after an account switch", async () => {
+    server.use(
+      http.get("/api/other", async () => {
+        await delay(60);
+        return HttpResponse.json(apiErrorUnauthenticated, { status: 401 });
+      }),
+    );
+    const { router, queryClient } = renderApp("/");
+    const late = apiRequest("/api/other", meResponseSchema);
+    setMockSession("admin");
+    await queryClient.invalidateQueries({ queryKey: meKeys.all });
+    await late;
+    await delay(30);
+    expect(router.state.location.pathname).toBe("/");
+    expect(screen.queryByText("Please sign in again.")).toBeNull();
   });
 
   it("ignores a late 401 from a previous session", async () => {

@@ -1,7 +1,7 @@
 import { mePath, meResponseSchema, type MeResponse } from "@parlot/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, type ApiClientError } from "@/lib/api";
-import { markSignedIn } from "@/lib/unauthenticated";
+import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
 import { meKeys } from "./me-keys";
 
 class MeFailure extends Error {
@@ -32,10 +32,13 @@ export function useMe() {
         const previous = queryClient.getQueryData<
           Awaited<ReturnType<typeof apiRequest<typeof meResponseSchema>>>
         >(meKeys.all);
-        if (previous?.ok && previous.value.user.id !== result.value.user.id)
+        if (previous?.ok && previous.value.user.id !== result.value.user.id) {
           queryClient.removeQueries({
             predicate: (query) => query.queryKey[0] !== meKeys.all[0],
           });
+          // A new account is a new session: earlier requests no longer count.
+          markSignedOut();
+        }
         markSignedIn();
       }
       // Only a success or an explicit sign-out becomes query data. Any other

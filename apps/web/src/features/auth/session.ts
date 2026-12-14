@@ -45,22 +45,28 @@ export async function expireSession(queryClient: QueryClient): Promise<void> {
   );
 }
 
-/** Resolves to a `Result`; wrong credentials are an expected failure, not a throw. */
+/**
+ * Resolves to a `Result`; wrong credentials are an expected failure, not a
+ * throw. A login that finishes after the session changed (for example a
+ * logout in between) is not applied.
+ */
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: LoginRequest) =>
-      apiRequest(loginPath, meResponseSchema, {
+    mutationFn: async (request: LoginRequest) => {
+      const startedIn = currentSessionGeneration();
+      const result = await apiRequest(loginPath, meResponseSchema, {
         method: "POST",
         body: request,
         ignoreUnauthenticated: true,
-      }),
-    onSuccess: async (result) => {
-      if (!result.ok) return;
-      // A different account may have been signed in before: drop its data first.
-      await clearSession(queryClient);
-      markSignedIn();
-      queryClient.setQueryData(meKeys.all, result);
+      });
+      if (result.ok && startedIn === currentSessionGeneration()) {
+        // A different account may have been signed in before: drop its data first.
+        await clearSession(queryClient);
+        markSignedIn();
+        queryClient.setQueryData(meKeys.all, result);
+      }
+      return result;
     },
   });
 }
