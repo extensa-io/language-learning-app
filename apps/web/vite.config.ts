@@ -1,15 +1,19 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { msw } from "msw/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
 const API_PORT = 3001;
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    // Dev server only. Builds never get the plugin, so a build that keeps the
+    // development mock branch fails to resolve virtual:msw instead of shipping mocks.
+    ...(command === "serve" ? [msw()] : []),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "script-defer",
@@ -61,4 +65,4 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
   },
-});
+}));
