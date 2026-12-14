@@ -13,7 +13,9 @@ const deploymentVersion = (sha: string | undefined): string =>
 
 const createApp = (): ReturnType<typeof buildApp> | null => {
   const env = parseEnv(process.env);
-  if (!env.ok) {
+  // `in` narrows even under Vercel's own TypeScript pass, which does not apply
+  // strictNullChecks to discriminated `ok` checks.
+  if ("error" in env) {
     // Names only; values never reach the log.
     console.error(envErrorMessage(env.error));
     return null;
