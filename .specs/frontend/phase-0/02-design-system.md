@@ -1,6 +1,10 @@
 # 02 Design system
 
-Status: draft. Roadmap items: Design System, Theme Toggle.
+Status: ready. Roadmap items: Design System, Theme Toggle.
+
+Phase: 0, Foundations and app shell (refinements).
+
+**Phase 0 is already underway.** The Phase 0 spec and its tickets already scope this area. Treat this document as detailed requirements to reconcile with those tickets, not as new scope; where they differ (for example mock data handling), raise it with the Phase 0 ticket owners instead of silently changing either.
 
 ## Goal
 
