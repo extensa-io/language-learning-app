@@ -159,4 +159,4 @@ GitHub Actions: `actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-set
 
 ## Article capture
 
-Not confirmed whether this project is documented as an article series; article sourcing was not run. Pending the coordinator's decision.
+Not applicable: the project is not documented as an article series (confirmed by `extensa-io`, 2026-12-14).
