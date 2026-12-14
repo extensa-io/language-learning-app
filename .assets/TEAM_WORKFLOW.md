@@ -76,8 +76,9 @@ git show origin/phase/1:.assets/phase-build/SKILL.md > ~/.agents/skills/phase-bu
 ```
 
    While a phase is active, workflow updates land on `phase/<n>` first, so install the
-   skill from the active phase branch (`phase/1` above) and reinstall it after workflow
-   changes merge there. Between phases, install it from `origin/main`.
+   skill from the active phase branch (`phase/1` above). After workflow changes merge
+   there, reinstall it by running `git fetch origin` and then the `git show` line again.
+   Between phases, install it from `origin/main`.
 
    The transport file holds only remote names, no secrets; Git authenticates with your
    normal GitHub login. If you choose another remote name, put that name in the
