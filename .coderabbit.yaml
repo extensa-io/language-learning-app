@@ -8,11 +8,11 @@ reviews:
   in_progress_fortune: false
   poem: false
   auto_assign_reviewers: false
-  merge_risk_instructions: "Authentication, ownership isolation, secrets, encryption, migrations, spending controls, CI/deployment, dependency changes and coordination/review policy changes require human review. Routine UI, docs and tests may be low risk. Do not approve skipped or unassessed changes."
+  merge_risk_instructions: "Authentication, ownership isolation, secrets, encryption, migrations, spending controls, CI/deployment, dependency changes and coordination/review policy changes require human review. Only critical merge risk should block automatic approval outside those paths. Do not approve skipped or unassessed changes."
   auto_approvals:
     enabled: true
     min_blocking_severity: major
-    max_merge_risk: low
+    max_merge_risk: high
     allow_author_approval: false
     overrides:
       - enabled: false

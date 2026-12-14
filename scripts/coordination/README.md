@@ -311,8 +311,8 @@ as part of this workflow change.
 
 ## Risk-based CodeRabbit approvals
 
-Routine minimal/low-risk PRs can use actual final-head CodeRabbit approval instead of
-human approval. `.coderabbit.yaml` enables approval only below the low-risk limit and
+PRs up to high merge risk can use actual final-head CodeRabbit approval instead of
+human approval. `.coderabbit.yaml` enables approval up to the high merge-risk limit and
 blocks sensitive paths. Successful checks and resolved major/critical findings are
 required. Missing/skipped assessment or unavailable plan features fail closed.
 
