@@ -72,13 +72,16 @@ echo '{ "coordinationRemote": "coordination-private", "productRemote": "origin" 
 pnpm --dir scripts/coordination install --frozen-lockfile
 pnpm --dir scripts/coordination check
 mkdir -p ~/.agents/skills/phase-build
-git show origin/phase/1:.assets/phase-build/SKILL.md > ~/.agents/skills/phase-build/SKILL.md
+SKILL_REF=origin/phase/1 # active phase branch; origin/main between phases
+git show "$SKILL_REF:.assets/phase-build/SKILL.md" > ~/.agents/skills/phase-build/SKILL.md.new \
+  && mv ~/.agents/skills/phase-build/SKILL.md.new ~/.agents/skills/phase-build/SKILL.md
 ```
 
-   While a phase is active, workflow updates land on `phase/<n>` first, so install the
-   skill from the active phase branch (`phase/1` above). After workflow changes merge
-   there, reinstall it by running `git fetch origin` and then the `git show` line again.
-   Between phases, install it from `origin/main`.
+   While a phase is active, workflow updates land on `phase/<n>` first, so set
+   `SKILL_REF` to the active phase branch (`origin/phase/<n>`); between phases, set it
+   to `origin/main`. After workflow changes merge, reinstall by running
+   `git fetch origin` and then the last three lines again. If `git show` fails, the
+   installed skill is left unchanged.
 
    The transport file holds only remote names, no secrets; Git authenticates with your
    normal GitHub login. If you choose another remote name, put that name in the
