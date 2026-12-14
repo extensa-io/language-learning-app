@@ -14,7 +14,7 @@ Map every scope item and acceptance criterion below to a ticket or named human c
 
 ## Required handoffs
 
-The required contract ticket delivers the schemas below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference. Obtain human non-author consumer agreement before schema coding and human review/merge before affected API/UI implementation. Include the internal lemmatizer HTTP boundary in the reviewed handoff.
+The required contract ticket delivers the schemas below, boundary tests, schema-validated fixtures, and agreed endpoint behavior reference. Obtain human non-author consumer agreement (it may be given in the contract PR review) and human review/merge before affected API/UI implementation. Include the internal lemmatizer HTTP boundary in the reviewed handoff.
 
 API-consuming experience tickets depend on this phase's reviewed contract PR merged into `phase/2` (`languages.ts`, `enrollments.ts`, `placement.ts`, `reviews.ts`, `progress.ts`). Pin the merged baseline in dependent tickets. Request contract amendments through a separate reviewed ticket rather than changing schemas silently in implementation.
 

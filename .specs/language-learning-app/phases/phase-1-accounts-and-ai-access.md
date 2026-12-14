@@ -6,7 +6,7 @@ Depends on: Phase 0 released to `main` (Phase 0 complete: check gate, CI, Vercel
 
 Ticket branches: `phase/1-<ticket-id>-<topic>` from `phase/1` (lowercase ticket ID, for example `phase/1-p1-001-contracts`).
 
-Scope note (revision 2, approved by `extensa-io` on 2026-12-14 to fit the hackathon calendar): invites, usage metering, shared-key budgets, the admin usage report, and user timezones are removed. Accounts are created directly by an admin. The shared Bedrock key is gated only by the per-user admin switch; spend is capped outside the app with an AWS Budgets alert on the Bedrock account.
+Scope note (revision 2, approved by `extensa-io` on 2026-12-14 to fit the hackathon calendar): invites, usage metering, shared-key budgets, the admin usage report, and user timezones are removed. Accounts are created directly by an admin. The shared Bedrock key is gated only by the per-user admin switch, with no spend limit.
 
 ## Ticket execution
 
