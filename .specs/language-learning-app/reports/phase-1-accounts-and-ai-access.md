@@ -55,6 +55,8 @@ After `MONGODB_URI` was corrected in Vercel (2026-12-15T20:37:59Z) and the previ
 | `GET /api/me`, `/api/me/api-keys`, `/api/admin/users` without a session | 401 `unauthenticated` |
 | `GET /api/lemmatize/health`, no token | 401 |
 
+Logging in on the preview returned `403 forbidden`: the Origin check compares against `APP_ORIGIN`, which Preview shared with Production (`https://parlot-pi.vercel.app`). A Preview `APP_ORIGIN` scoped to the `phase/1` branch, set to the branch URL `https://parlot-git-phase-1-nestor-extensaios-projects.vercel.app`, fixed it (redeploy `dpl_GG2EAmehxs2nzdpgB3CB3Xe98uW4`): a login from the branch URL reaches the credential check (401 for unknown credentials), a login from the production origin gets 403, health 200 `db: ok`.
+
 Earlier the same day, the P1-008 ticket-branch preview (`vercel deploy`, `f9a00cc`): `GET /api/health` 200 `{"status":"ok","version":"f9a00cc","db":"ok"}`; `/api/me` and `/api/me/api-keys` without a session 401; no `MODULE_NOT_FOUND`.
 
 Local, real credentials (P1-004 verification by `extensa-io`): a learner with shared access got `200` from `POST /api/me/ai/test`, `source: shared`, `provider: bedrock`, `us.anthropic.claude-haiku-5-5`, 1242 ms.
@@ -76,7 +78,7 @@ H3, owner `extensa-io`: pending.
 - Key vault `encryption.__keyVault` (unique partial index on `keyAltNames`); the namespace is cluster-wide, so every environment on the cluster uses the same `CSFLE_LOCAL_MASTER_KEY`. The app's Atlas user needs `readWrite` on `encryption`.
 - The AI source on `/api/me` checks which keys exist without decrypting; decryption happens only inside the AI test call.
 - Master key, Bedrock IAM credentials and `SESSION_SECRET` are required at startup; every developer has them.
-- Preview and production share the `parlot` database and its key vault.
+- Preview and production share the `parlot` database and its key vault. Each `phase/<n>` preview needs its own branch-scoped `APP_ORIGIN` (its branch URL); otherwise the Origin check rejects logins on the preview. Set for `phase/1`.
 
 ## Open questions
 
@@ -137,6 +139,7 @@ Added in Phase 1 (npm): ai 7.1.5, @ai-sdk/amazon-bedrock 5.0.161, @ai-sdk/openai
 ## Follow-ups
 
 - A gate check that every module the API bundle leaves external resolves from `api/` and is traced into the function (both Vercel failures this phase were of this kind).
+- Set a branch-scoped Preview `APP_ORIGIN` when each new `phase/<n>` branch is created.
 - `scripts/db-migrate.ts` prints only the index summary; also print the data-key outcome.
 - H4 (owner `extensa-io`): after release to `main`, production serves the same endpoints. Production picks up the current Vercel env (including the corrected `MONGODB_URI`) at its next deployment.
 
