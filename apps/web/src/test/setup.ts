@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
+import { resetMockUsers } from "@/mocks/admin-store";
 import { resetMockAccounts } from "@/mocks/account-store";
 import { resetMockSession } from "@/mocks/session-store";
 import { server } from "@/mocks/server";
@@ -39,6 +40,7 @@ afterEach(() => {
   server.resetHandlers();
   resetMockSession();
   resetMockAccounts();
+  resetMockUsers();
   resetUnauthenticatedState();
   if (!hasDom) return;
   cleanup();
