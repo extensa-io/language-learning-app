@@ -75,6 +75,55 @@ describe("users repository", () => {
     await db
       .collection(usersCollection)
       .insertOne({ _id, email: "broken@parlot.test", role: "owner" });
-    await expect(users.findById(_id)).rejects.toThrow();
+    try {
+      await expect(users.findById(_id)).rejects.toThrow();
+      await expect(users.list()).rejects.toThrow();
+    } finally {
+      await db.collection(usersCollection).deleteOne({ _id });
+    }
+  });
+});
+
+describe("users repository: admin operations", () => {
+  it("lists users sorted by email", async () => {
+    await users.create(newUser("zed@list.test"));
+    await users.create(newUser("amy@list.test"));
+    const emails = (await users.list()).map((u) => u.email);
+    expect(emails).toStrictEqual([...emails].sort());
+    expect(emails).toContain("amy@list.test");
+    expect(emails).toContain("zed@list.test");
+  });
+
+  it("bumps the token version only when status or role changes", async () => {
+    const created = await users.create(newUser("account@parlot.test"));
+    if (!created.ok) throw new Error("setup failed");
+    const id = created.value._id;
+
+    const shared = await users.updateAccount(id, { sharedKeyEnabled: true });
+    expect(shared).toMatchObject({ sharedKeyEnabled: true, tokenVersion: 0 });
+
+    const sameRole = await users.updateAccount(id, { role: "learner" });
+    expect(sameRole?.tokenVersion).toBe(0);
+
+    const disabled = await users.updateAccount(id, { status: "disabled" });
+    expect(disabled).toMatchObject({ status: "disabled", tokenVersion: 1 });
+
+    const both = await users.updateAccount(id, {
+      status: "active",
+      role: "admin",
+      sharedKeyEnabled: false,
+    });
+    expect(both).toMatchObject({
+      status: "active",
+      role: "admin",
+      sharedKeyEnabled: false,
+      tokenVersion: 2,
+    });
+  });
+
+  it("returns null for an unknown id", async () => {
+    expect(
+      await users.updateAccount(new ObjectId(), { status: "disabled" }),
+    ).toBeNull();
   });
 });

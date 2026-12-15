@@ -10,6 +10,13 @@ export type NewUser = Pick<
   "email" | "displayName" | "passwordHash" | "role"
 >;
 
+/** Admin-editable account fields. Omitted fields are left unchanged. */
+export type AccountChanges = {
+  readonly status?: UserDocument["status"];
+  readonly role?: UserDocument["role"];
+  readonly sharedKeyEnabled?: boolean;
+};
+
 export type CreateUserResult =
   | { readonly ok: true; readonly value: UserDocument }
   | { readonly ok: false; readonly error: "conflict" };
@@ -61,6 +68,58 @@ export const createUsersRepository = (db: Db) => {
         throw error;
       }
       return { ok: true, value: user };
+    },
+
+    /** Every user, sorted by email. Account collection; admin callers only. */
+    list: async (): Promise<UserDocument[]> => {
+      const docs = await users.find({}).sort({ email: 1 }).toArray();
+      return docs.map(parseUser);
+    },
+
+    /**
+     * Applies admin account changes in one atomic update. `tokenVersion` is
+     * incremented only when `status` or `role` actually changes, which ends every
+     * existing session of that user. Returns `null` for an unknown id.
+     */
+    updateAccount: async (
+      id: ObjectId,
+      changes: AccountChanges,
+    ): Promise<UserDocument | null> => {
+      const next = {
+        status:
+          changes.status === undefined
+            ? "$status"
+            : { $literal: changes.status },
+        role: changes.role === undefined ? "$role" : { $literal: changes.role },
+        sharedKeyEnabled:
+          changes.sharedKeyEnabled === undefined
+            ? "$sharedKeyEnabled"
+            : { $literal: changes.sharedKeyEnabled },
+      };
+      const doc = await users.findOneAndUpdate(
+        { _id: id },
+        [
+          {
+            $set: {
+              tokenVersion: {
+                $cond: [
+                  {
+                    $or: [
+                      { $ne: ["$status", next.status] },
+                      { $ne: ["$role", next.role] },
+                    ],
+                  },
+                  { $add: ["$tokenVersion", 1] },
+                  "$tokenVersion",
+                ],
+              },
+            },
+          },
+          { $set: next },
+        ],
+        { returnDocument: "after" },
+      );
+      return doc === null ? null : parseUser(doc);
     },
 
     updateDisplayName: async (
