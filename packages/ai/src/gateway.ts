@@ -13,6 +13,12 @@ import {
 } from "ai";
 import { z } from "zod";
 import { modelFor, type ChatTask } from "./models.ts";
+import {
+  glossInputSchema,
+  glossPrompt,
+  type GlossInput,
+  type GlossOutput,
+} from "./prompts/gloss.ts";
 import { pingPrompt, type PingOutput } from "./prompts/ping.ts";
 import {
   bedrockCredentialsSchema,
@@ -72,6 +78,11 @@ export type TaskResult<T> = Result<TaskSuccess<T>, GatewayError>;
 export type Gateway = {
   /** Checks that the user's resolved credential can reach a model. */
   readonly ping: (context: KeyContext) => Promise<TaskResult<PingOutput>>;
+  /** English glosses for up to 50 lemmas of one language. */
+  readonly gloss: (
+    context: KeyContext,
+    input: GlossInput,
+  ) => Promise<TaskResult<GlossOutput>>;
 };
 
 type ChatPrompt<T> = {
@@ -168,6 +179,8 @@ export const createGateway = (deps: GatewayDeps): Gateway => {
 
   return {
     ping: (context) => run(pingPrompt, context),
+    gloss: (context, input) =>
+      run(glossPrompt(glossInputSchema.parse(input)), context),
   };
 };
 

@@ -10,9 +10,18 @@ import {
 } from "@parlot/contracts";
 import {
   createApiKeysRepository,
+  createArticleAnalysesRepository,
+  createArticlesRepository,
+  createEnrollmentsRepository,
   createFieldEncryption,
+  createLanguagesRepository,
+  createLearnerItemsRepository,
+  createLexemesRepository,
+  createReviewsRepository,
   createUsersRepository,
+  type ApiKeysRepository,
   type FieldEncryption,
+  type UsersRepository,
 } from "@parlot/db";
 import { adminPrefix, adminRoutes } from "./admin/routes.ts";
 import { originCheck } from "./auth/origin.ts";
@@ -20,6 +29,12 @@ import { authRoutes } from "./auth/routes.ts";
 import { noAiSource, type AiSourceResolver } from "./auth/session.ts";
 import type { Env, LogLevel } from "./env.ts";
 import { toErrorReply } from "./errors.ts";
+import { createGlossFiller } from "./learn/glosses.ts";
+import { learnRoutes } from "./learn/routes.ts";
+import {
+  createLemmatizerClient,
+  type LemmatizerClient,
+} from "./lib/lemmatizer.ts";
 import { loggerOptions, type LogDestination } from "./logger.ts";
 import { aiRoutes, createAiSourceResolver } from "./me/ai.ts";
 import { apiKeyRoutes } from "./me/api-keys.ts";
@@ -43,7 +58,24 @@ export type AccountsDeps = {
   readonly ai?: AiDeps;
   /** Overrides the AI source; defaults to the key-based resolver with `ai`, else `none`. */
   readonly resolveAiSource?: AiSourceResolver;
+  /** Registers the Phase 2 learn routes (needs `ai`). Every deployed entrypoint passes it. */
+  readonly learn?: LearnDeps;
 };
+
+/** Services the learn routes need beyond the accounts and AI dependencies. */
+export type LearnDeps = {
+  readonly lemmatizer: LemmatizerClient;
+};
+
+/** Builds the lemmatizer client from the env. */
+export const createLearnDeps = (
+  env: Pick<Env, "LEMMATIZER_URL" | "LEMMATIZER_TOKEN">,
+): LearnDeps => ({
+  lemmatizer: createLemmatizerClient({
+    url: env.LEMMATIZER_URL,
+    token: env.LEMMATIZER_TOKEN,
+  }),
+});
 
 /** Builds the gateway (shared Bedrock IAM credentials) and key encryption from the env. */
 export const createAiDeps = (
@@ -181,5 +213,49 @@ const registerAccounts = (
     prefix: adminPrefix,
     users,
     sessionSecret: accounts.sessionSecret,
+  });
+  if (
+    accounts.ai !== undefined &&
+    apiKeys !== null &&
+    accounts.learn !== undefined
+  )
+    registerLearn(app, db, {
+      users,
+      apiKeys,
+      sessionSecret: accounts.sessionSecret,
+      gateway: accounts.ai.gateway,
+      lemmatizer: accounts.learn.lemmatizer,
+    });
+};
+
+const registerLearn = (
+  app: FastifyInstance,
+  db: Db,
+  base: {
+    readonly users: UsersRepository;
+    readonly apiKeys: ApiKeysRepository;
+    readonly sessionSecret: string;
+    readonly gateway: Gateway;
+    readonly lemmatizer: LemmatizerClient;
+  },
+): void => {
+  const languages = createLanguagesRepository(db);
+  const lexemes = createLexemesRepository(db);
+  void app.register(learnRoutes, {
+    ...base,
+    languages,
+    lexemes,
+    glosses: createGlossFiller({
+      gateway: base.gateway,
+      apiKeys: base.apiKeys,
+      lexemes,
+      languageName: async (code) =>
+        (await languages.findEnabled(code))?.name ?? code,
+    }),
+    enrollments: createEnrollmentsRepository(db),
+    learnerItems: createLearnerItemsRepository(db),
+    reviews: createReviewsRepository(db),
+    articles: createArticlesRepository(db),
+    articleAnalyses: createArticleAnalysesRepository(db),
   });
 };
