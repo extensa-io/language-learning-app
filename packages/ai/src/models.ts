@@ -1,7 +1,7 @@
 import type { AiProvider } from "@parlot/contracts";
 
 /** Gateway tasks that call a chat model. */
-export type ChatTask = "ping";
+export type ChatTask = "ping" | "gloss";
 
 /**
  * Model per provider for each task. `ping` only proves the credential works, so each
@@ -12,6 +12,12 @@ export type ChatTask = "ping";
  */
 export const taskModels = {
   ping: {
+    openai: "gpt-6-luna",
+    anthropic: "claude-haiku-5-5",
+    bedrock: "us.amazon.nova-micro-v1:0",
+  },
+  // Short dictionary glosses in batches: the same cheap structured-output models.
+  gloss: {
     openai: "gpt-6-luna",
     anthropic: "claude-haiku-5-5",
     bedrock: "us.amazon.nova-micro-v1:0",
