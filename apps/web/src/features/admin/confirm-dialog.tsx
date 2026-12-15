@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +32,15 @@ export function ConfirmDialog({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Callers key this component by the change it confirms, so a request that
+  // finishes after its confirmation was replaced must not touch the new one.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   return (
     <Dialog
@@ -65,11 +74,12 @@ export function ConfirmDialog({
               setError(null);
               void onConfirm()
                 .then((message) => {
+                  if (!mounted.current) return;
                   if (message === null) onOpenChange(false);
                   else setError(message);
                 })
                 .finally(() => {
-                  setPending(false);
+                  if (mounted.current) setPending(false);
                 });
             }}
           >

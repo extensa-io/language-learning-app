@@ -88,6 +88,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
         <Label htmlFor="new-email">Email</Label>
         <Input
           id="new-email"
+          aria-required="true"
           type="email"
           autoComplete="off"
           aria-invalid={errors.email ? true : undefined}
@@ -104,6 +105,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
         <Label htmlFor="new-displayName">Display name</Label>
         <Input
           id="new-displayName"
+          aria-required="true"
           autoComplete="off"
           aria-invalid={errors.displayName ? true : undefined}
           aria-describedby={field("displayName")}
@@ -130,6 +132,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
         <Label htmlFor="new-password">Password</Label>
         <Input
           id="new-password"
+          aria-required="true"
           type="password"
           autoComplete="new-password"
           aria-invalid={errors.password ? true : undefined}

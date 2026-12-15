@@ -54,7 +54,10 @@ export function RoleControl({
   } | null>(null);
   const next = user.role === "admin" ? "learner" : "admin";
   const target = opened?.to ?? next;
-  const roleDialogOpen = opened !== null && opened.from === user.role;
+  // The account moved on: forget the intent, so it cannot reopen if the role
+  // later returns to what it was.
+  if (opened !== null && opened.from !== user.role) setOpened(null);
+  const roleDialogOpen = opened !== null;
   const explainId = `role-${user.id}-why`;
   const blocked = isSelf && next === "learner";
 
@@ -78,6 +81,7 @@ export function RoleControl({
         </p>
       )}
       <ConfirmDialog
+        key={opened ? `${opened.from}-${opened.to}` : "closed"}
         open={roleDialogOpen}
         onOpenChange={(open) => {
           if (!open) setOpened(null);
@@ -116,7 +120,8 @@ export function StatusControl({
     to: UserSummary["status"];
   } | null>(null);
   const targetStatus = opened?.to ?? (disabling ? "disabled" : "active");
-  const statusDialogOpen = opened !== null && opened.from === user.status;
+  if (opened !== null && opened.from !== user.status) setOpened(null);
+  const statusDialogOpen = opened !== null;
   const confirmDisabling = targetStatus === "disabled";
 
   return (
@@ -142,6 +147,7 @@ export function StatusControl({
         </p>
       )}
       <ConfirmDialog
+        key={opened ? `${opened.from}-${opened.to}` : "closed"}
         open={statusDialogOpen}
         onOpenChange={(open) => {
           if (!open) setOpened(null);
