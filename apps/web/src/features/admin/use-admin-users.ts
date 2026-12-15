@@ -101,6 +101,27 @@ export type UpdateUserRequest = {
 const newestRequest = new Map<string, number>();
 let requestCounter = 0;
 const updatableFields = ["sharedKeyEnabled", "status", "role"] as const;
+type UpdatableField = (typeof updatableFields)[number];
+
+/**
+ * The value each field had before the oldest still-pending optimistic save,
+ * so overlapping failed saves put back the last confirmed value rather than
+ * another save's unconfirmed one.
+ */
+const rollbackBaselines = new Map<
+  string,
+  { value: UserSummary[UpdatableField]; pending: number }
+>();
+
+function confirmedValue<K extends UpdatableField>(
+  id: string,
+  field: K,
+  fallback: UserSummary[K],
+): UserSummary[K] {
+  // The map is only written with values read from the same field.
+  return (rollbackBaselines.get(`${id}:${field}`)?.value ??
+    fallback) as UserSummary[K];
+}
 
 function patchUser(
   queryClient: QueryClient,
@@ -129,11 +150,20 @@ export function useUpdateUser() {
       );
       for (const field of touched)
         newestRequest.set(`${id}:${field}`, sequence);
-      const stillNewest = (field: (typeof updatableFields)[number]) =>
+      const stillNewest = (field: UpdatableField) =>
         newestRequest.get(`${id}:${field}`) === sequence;
       const before = queryClient
         .getQueryData<UserSummary[]>(adminKeys.users)
         ?.find((user) => user.id === id);
+      const baselineKeys: string[] = [];
+      if (optimistic && before)
+        for (const field of touched) {
+          const key = `${id}:${field}`;
+          const existing = rollbackBaselines.get(key);
+          if (existing) existing.pending += 1;
+          else rollbackBaselines.set(key, { value: before[field], pending: 1 });
+          baselineKeys.push(key);
+        }
       if (optimistic) {
         await queryClient.cancelQueries({ queryKey: adminKeys.users });
         patchUser(queryClient, id, {
@@ -146,18 +176,24 @@ export function useUpdateUser() {
       }
       const restore = () => {
         if (!optimistic || !before) return;
-        // Put back only the fields this change touched.
+        // Put back only the fields this change touched, to their confirmed value.
         patchUser(queryClient, id, {
           ...(update.sharedKeyEnabled === undefined ||
           !stillNewest("sharedKeyEnabled")
             ? {}
-            : { sharedKeyEnabled: before.sharedKeyEnabled }),
+            : {
+                sharedKeyEnabled: confirmedValue(
+                  id,
+                  "sharedKeyEnabled",
+                  before.sharedKeyEnabled,
+                ),
+              }),
           ...(update.status === undefined || !stillNewest("status")
             ? {}
-            : { status: before.status }),
+            : { status: confirmedValue(id, "status", before.status) }),
           ...(update.role === undefined || !stillNewest("role")
             ? {}
-            : { role: before.role }),
+            : { role: confirmedValue(id, "role", before.role) }),
         });
       };
       try {
@@ -186,6 +222,10 @@ export function useUpdateUser() {
         restore();
         throw error;
       } finally {
+        for (const key of baselineKeys) {
+          const entry = rollbackBaselines.get(key);
+          if (entry && --entry.pending <= 0) rollbackBaselines.delete(key);
+        }
         refreshUsers(queryClient);
       }
     },

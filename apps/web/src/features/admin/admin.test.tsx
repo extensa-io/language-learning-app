@@ -652,6 +652,18 @@ describe("local review follow-ups", () => {
     if (!lea) throw new Error("seed user missing");
     updateMockUser(lea.id, { status: "disabled" });
     await queryClient.invalidateQueries({ queryKey: adminKeys.users });
+    // From here on the list cannot be refetched, so only the patches decide what shows.
+    let refetches = 0;
+    server.use(
+      http.get(adminUsersPath, () => {
+        refetches += 1;
+        return HttpResponse.error();
+      }),
+    );
+    const statusOf = (client: typeof queryClient) =>
+      client
+        .getQueryData<{ email: string; status: string }[]>(adminKeys.users)
+        ?.find((u) => u.email === "lea@parlot.test")?.status;
     await userEvent.click(
       await screen.findByRole("button", { name: "Enable lea@parlot.test" }),
     );
@@ -663,25 +675,18 @@ describe("local review follow-ups", () => {
     await waitFor(() => {
       expect(calls).toBe(2);
     });
-    // From here on the list cannot be refetched, so only the patches decide what shows.
-    let refetches = 0;
-    server.use(
-      http.get(adminUsersPath, () => {
-        refetches += 1;
-        return HttpResponse.error();
-      }),
-    );
+    // Let the newer change finish completely before the older response arrives.
+    await waitFor(() => {
+      expect(statusOf(queryClient)).toBe("active");
+    });
+    await waitFor(() => {
+      expect(refetches).toBe(1);
+    });
     first.release();
-    // The refetch after the old response proves that response has been handled.
+    // The older request's own refetch is the second one; by then its response was handled.
     await waitFor(() => {
-      expect(refetches).toBeGreaterThan(0);
+      expect(refetches).toBe(2);
     });
-    await waitFor(() => {
-      expect(
-        queryClient
-          .getQueryData<{ email: string; status: string }[]>(adminKeys.users)
-          ?.find((u) => u.email === "lea@parlot.test")?.status,
-      ).toBe("active");
-    });
+    expect(statusOf(queryClient)).toBe("active");
   });
 });
