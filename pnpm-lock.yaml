@@ -194,6 +194,9 @@ importers:
       '@parlot/server':
         specifier: workspace:*
         version: link:apps/server
+      mongodb-client-encryption:
+        specifier: ^7.2.2
+        version: 7.2.2
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
