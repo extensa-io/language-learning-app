@@ -7,6 +7,7 @@ import { getClient } from "@parlot/db";
 import {
   buildApp,
   createAiDeps,
+  createLearnDeps,
   envErrorMessage,
   parseEnv,
   toErrorReply,
@@ -34,6 +35,7 @@ const createApp = (): ReturnType<typeof buildApp> | null => {
       sessionSecret: env.value.SESSION_SECRET,
       appOrigin: env.value.APP_ORIGIN,
       ai: createAiDeps(env.value, db),
+      learn: createLearnDeps(env.value),
     },
     // Vercel sets X-Forwarded-For to the client address.
     trustProxy: true,

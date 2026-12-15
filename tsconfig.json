@@ -6,7 +6,7 @@
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "types": ["node"]
   },
-  "include": ["*.ts", "api/**/*.ts", "scripts/*.ts"],
+  "include": ["*.ts", "api/**/*.ts", "scripts/*.ts", "scripts/lexicon/*.ts"],
   "references": [
     {
       "path": "packages/contracts"
