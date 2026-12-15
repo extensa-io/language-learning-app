@@ -1,4 +1,26 @@
 import { describe, expect, it } from "vitest";
+import {
+  articleDetailSchema,
+  articleCreateSchema,
+  articleListResponseSchema,
+} from "../articles.ts";
+import {
+  enrollmentCreateSchema,
+  enrollmentListResponseSchema,
+} from "../enrollments.ts";
+import { languageListResponseSchema } from "../languages.ts";
+import {
+  lemmatizeRequestSchema,
+  lemmatizeResponseSchema,
+} from "../lemmatizer.ts";
+import { progressSummarySchema } from "../progress.ts";
+import {
+  reviewAnswerSchema,
+  reviewCardSchema,
+  reviewQueueSchema,
+  reviewResultSchema,
+} from "../reviews.ts";
+import { learnItemSchema, wordLookupSchema } from "../words.ts";
 import { userListResponseSchema, userSummarySchema } from "../admin.ts";
 import { aiTestResultSchema } from "../ai.ts";
 import { apiKeyListResponseSchema, apiKeySummarySchema } from "../apiKeys.ts";
@@ -39,6 +61,34 @@ import {
   meResponseInvalidAiSource,
   userList,
   userSummaryInvalidRole,
+  apiErrorAnalysisUnavailable,
+  apiErrorArticleTooShort,
+  apiErrorNotEnrolled,
+  articleCreateText,
+  articleDetail,
+  articleList,
+  articleListEmpty,
+  articleTokenInvalidStatus,
+  enrollmentCreateSpanishB1,
+  enrollmentInvalidLevel,
+  enrollmentListEmpty,
+  enrollmentListSpanishB1,
+  languageList,
+  learnItemTener,
+  lemmatizeRequestSpanish,
+  lemmatizeResponseSpanish,
+  progressInvalidSixDays,
+  progressSummary,
+  progressSummaryEmpty,
+  reviewAnswerExisting,
+  reviewAnswerInvalidBothIds,
+  reviewAnswerNew,
+  reviewCardInvalidNewWithItem,
+  reviewQueue,
+  reviewQueueEmpty,
+  reviewResult,
+  wordLookupNoGloss,
+  wordLookupTener,
 } from "./index.ts";
 
 describe("valid fixtures", () => {
@@ -68,6 +118,49 @@ describe("valid fixtures", () => {
     ["apiKeyListEmpty", apiKeyListResponseSchema, apiKeyListEmpty],
     ["aiTestByok", aiTestResultSchema, aiTestByok],
     ["aiTestShared", aiTestResultSchema, aiTestShared],
+    ["apiErrorNotEnrolled", apiErrorSchema, apiErrorNotEnrolled],
+    ["apiErrorArticleTooShort", apiErrorSchema, apiErrorArticleTooShort],
+    [
+      "apiErrorAnalysisUnavailable",
+      apiErrorSchema,
+      apiErrorAnalysisUnavailable,
+    ],
+    ["languageList", languageListResponseSchema, languageList],
+    [
+      "enrollmentCreateSpanishB1",
+      enrollmentCreateSchema,
+      enrollmentCreateSpanishB1,
+    ],
+    [
+      "enrollmentListSpanishB1",
+      enrollmentListResponseSchema,
+      enrollmentListSpanishB1,
+    ],
+    ["enrollmentListEmpty", enrollmentListResponseSchema, enrollmentListEmpty],
+    ["reviewQueue", reviewQueueSchema, reviewQueue],
+    ["reviewQueueEmpty", reviewQueueSchema, reviewQueueEmpty],
+    ["reviewAnswerExisting", reviewAnswerSchema, reviewAnswerExisting],
+    ["reviewAnswerNew", reviewAnswerSchema, reviewAnswerNew],
+    ["reviewResult", reviewResultSchema, reviewResult],
+    ["progressSummary", progressSummarySchema, progressSummary],
+    ["progressSummaryEmpty", progressSummarySchema, progressSummaryEmpty],
+    ["articleCreateText", articleCreateSchema, articleCreateText],
+    ["articleDetail", articleDetailSchema, articleDetail],
+    ["articleList", articleListResponseSchema, articleList],
+    ["articleListEmpty", articleListResponseSchema, articleListEmpty],
+    ["wordLookupTener", wordLookupSchema, wordLookupTener],
+    ["wordLookupNoGloss", wordLookupSchema, wordLookupNoGloss],
+    ["learnItemTener", learnItemSchema, learnItemTener],
+    [
+      "lemmatizeRequestSpanish",
+      lemmatizeRequestSchema,
+      lemmatizeRequestSpanish,
+    ],
+    [
+      "lemmatizeResponseSpanish",
+      lemmatizeResponseSchema,
+      lemmatizeResponseSpanish,
+    ],
   ] as const)("%s parses unchanged", (_name, schema, fixture) => {
     expect(schema.parse(fixture)).toStrictEqual(fixture);
   });
@@ -104,7 +197,32 @@ describe("invalid fixtures", () => {
       aiTestResultSchema,
       aiTestInvalidSourceProvider,
     ],
+    [
+      "reviewCardInvalidNewWithItem",
+      reviewCardSchema,
+      reviewCardInvalidNewWithItem,
+    ],
+    [
+      "reviewAnswerInvalidBothIds",
+      reviewAnswerSchema,
+      reviewAnswerInvalidBothIds,
+    ],
+    [
+      "articleTokenInvalidStatus",
+      articleDetailSchema.shape.tokens.element,
+      articleTokenInvalidStatus,
+    ],
+    ["progressInvalidSixDays", progressSummarySchema, progressInvalidSixDays],
+    ["enrollmentInvalidLevel", enrollmentCreateSchema, enrollmentInvalidLevel],
   ] as const)("%s fails its schema", (_name, schema, fixture) => {
     expect(schema.safeParse(fixture).success).toBe(false);
+  });
+
+  it("covers every token status and a null gloss in the Spanish fixtures", () => {
+    expect(
+      new Set(articleDetail.tokens.map((token) => token.status)),
+    ).toStrictEqual(new Set(["known", "learning", "unknown", "ignored"]));
+    expect(reviewQueue.cards.some((card) => card.gloss === null)).toBe(true);
+    expect(wordLookupNoGloss.gloss).toBeNull();
   });
 });
