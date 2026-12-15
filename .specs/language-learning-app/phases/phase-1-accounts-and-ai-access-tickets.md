@@ -1,7 +1,7 @@
 # Phase 1 ticket graph
 
 - Phase spec: `.specs/language-learning-app/phases/phase-1-accounts-and-ai-access.md` (revision 2, hackathon scope) · Integration branch: `phase/1` from `pending`
-- Approved by: `extensa-io` · Approval evidence: graph and scope cuts approved in the extensa-io planning session, 2026-12-14 UTC · Revision: 3 (revision 2: Bedrock IAM credentials, approved by `extensa-io` in the P1-003 build session, 2026-12-14 UTC; revision 3: P1-007 owner reconciliation and P1-008 Vercel encryption module, approved by `extensa-io` on 2026-12-15 UTC)
+- Approved by: `extensa-io` · Approval evidence: graph and scope cuts approved in the extensa-io planning session, 2026-12-14 UTC · Revision: 4 (revision 2: Bedrock IAM credentials, approved by `extensa-io` in the P1-003 build session, 2026-12-14 UTC; revision 3: P1-007 owner reconciliation and P1-008 Vercel encryption module, approved by `extensa-io` on 2026-12-15 UTC; revision 4: P1-009 Bedrock `ping` model, approved by `extensa-io` on 2026-12-15 UTC)
 - Ticket definitions: `.specs/language-learning-app/tickets/phase-1/`. Mutable claims, owners, lifecycle, blockers, branches and PR references live only in the coordination ledger.
 - Staffing: web tickets use the `P1-2xx` range and are taken by `nraboy` by team agreement (a staffing choice, not path ownership; any confirmed developer may still claim them). Backend tickets use `P1-0xx`.
 
@@ -17,6 +17,7 @@
 | **P1-203** Admin users page | implementation | 3 | P1-201 (final real-API review needs P1-005) | `/admin/users` table, create-user dialog, enable/disable, role, shared-key switch (frontend spec 23). | `apps/web/src/features/admin`, `apps/web/src/mocks`, `apps/web/src/routes`, `apps/web/src/layout/navigation.ts`, `apps/web/src/test` |
 | **P1-007** Owner reconciliation of merged PRs | coordination | 2 | — | `reconcile-external` accepts the ticket's claim owner (all Git checks kept); tool 1.2.0 accepting 1.1.0 ledgers; tests on a real temporary Git repo; README; skill 2.8.0 with direct owner reconciliation. Not a closeout prerequisite. | `scripts/coordination/src/engine.ts`, `scripts/coordination/src/schema.ts`, `scripts/coordination/tests/coordination.test.ts`, `scripts/coordination/README.md`, `scripts/coordination/package.json` (version only), `.assets/phase-build/SKILL.md` |
 | **P1-008** Load the encryption module in the Vercel function | implementation | 1 | P1-004 | Static side-effect import of `mongodb-client-encryption` in `api/index.ts` so Vercel's file tracing ships it (the driver's optional `require` is not traced); verify on a `vercel deploy` preview of the ticket branch. | `api/index.ts` |
+| **P1-009** Shared AI test model on Bedrock | implementation | 1 | P1-003 | Bedrock `ping` model `us.amazon.nova-micro-v1:0` (no Marketplace subscription for Claude Haiku 5.5); no Anthropic-only `output_config` sent to Bedrock. | `packages/ai/src/models.ts`, `packages/ai/src/prompts/ping.ts`, `packages/ai/src/gateway.test.ts` |
 | **P1-006** Phase closeout | closeout | 9 | P1-001 … P1-005, P1-008, P1-201 … P1-203, H2, H3 | Short phase report, `STATUS.md` phase row, link to this graph. | `.specs/language-learning-app/reports/phase-1-accounts-and-ai-access.md`, `.specs/language-learning-app/STATUS.md`, this document (coordinator `extensa-io`) |
 
 ## Concurrency
