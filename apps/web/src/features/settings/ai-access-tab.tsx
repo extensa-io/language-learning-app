@@ -50,7 +50,7 @@ export function AiAccessTab() {
             right now.
           </p>
           <TestAiAccess
-            key={`${state.kind === "signed-in" ? state.me.ai.source : ""}:${(access.keys ?? []).map((k) => `${k.provider}${k.last4}${k.createdAt}`).join(",")}`}
+            key={`${state.kind === "signed-in" ? `${state.me.user.id}:${state.me.ai.source}` : ""}:${(access.keys ?? []).map((k) => `${k.provider}${k.last4}${k.createdAt}`).join(",")}`}
           />
         </CardContent>
       </Card>

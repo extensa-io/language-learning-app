@@ -92,6 +92,8 @@ export function useSaveApiKey() {
 export function useDeleteApiKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Fail at once when offline instead of queueing and running later, possibly for another account.
+    networkMode: "always",
     mutationFn: async (provider: ApiKeyProvider) => {
       const result = await apiRequest(apiKeyPath(provider), noContent, {
         method: "DELETE",
@@ -104,6 +106,7 @@ export function useDeleteApiKey() {
 
 export function useTestAiAccess() {
   return useMutation({
+    networkMode: "always",
     mutationFn: () =>
       apiRequest(aiTestPath, aiTestResultSchema, { method: "POST" }),
   });

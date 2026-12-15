@@ -273,6 +273,65 @@ describe("profile and session changes", () => {
     expect(screen.queryByText(/couldn't save your changes/)).toBeNull();
   });
 
+  it("keeps the newest name when an older save answers last", async () => {
+    const first = deferred();
+    const second = deferred();
+    let calls = 0;
+    server.use(
+      http.patch(mePath, async ({ request }) => {
+        const { displayName } = (await request.json()) as {
+          displayName: string;
+        };
+        const mine = ++calls === 1 ? first : second;
+        mine.started();
+        await mine.gate;
+        return HttpResponse.json(
+          meResponseSchema.parse({
+            user: { ...meLearnerShared.user, displayName },
+            ai: meLearnerShared.ai,
+          }),
+        );
+      }),
+    );
+    const { queryClient, router } = renderApp("/settings/profile");
+    const name = await screen.findByLabelText("Display name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "First");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await first.whenStarted;
+    // Leave and come back: a fresh form can save again while the first is pending.
+    await router.navigate("/settings/ai");
+    await screen.findByText("Test AI access", { selector: "h2" });
+    await router.navigate("/settings/profile");
+    const again = await screen.findByLabelText("Display name");
+    expect(again).not.toHaveAttribute("readonly");
+    await userEvent.clear(again);
+    await userEvent.type(again, "Second");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await second.whenStarted;
+    second.release();
+    await waitFor(() => {
+      const done = queryClient
+        .getMutationCache()
+        .getAll()
+        .filter((m) => m.state.status === "success");
+      expect(done).toHaveLength(1);
+    });
+    first.release();
+    await waitFor(() => {
+      const done = queryClient
+        .getMutationCache()
+        .getAll()
+        .filter((m) => m.state.status === "success");
+      expect(done).toHaveLength(2);
+    });
+    const me = queryClient.getQueryData<{
+      ok: true;
+      value: { user: { displayName: string } };
+    }>(meKeys.all);
+    expect(me?.value.user.displayName).toBe("Second");
+  });
+
   it("drops the previous account's cached data when a save returns a different account", async () => {
     // The cookie was switched in another tab: this tab still shows the learner,
     // but the server answers the PATCH as the admin.
@@ -511,7 +570,9 @@ describe("API key cards", () => {
     expect(input).toHaveAttribute("readonly");
     put.release();
     await waitFor(() => {
-      expect(input).not.toHaveAttribute("readonly");
+      expect(screen.getByLabelText("OpenAI API key")).not.toHaveAttribute(
+        "readonly",
+      );
     });
   });
 
@@ -631,6 +692,15 @@ describe("Test AI access", () => {
 
   it("clears an earlier result when a key is replaced with the same last four", async () => {
     putMockKey("learner", "openai", "abcd");
+    const put = deferred();
+    server.use(
+      http.put(apiKeyPath("openai"), async () => {
+        put.started();
+        await put.gate;
+        // Same last four, new save time: only a real save changes the key's identity.
+        return HttpResponse.json(putMockKey("learner", "openai", "abcd"));
+      }),
+    );
     await openAi();
     await screen.findByText("Key ending in ••••abcd");
     await userEvent.click(
@@ -640,6 +710,10 @@ describe("Test AI access", () => {
     await userEvent.click(screen.getByRole("button", { name: "Replace" }));
     await typeKey("OpenAI", "sk-test-REPLACEMENT-WITH-abcd");
     await userEvent.click(screen.getByRole("button", { name: "Replace key" }));
+    await put.whenStarted;
+    // Still the same key while the replacement is in flight.
+    expect(screen.getByText("AI access works.")).toBeVisible();
+    put.release();
     await waitFor(() => {
       expect(screen.queryByText("AI access works.")).toBeNull();
     });
