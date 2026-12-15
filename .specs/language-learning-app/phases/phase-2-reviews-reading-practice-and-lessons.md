@@ -8,6 +8,41 @@ Ticket branches: `phase/2-<ticket-id>-<topic>` from `phase/2` (lowercase ticket 
 
 This spec merges the former Phases 2 (Placement and reviews), 3 (Content library and reader), 4 (Exercises and feedback), and 5 (Curriculum, lessons, and gamification) without dropping scope; the former Phase 6 is now Phase 3. Approved by `extensa-io` on 2026-12-14 to fit the hackathon calendar.
 
+## Hackathon cut (revision 2)
+
+Scope note (revision 2, approved by `extensa-io` on 2026-12-15 in team Slack, relayed by `mikikob-mongodb`): the hackathon presentation is one to two business days away, so this phase delivers one demo story end to end in Spanish (`es-ES`). Everything under "Deferred" keeps its text in the sections below and moves to a follow-up phase; it is deferred, not dropped. Where this section and the rest of the spec conflict, this section wins.
+
+**Demo story.** A learner logs in, enrolls in Spanish choosing their level, pastes an article, and reads it with every word marked known, learning, or unknown. They open a word to see its gloss, add it to their reviews, do a short flashcard session, and see their progress counts change.
+
+**In scope.**
+
+- Shared core, `es-ES` only: language registry (`seed:languages` inserts `es-ES` enabled; other languages may be seeded disabled), lemmatizer with `es_core_news_sm` only, lexicon build and import for Spanish, `gloss` task and cache, engine (FSRS wrapper, `lemmaStatus`, `verdictToRating`), enrollments, learner items and `reviews` events, indexes for `languages`, `lexemes`, `enrollments`, `learnerItems`, `reviews`, `articles`.
+- Area A: `GET /api/learn/:lang/reviews/queue` (flashcards only), `POST /api/learn/:lang/reviews`, `GET /api/learn/:lang/progress`; enrollment, review session, and progress screens; Learn navigation.
+- Area B: `POST /api/learn/:lang/articles` with `{ kind: text }` only, `GET /api/learn/:lang/articles?sort=recent`, `GET` and `DELETE /api/learn/:lang/articles/:id`, `GET /api/learn/:lang/words/:lexemeId`, `POST /api/learn/:lang/items`; add-text dialog, library list (Recent), and the reader per design.md Signature feature UI without "Practice this article" and similar articles.
+- Ingestion of pasted text only: normalization, hashing, per-owner dedupe, lemmatizer analysis and the `articleAnalyses` cache. No URL fetch, Readability, or embedding.
+
+**Changes caused by the cut.**
+
+- No placement: `EnrollmentCreate` is `{ language, level }` with `level` one of `A1`, `A2`, `B1`, `B2`, `C1`, chosen by the learner as the level they start at. `baselineRank` is the upper bound of the band below the chosen level per design.md Placement bands (A1 0, A2 1,000, B1 2,000, B2 4,000, C1 8,000); `path` follows the level as placement would set it; `placementCompletedAt` stays `null`.
+- Paste a link is not offered, because it requires the SSRF guard (invariant 11). It returns together with the guard.
+- The lexicon build lives in the lemmatizer package (`lemmatizer.lexicon`, run by `pnpm lexicon:build`) instead of `scripts/lexicon/build.py`, so it inherits the existing Python checks. `pnpm lexicon:import` stays in TypeScript.
+
+**Deferred to a follow-up phase.**
+
+- Area A: placement, gamification and Lorito, Today, the review mode switch and in-context reviews, gamification settings.
+- Area B: paste a link, SSRF guard, feeds and the feeds cron (`CRON_SECRET`), recommended sort and ranking, similar articles, the `autoEmbed` vector index, "Practice this article".
+- Area C: all items.
+- Languages `fr-FR`, `it-IT`, `pt-PT` (pipelines, lexicons, variant rules).
+- Stretch, only after the in-scope items merge: one AI-graded cloze on the reader's learning words, through a separately approved ticket.
+
+**Acceptance for this revision** (replaces the acceptance criteria below until a follow-up phase reinstates them):
+
+- `pnpm check` passes.
+- The in-scope tests exist and pass: lemmatizer pytest for Spanish (irregular form "tuvimos" to "tener", offsets, 401, 413, 422), lexicon import idempotency and malformed-file rejection, engine unit tests, gloss cache holds no `userId` and schema-failing gloss output is not cached, Zod boundary tests for every new contract schema, `knownRatio` and token status unit tests, review queue order and the daily new limit, and two-user isolation tests for enrollments, learner items, reviews, progress, articles, and words.
+- The demo story is verified through the UI on desktop against the real local API. A Vercel preview run of the lemmatizer is a follow-up, not a gate; its bundle size is recorded if measured.
+- The report records ingestion time for a 1,500-word pasted article and the Spanish lexicon size, and lists every deferred item as a deviation.
+- The phase report and `STATUS.md` follow AGENTS.md.
+
 ## Ticket execution
 
 Three developers share one approved backlog under `tickets/phase-2/`, with IDs such as `P2-001`. Any confirmed developer may claim an eligible ticket; one session implements one claimed ticket after separate build-plan approval. Follow AGENTS.md for the authoritative ledger, atomic ticket/resource claims, allowed paths, shared-file coordination, agent pushes/PR creation, human review/merge, and coordinator-owned phase closeout.
