@@ -36,7 +36,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
     handleSubmit,
     setError,
     clearErrors,
-    watch,
+    subscribe,
     formState: { errors },
   } = useForm<UserCreate>({
     resolver: zodResolver(userCreateSchema),
@@ -45,13 +45,13 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
 
   // A server message about the last submission goes away once the form is edited.
   useEffect(() => {
-    const subscription = watch(() => {
-      clearErrors("root");
+    return subscribe({
+      formState: { values: true },
+      callback: () => {
+        clearErrors("root");
+      },
     });
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [watch, clearErrors]);
+  }, [subscribe, clearErrors]);
 
   const onSubmit = handleSubmit(async (values) => {
     const result = await create(values);
