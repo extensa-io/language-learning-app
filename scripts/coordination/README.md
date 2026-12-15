@@ -287,7 +287,10 @@ with `handoff` after confirming the old session stopped. Then retry.
 **Client compatibility.** Ledger history stores every operation and is parsed strictly.
 After the first `reconcile-external` write, a client without this command cannot read the
 ledger at all. Tool 1.2.0 reads ledgers whose config says `toolVersion` 1.1.0 or 1.2.0, so
-no ledger migration is needed. A 1.1.0 client rejects a ledger in which one developer holds
+no ledger migration is needed. Test-file coverage applies to new claims and extensions; the
+whole-ledger consistency check keeps the 1.1.0 plain-path rule, so claims that 1.1.0 allowed
+(for example one ticket holding `x.ts` and another `x.test.ts`) still load and can be
+released. A 1.1.0 client rejects a ledger in which one developer holds
 a ticket in review and another in progress, so every developer updates their tooling
 (fetch the integration branch that contains 1.2.0) once it merges.
 

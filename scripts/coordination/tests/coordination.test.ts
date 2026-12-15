@@ -302,6 +302,74 @@ describe("external boundaries and resource grammar", () => {
       ),
     ).toBe(false);
   });
+  it("keeps reading a 1.1.0 ledger whose claims split a source file and its test, while new claims cannot", async () => {
+    const head = "b".repeat(40);
+    const source = definition("P0-001", [file("src/x.ts")]);
+    const test = definition("P0-002", [file("src/x.test.ts")]);
+    const claimFor = (owner: string, id: string, d: Definition) => ({
+      owner,
+      session: `${owner}-session`,
+      claimId: `${owner}-claim`,
+      branch: `phase/0-${id}-test`,
+      base: head,
+      head: null,
+      claimedAt: at,
+      resources: d.resources,
+    });
+    const legacy = ledgerSchema.safeParse({
+      config,
+      entries: [
+        {
+          definition: source,
+          status: "in progress",
+          claim: claimFor("alice", "p0-001", source),
+          blocker: null,
+          handoff: null,
+          merge: null,
+        },
+        {
+          definition: test,
+          status: "in progress",
+          claim: claimFor("bob", "p0-002", test),
+          blocker: null,
+          handoff: null,
+          merge: null,
+        },
+      ],
+      history: [],
+    });
+    expect(legacy.success).toBe(true);
+    if (!legacy.success) return;
+    const facts: GitFacts = {
+      integrationHead: head,
+      ancestor: () => Promise.resolve(true),
+      branchHead: () => Promise.resolve(null),
+      definitionVerified: () => Promise.resolve(true),
+      changedPaths: () => Promise.resolve([]),
+      mergeParents: () => Promise.resolve(null),
+    };
+    // The owner can still release under 1.2.0.
+    const released = await apply(
+      legacy.data,
+      owned("release", "release-legacy", {
+        reason: "Upgrade",
+        existingWork: false,
+        oldSessionStopped: true,
+      }),
+      facts,
+      at,
+    );
+    expect(released.ok).toBe(true);
+    // A new claim of the source file collides with the held test file.
+    if (!released.ok) return;
+    const reclaim = await apply(
+      released.value.ledger,
+      claim(head, "carol", "P0-001", "reclaim-source"),
+      facts,
+      at,
+    );
+    expect(reclaim.ok).toBe(false);
+  });
   it("reads ledgers written by tool 1.1.0 and 1.2.0", () => {
     for (const toolVersion of ["1.1.0", "1.2.0"])
       expect(configSchema.safeParse({ ...config, toolVersion }).success).toBe(

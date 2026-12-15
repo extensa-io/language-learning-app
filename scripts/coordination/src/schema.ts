@@ -52,7 +52,18 @@ export function coveredFiles(path: string): string[] {
 }
 const inDirectory = (dir: string, path: string): boolean =>
   path === dir || path.startsWith(`${dir}/`);
-export function overlaps(a: Resource, b: Resource): boolean {
+/**
+ * Whether two reservations collide. New claims and extensions use this, including the
+ * test files a source file covers. `includeTests: false` is the 1.1.0 plain-path rule,
+ * used for whole-ledger invariants so ledgers written before test coverage stay readable.
+ */
+export function overlaps(
+  a: Resource,
+  b: Resource,
+  { includeTests = true }: { includeTests?: boolean } = {},
+): boolean {
+  const covered = (path: string) =>
+    includeTests ? coveredFiles(path) : [path];
   if (a.kind === "exclusive" || b.kind === "exclusive")
     return (
       a.kind === "exclusive" && b.kind === "exclusive" && a.name === b.name
@@ -60,11 +71,11 @@ export function overlaps(a: Resource, b: Resource): boolean {
   if (a.kind === "directory" && b.kind === "directory")
     return inDirectory(a.path, b.path) || inDirectory(b.path, a.path);
   if (a.kind === "directory")
-    return coveredFiles(b.path).some((p) => inDirectory(a.path, p));
+    return covered(b.path).some((p) => inDirectory(a.path, p));
   if (b.kind === "directory")
-    return coveredFiles(a.path).some((p) => inDirectory(b.path, p));
-  const covered = coveredFiles(b.path);
-  return coveredFiles(a.path).some((p) => covered.includes(p));
+    return covered(a.path).some((p) => inDirectory(b.path, p));
+  const right = covered(b.path);
+  return covered(a.path).some((p) => right.includes(p));
 }
 export const resourcesSchema = z.array(resourceSchema).min(1).max(200);
 export const configSchema = z
@@ -359,7 +370,9 @@ export const ledgerSchema = z
           a.session === b.session ||
           a.claimId === b.claimId ||
           a.resources.some((left) =>
-            b.resources.some((right) => overlaps(left, right)),
+            b.resources.some((right) =>
+              overlaps(left, right, { includeTests: false }),
+            ),
           )
         )
           fail();
