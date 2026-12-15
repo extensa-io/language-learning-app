@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const TOOL_VERSION = "1.1.0";
+export const TOOL_VERSION = "1.2.0";
+/** Ledger config versions this tool reads; 1.2.0 only relaxes rules, so 1.1.0 ledgers stay valid. */
+export const SUPPORTED_TOOL_VERSIONS = ["1.1.0", TOOL_VERSION] as const;
 export const idSchema = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/);
 export const shaSchema = z.string().regex(/^[0-9a-f]{40}$/);
 export const ticketIdSchema = z.string().regex(/^P\d+-\d{3}$/);
@@ -31,11 +33,55 @@ export const resourceSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("exclusive"), name: idSchema }),
 ]);
 export type Resource = z.infer<typeof resourceSchema>;
+const testableSource = /^(.*)\.(ts|tsx|js|jsx|mjs|cjs)$/;
+
+/**
+ * Paths a file reservation covers: the file itself and, for a source file, the test
+ * files beside it (`x.ts` covers `x.test.ts` and `x.test.tsx`, and likewise for
+ * `x.tsx`, `x.js`, ...). Test files cover only themselves.
+ */
+export function coveredFiles(path: string): string[] {
+  const match = testableSource.exec(path);
+  const stem = match?.[1];
+  if (stem === undefined || /\.test$/.test(stem)) return [path];
+  const ext = match?.[2] ?? "";
+  const testExts = [
+    ...new Set([ext, ext.endsWith("x") ? ext.slice(0, -1) : `${ext}x`]),
+  ];
+  return [path, ...testExts.map((e) => `${stem}.test.${e}`)];
+}
+const inDirectory = (dir: string, path: string): boolean =>
+  path === dir || path.startsWith(`${dir}/`);
+/**
+ * Whether two reservations collide. New claims and extensions use this, including the
+ * test files a source file covers. `includeTests: false` is the 1.1.0 plain-path rule,
+ * used for whole-ledger invariants so ledgers written before test coverage stay readable.
+ */
+export function overlaps(
+  a: Resource,
+  b: Resource,
+  { includeTests = true }: { includeTests?: boolean } = {},
+): boolean {
+  const covered = (path: string) =>
+    includeTests ? coveredFiles(path) : [path];
+  if (a.kind === "exclusive" || b.kind === "exclusive")
+    return (
+      a.kind === "exclusive" && b.kind === "exclusive" && a.name === b.name
+    );
+  if (a.kind === "directory" && b.kind === "directory")
+    return inDirectory(a.path, b.path) || inDirectory(b.path, a.path);
+  if (a.kind === "directory")
+    return covered(b.path).some((p) => inDirectory(a.path, p));
+  if (b.kind === "directory")
+    return covered(a.path).some((p) => inDirectory(b.path, p));
+  const right = covered(b.path);
+  return covered(a.path).some((p) => right.includes(p));
+}
 export const resourcesSchema = z.array(resourceSchema).min(1).max(200);
 export const configSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
-    toolVersion: z.literal(TOOL_VERSION),
+    toolVersion: z.enum(SUPPORTED_TOOL_VERSIONS),
     phase: z.number().int().nonnegative(),
     integrationBranch: z.string().regex(/^phase\/\d+$/),
     developers: z.array(idSchema).min(1).max(100),
@@ -318,25 +364,15 @@ export const ledgerSchema = z
         const b = other.claim;
         if (!b) continue;
         if (
-          a.owner === b.owner ||
+          (a.owner === b.owner &&
+            claimed[i]?.status === "in progress" &&
+            other.status === "in progress") ||
           a.session === b.session ||
           a.claimId === b.claimId ||
           a.resources.some((left) =>
-            b.resources.some((right) => {
-              if (left.kind === "exclusive" || right.kind === "exclusive")
-                return (
-                  left.kind === "exclusive" &&
-                  right.kind === "exclusive" &&
-                  left.name === right.name
-                );
-              return (
-                left.path === right.path ||
-                (left.kind === "directory" &&
-                  right.path.startsWith(`${left.path}/`)) ||
-                (right.kind === "directory" &&
-                  left.path.startsWith(`${right.path}/`))
-              );
-            }),
+            b.resources.some((right) =>
+              overlaps(left, right, { includeTests: false }),
+            ),
           )
         )
           fail();

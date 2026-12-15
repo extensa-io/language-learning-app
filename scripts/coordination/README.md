@@ -1,4 +1,4 @@
-# Git coordination tooling 1.1.0
+# Git coordination tooling 1.2.0
 
 Isolated development tooling; no application workspace, database or service is created.
 Requires Node >=22.13, pnpm and Git. From the repository root:
@@ -46,7 +46,7 @@ following remote initialization workflow. A human must:
 ```json
 {
   "schemaVersion": 1,
-  "toolVersion": "1.1.0",
+  "toolVersion": "1.2.0",
   "phase": 0,
   "integrationBranch": "phase/0",
   "developers": ["CONFIRMED_DEVELOPER", "CONFIRMED_COORDINATOR"],
@@ -181,7 +181,9 @@ Get `workingHead` with `git rev-parse HEAD`. For `claim`, replace `topic` with
 `ticket:"P0-001"` and `branch:"phase/0-p0-001-short-topic"`. The tool does not create the
 product branch. It verifies the checkout HEAD, current integration inclusion, pinned source
 revision, contract baseline, reachable reconciled dependency merges, blockers and all
-reservations. One active ticket per developer/session; active claims are not eligible.
+reservations. A developer may have one ticket **in progress** at a time; tickets in review or
+merged do not count. Session and claim IDs are unique across all claims. Active claims are not
+eligible.
 After claim success **stop for build-plan approval**, retaining the claim.
 Before coding, refresh/inspect and verify dependencies work, not only that commits exist.
 
@@ -207,7 +209,7 @@ Add the following fields for other commands (strict boundaries reject missing/ex
 | `blocker`            | `blocker:null` to clear, or `{reason,owner,nextAction}` with confirmed owner                                                                                                  |
 | `status` (review)    | `status:"ready for review"`, `handoff:{head,base,pr,reviewer,checks:[...],evidence}`                                                                                          |
 | `status` (revisions) | `status:"in progress"`, `handoff:null`; set expectedStatus to `ready for review`                                                                                              |
-| `extend`             | `resources:[...]`, `approvedBy` (coordinator), `approvalEvidence` (actual scope approval)                                                                                     |
+| `extend`             | `resources:[...]`, `approvedBy` (any confirmed developer, usually the owner), `approvalEvidence` (reason for the extension)                                                   |
 | `release`            | `reason`, `existingWork` boolean, `oldSessionStopped:true`                                                                                                                    |
 | `reconcile`          | `mergeCommit`, `review:{reviewer,author,head,pr,reviewedAt,evidence}`                                                                                                         |
 | `reconcile-external` | No session/claim fields; `ticket`, `expectedStatus` (`pending`, `in progress` or `ready for review`), `expectedClaimId` (current claim ID or `null`), `mergeCommit`, `review` |
@@ -218,21 +220,29 @@ requires a confirmed non-author reviewer, nonempty check records and evidence, n
 It holds resources through review. Revisions invalidate the old handoff and keep the claim.
 A head change needs fresh checks/review. Never claim ready until the actual PR exists.
 
-`extend` appends resources atomically after coordinator scope approval and overlap checks;
-it records the approved overlay in the ledger. The coordinator must arrange the corresponding
-source metadata update; source revision checks prevent future claims against divergent files.
-It does not allow dependency or contract changes.
+`extend` appends resources atomically when they overlap no other active claim. The owner
+may approve their own extension (`approvedBy` is any confirmed developer, usually the owner),
+with `approvalEvidence` stating the reason; the overlap check is what protects other tickets,
+and the PR's changed paths show the extension to its reviewer. It records the overlay in the
+ledger; the ticket's own evidence should mention it. It does not allow dependency or
+contract changes.
+
+**Test files beside a source file.** A file reservation also covers the test files next to
+it: `x.ts` covers `x.test.ts` and `x.test.tsx` (likewise `x.tsx`, `x.js`, `x.jsx`, `x.mjs`,
+`x.cjs`). This applies to path ownership and to overlap checks, so two tickets cannot hold
+the same test file at once. Other test files still need their own reservation or an `extend`.
 
 `release` clears claims/resources, returns to pending and records the full operation in
 history. Existing work, recorded head/PR or a remotely present ticket branch forces a
 handoff blocker even if `existingWork:false`. Do not assert the old session stopped without
-confirmation. A coordinator clears the blocker only with:
+confirmation. Any confirmed developer clears the blocker, after the team agrees on the
+existing work, with:
 
 ```json
 {
   "command": "handoff",
   "operationId": "NEW_UNIQUE_ID",
-  "actor": "CONFIRMED_COORDINATOR",
+  "actor": "CONFIRMED_DEVELOPER",
   "ticket": "P0-001",
   "expectedStatus": "pending",
   "oldSessionStopped": true,
@@ -245,7 +255,7 @@ recovery; do not impersonate it. Coordination updates happen only on workflow ev
 
 ## Merge reconciliation
 
-Owner or confirmed coordinator may reconcile using the current session/claim IDs and
+Any confirmed developer may reconcile using the current session/claim IDs and
 `expectedStatus:"ready for review"`. Git verifies the merge is reachable from fresh
 integration and the exact reviewed ticket head is an ancestor of that merge. Human evidence
 must match the handoff author (claim owner), PR and final head. The reviewer may be any
@@ -256,7 +266,8 @@ ledger mark merged and atomically release reservations. Delayed reconciliation i
 dependents remain ineligible until reconciliation and baseline incorporation.
 
 **Merges outside the handoff flow.** When a ticket was merged before its handoff was
-recorded, or after its claim was released, the coordinator records it with
+recorded, or after its claim was released, any confirmed developer (usually the owner)
+records it with
 `reconcile-external` (`ticket`, `expectedStatus`, `expectedClaimId`, `mergeCommit`, `review`;
 no session IDs). `expectedClaimId` must equal the current claim ID, or `null` when the
 ticket has no claim, so a delayed request cannot close a later claim. Git verifies that
@@ -270,13 +281,22 @@ cannot prove the reviewed PR's policy scope. Success marks the ticket merged and
 claim and blocker. Squash and fast-forward merges are rejected by this command.
 If a recorded handoff names a different head than the merge, the command refuses: the
 newer handoff must be disposed of first. The active owner clears it with `reopen` (or a
-`status` revision to `in progress`); for released, blocked work the coordinator clears it
+`status` revision to `in progress`); for released, blocked work any developer clears it
 with `handoff` after confirming the old session stopped. Then retry.
 
 **Client compatibility.** Ledger history stores every operation and is parsed strictly.
 After the first `reconcile-external` write, a client without this command cannot read the
-ledger at all. Every developer must update their tooling (fetch the integration branch that
-contains it) before the coordinator first uses `reconcile-external`.
+ledger at all. Tool 1.2.0 reads ledgers whose config says `toolVersion` 1.1.0 or 1.2.0, so
+no ledger migration is needed. Test-file coverage applies to new claims and extensions; the
+whole-ledger consistency check keeps the 1.1.0 plain-path rule, so claims that 1.1.0 allowed
+(for example one ticket holding `x.ts` and another `x.test.ts`) still load and can be
+released. A 1.1.0 client rejects a ledger in which one developer holds
+a ticket in review and another in progress, so every developer updates their tooling
+(fetch the integration branch that contains 1.2.0) once it merges.
+
+**Coordinator role.** The coordinator registers approved ticket definitions (the backlog
+itself) and owns the phase report. Extensions, merge reconciliation and blocker handoffs
+do not need the coordinator.
 
 **Git facts vs assertions:** tool verifies commit ancestry, remote ticket head, definition
 blob hash, path ownership, configured identity membership and state/resource rules. Humans

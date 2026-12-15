@@ -7,7 +7,10 @@ import {
   type Ledger,
   type Operation,
   type Resource,
+  coveredFiles,
+  overlaps,
 } from "./schema.js";
+export { coveredFiles, overlaps };
 
 export class AppError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -33,17 +36,6 @@ export function failure(
 export function digest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
-export function overlaps(a: Resource, b: Resource): boolean {
-  if (a.kind === "exclusive" || b.kind === "exclusive")
-    return (
-      a.kind === "exclusive" && b.kind === "exclusive" && a.name === b.name
-    );
-  return (
-    a.path === b.path ||
-    (a.kind === "directory" && b.path.startsWith(`${a.path}/`)) ||
-    (b.kind === "directory" && a.path.startsWith(`${b.path}/`))
-  );
-}
 export interface GitFacts {
   integrationHead: string;
   ancestor: (ancestor: string, descendant: string) => Promise<boolean>;
@@ -55,7 +47,7 @@ export interface GitFacts {
 export function ownsPath(resources: Resource[], path: string): boolean {
   return resources.some((r) =>
     r.kind === "file"
-      ? r.path === path
+      ? coveredFiles(r.path).includes(path)
       : r.kind === "directory" &&
         (r.path === path || path.startsWith(`${r.path}/`)),
   );
@@ -181,14 +173,14 @@ export async function apply(
     if (
       ledger.entries.some(
         (e) =>
-          e.claim?.owner === op.actor ||
+          (e.status === "in progress" && e.claim?.owner === op.actor) ||
           e.claim?.session === op.session ||
           e.claim?.claimId === op.claimId,
       )
     )
       return failure(
         "conflict",
-        "Developer, session, or claim ID already has an active ticket",
+        "Developer already has a ticket in progress, or the session or claim ID is in use",
       );
     if (
       ledger.history.some((event) => {
@@ -252,7 +244,6 @@ export async function apply(
   } else if (op.command === "handoff") {
     const entry = ledger.entries.find((e) => e.definition.id === op.ticket);
     if (
-      !coordinator ||
       !entry ||
       entry.status !== op.expectedStatus ||
       entry.claim ||
@@ -260,21 +251,22 @@ export async function apply(
     )
       return failure(
         "conflict",
-        "Explicit pending handoff requires coordinator authority and an existing blocker",
+        "Explicit pending handoff requires a released ticket with an existing blocker",
       );
     entry.blocker = null;
     entry.handoff = null;
     selected = entry.definition.id;
   } else if (op.command === "reconcile-external") {
     const entry = ledger.entries.find((e) => e.definition.id === op.ticket);
+    // Any confirmed developer may record a verified external merge: the checks below
+    // rest on Git facts and a non-author human review, not on who submits them.
     if (
-      !coordinator ||
       entry?.status !== op.expectedStatus ||
       (entry.claim?.claimId ?? null) !== op.expectedClaimId
     )
       return failure(
         "conflict",
-        "External merge reconciliation requires coordinator authority and the expected unmerged state",
+        "External merge reconciliation requires the expected unmerged state",
       );
     const review = op.review;
     const parents = await facts.mergeParents(op.mergeCommit);
@@ -316,8 +308,7 @@ export async function apply(
       entry.status !== op.expectedStatus ||
       entry.claim.session !== op.session ||
       entry.claim.claimId !== op.claimId ||
-      (entry.claim.owner !== op.actor &&
-        !(op.command === "reconcile" && coordinator))
+      (entry.claim.owner !== op.actor && op.command !== "reconcile")
     )
       return failure(
         "conflict",
@@ -339,10 +330,11 @@ export async function apply(
       entry.blocker = op.blocker;
     }
     if (op.command === "extend") {
-      if (op.approvedBy !== config.coordinator)
+      // Owners extend their own claims; the overlap check is what protects others.
+      if (!config.developers.includes(op.approvedBy))
         return failure(
           "conflict",
-          "Reservation extension needs coordinator scope approval",
+          "Reservation extension approval must come from a confirmed developer",
         );
       if (
         ledger.entries.some(
