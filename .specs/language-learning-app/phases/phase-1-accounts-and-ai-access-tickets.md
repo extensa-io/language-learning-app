@@ -1,7 +1,7 @@
 # Phase 1 ticket graph
 
 - Phase spec: `.specs/language-learning-app/phases/phase-1-accounts-and-ai-access.md` (revision 2, hackathon scope) · Integration branch: `phase/1` from `pending`
-- Approved by: `extensa-io` · Approval evidence: graph and scope cuts approved in the extensa-io planning session, 2026-12-14 UTC · Revision: 2 (revision 2: Bedrock IAM credentials, approved by `extensa-io` in the P1-003 build session, 2026-12-14 UTC)
+- Approved by: `extensa-io` · Approval evidence: graph and scope cuts approved in the extensa-io planning session, 2026-12-14 UTC · Revision: 3 (revision 2: Bedrock IAM credentials, approved by `extensa-io` in the P1-003 build session, 2026-12-14 UTC; revision 3: P1-007 owner reconciliation and P1-008 Vercel encryption module, approved by `extensa-io` on 2026-12-15 UTC)
 - Ticket definitions: `.specs/language-learning-app/tickets/phase-1/`. Mutable claims, owners, lifecycle, blockers, branches and PR references live only in the coordination ledger.
 - Staffing: web tickets use the `P1-2xx` range and are taken by `nraboy` by team agreement (a staffing choice, not path ownership; any confirmed developer may still claim them). Backend tickets use `P1-0xx`.
 
@@ -15,7 +15,9 @@
 | **P1-201** Session, login, guards | implementation | 2 | P1-001 (final real-API review needs P1-002) | `useMe`, unauthenticated handler, auth and admin guards, `/login`, sign-out, mock auth handlers/fixtures and sign-in shortcut (frontend specs 04 Phase 1 part, 05). | `apps/web/src/features/auth`, `apps/web/src/lib`, `apps/web/src/mocks`, `apps/web/src/routes`, `apps/web/src/layout`, `apps/web/src/test`, `apps/web/src/app.tsx` |
 | **P1-202** Settings | implementation | 3 | P1-201 (final real-API review needs P1-004) | `/settings` profile (display name) and AI access (source banner, key add/replace/delete, Test AI access) (frontend spec 09). | `apps/web/src/features/settings`, `apps/web/src/mocks`, `apps/web/src/routes`, `apps/web/src/layout/navigation.ts`, `apps/web/src/test` |
 | **P1-203** Admin users page | implementation | 3 | P1-201 (final real-API review needs P1-005) | `/admin/users` table, create-user dialog, enable/disable, role, shared-key switch (frontend spec 23). | `apps/web/src/features/admin`, `apps/web/src/mocks`, `apps/web/src/routes`, `apps/web/src/layout/navigation.ts`, `apps/web/src/test` |
-| **P1-006** Phase closeout | closeout | 9 | P1-001 … P1-005, P1-201 … P1-203, H2, H3 | Short phase report, `STATUS.md` phase row, link to this graph. | `.specs/language-learning-app/reports/phase-1-accounts-and-ai-access.md`, `.specs/language-learning-app/STATUS.md`, this document (coordinator `extensa-io`) |
+| **P1-007** Owner reconciliation of merged PRs | coordination | 2 | — | `reconcile-external` accepts the ticket's claim owner (all Git checks kept); tool 1.2.0 accepting 1.1.0 ledgers; tests on a real temporary Git repo; README; skill 2.8.0 with direct owner reconciliation. Not a closeout prerequisite. | `scripts/coordination/src/engine.ts`, `scripts/coordination/src/schema.ts`, `scripts/coordination/tests/coordination.test.ts`, `scripts/coordination/README.md`, `scripts/coordination/package.json` (version only), `.assets/phase-build/SKILL.md` |
+| **P1-008** Load the encryption module in the Vercel function | implementation | 1 | P1-004 | Static side-effect import of `mongodb-client-encryption` in `api/index.ts` so Vercel's file tracing ships it (the driver's optional `require` is not traced); verify on a `vercel deploy` preview of the ticket branch. | `api/index.ts` |
+| **P1-006** Phase closeout | closeout | 9 | P1-001 … P1-005, P1-008, P1-201 … P1-203, H2, H3 | Short phase report, `STATUS.md` phase row, link to this graph. | `.specs/language-learning-app/reports/phase-1-accounts-and-ai-access.md`, `.specs/language-learning-app/STATUS.md`, this document (coordinator `extensa-io`) |
 
 ## Concurrency
 
@@ -23,6 +25,8 @@
 - After P1-001 merges, **P1-002, P1-003 and P1-201 run in parallel** (disjoint reservations: server/db, `packages/ai`, `apps/web`).
 - After P1-002 merges, **P1-005** starts. After P1-002 and P1-003 merge, **P1-004** starts. P1-004 and P1-005 run in parallel: P1-005 touches only `apps/server/src/admin` (pre-registered by P1-002) and the users repository; P1-004 never touches either.
 - P1-202 and P1-203 both reserve `apps/web/src/mocks`, `routes`, `layout/navigation.ts` and `test`, so they run one after the other (same developer, so no real loss). Both can build on MSW before their backend ticket merges; final review needs the real local API.
+- P1-008 reserves only `api/index.ts`, which no open ticket reserves, so it runs alongside P1-005, P1-202, P1-203 and P1-007.
+- P1-007 touches only coordination tooling and the shared skill, so it runs in parallel with every product ticket.
 - P1-002 is the only post-contract holder of `workspace-dependencies` (the `seed:admin` script line in root `package.json`). Any other dependency need stops and requests an approved `extend`.
 
 ## Human checkpoints
@@ -60,7 +64,7 @@
 
 ## Review needs
 
-- Human non-author review required (sensitive paths): P1-001 (manifests, lockfile), P1-002 (`apps/server`, `packages/db`, `api/`, auth, `package.json`), P1-003 (`packages/ai`), P1-004 (`apps/server`, `packages/db`, `api/`, encryption), P1-005 (`apps/server`, `packages/db`), P1-201 (`apps/web/src/features/auth`).
+- Human non-author review required (sensitive paths): P1-001 (manifests, lockfile), P1-002 (`apps/server`, `packages/db`, `api/`, auth, `package.json`), P1-003 (`packages/ai`), P1-004 (`apps/server`, `packages/db`, `api/`, encryption), P1-005 (`apps/server`, `packages/db`), P1-201 (`apps/web/src/features/auth`), P1-007 (coordination tooling, review/merge policy), P1-008 (`api/`, deployment).
 - Eligible for qualifying CodeRabbit approval: P1-202, P1-203 (name CodeRabbit as the reviewer at handoff).
 - P1-006 metadata is excluded from CodeRabbit; it needs human review.
 
@@ -74,7 +78,8 @@
 - **Users repository export:** P1-002 exports the users repository module from `packages/db/src/index.ts` wholesale, so P1-005 adds functions without editing the index.
 - **Placeholder schemas** in frontend specs mean "contract schemas from `packages/contracts`" (frontend README).
 - **Bedrock credentials (resolved in P1-003, revision 2):** the shared Bedrock account uses IAM access keys (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION=us-east-1`), by developer choice, although the provider also supports a Bedrock API key. `ping` models are recorded in P1-003.
-- **Open (from the spec):** `mongodb-client-encryption` on the Vercel runtime (P1-004; the bundle currently marks it external).
+- **`mongodb-client-encryption` on Vercel (P1-004):** the bundle keeps it external and resolves it from the root `node_modules`, so it is a root dependency; the `phase/1` preview then failed with `MODULE_NOT_FOUND` because Vercel's file tracing does not follow the driver's optional `require`; P1-008 adds a static import so the module ships with the function.
+- **Owner reconciliation (revision 3):** a PR merged without a recorded ready-for-review handoff could only be reconciled by the coordinator. P1-007 lets the claim owner do it with the same Git checks. It is coordination tooling, not phase scope, so P1-006 does not depend on it.
 - **Checkpoint owners:** H1 `nraboy`; H2, H3, H4 and closeout `extensa-io`.
 
 ## Phase report
