@@ -15,8 +15,12 @@ export function useUpdateProfile() {
         body: update,
       });
       // A save that finishes after the session changed must not restore the old account.
-      if (result.ok && startedIn === currentSessionGeneration())
-        queryClient.setQueryData(meKeys.all, result);
+      if (result.ok && startedIn === currentSessionGeneration()) {
+        // An older `/me` fetch still in flight must not overwrite the new name.
+        await queryClient.cancelQueries({ queryKey: meKeys.all });
+        if (startedIn === currentSessionGeneration())
+          queryClient.setQueryData(meKeys.all, result);
+      }
       return result;
     },
   });

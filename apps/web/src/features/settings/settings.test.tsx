@@ -236,8 +236,11 @@ describe("profile and session changes", () => {
     markSignedIn();
     queryClient.setQueryData(meKeys.all, ok(meAdmin));
     release();
+    // Wait for the late PATCH itself to finish, not just for the button state.
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      const mutations = queryClient.getMutationCache().getAll();
+      expect(mutations).toHaveLength(1);
+      expect(mutations[0]?.state.status).toBe("success");
     });
     const me = queryClient.getQueryData<{
       ok: true;
@@ -586,6 +589,42 @@ describe("Test AI access", () => {
       expect(screen.queryByText("AI access works.")).toBeNull();
     });
     expect(screen.getByText("Key ending in ••••abcd")).toBeVisible();
+  });
+
+  it("discards a test result that arrives after the keys changed", async () => {
+    putMockKey("learner", "openai", "abcd");
+    setMockSharedKey("learner", false);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post(aiTestPath, async () => {
+        await gate;
+        return HttpResponse.json({
+          ok: true,
+          source: "byok",
+          provider: "openai",
+          model: "gpt-6-luna",
+          latencyMs: 5,
+        });
+      }),
+    );
+    await openAi();
+    await screen.findByText("Key ending in ••••abcd");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Test AI access" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete key",
+      }),
+    );
+    await screen.findByText("No AI access yet");
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText("AI access works.")).toBeNull();
   });
 
   it("reports OpenAI first when both keys are saved", async () => {
