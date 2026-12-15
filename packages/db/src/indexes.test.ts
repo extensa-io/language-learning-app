@@ -13,16 +13,49 @@ afterAll(async () => {
 });
 
 describe("applyIndexes", () => {
-  it("starts with an empty registry", () => {
-    expect(indexRegistry).toStrictEqual([]);
+  it("registers unique indexes on users and apiKeys", () => {
+    expect(indexRegistry).toStrictEqual([
+      {
+        collection: "users",
+        indexes: [{ key: { email: 1 }, name: "email_1", unique: true }],
+      },
+      {
+        collection: "apiKeys",
+        indexes: [
+          {
+            key: { userId: 1, provider: 1 },
+            name: "userId_1_provider_1",
+            unique: true,
+          },
+        ],
+      },
+    ]);
   });
 
-  it("applies the empty registry without creating anything", async () => {
-    await expect(applyIndexes(db)).resolves.toStrictEqual({
+  it("applies an empty registry without creating anything", async () => {
+    await expect(applyIndexes(db, [])).resolves.toStrictEqual({
       collections: 0,
       indexes: 0,
     });
     expect(await db.listCollections().toArray()).toStrictEqual([]);
+  });
+
+  it("applies the registry to the real test database", async () => {
+    await expect(applyIndexes(db)).resolves.toStrictEqual({
+      collections: 2,
+      indexes: 2,
+    });
+    const emailIndex = (await db.collection("users").indexes()).find(
+      (index) => index.name === "email_1",
+    );
+    expect(emailIndex?.unique).toBe(true);
+    const keyIndex = (await db.collection("apiKeys").indexes()).find(
+      (index) => index.name === "userId_1_provider_1",
+    );
+    expect(keyIndex).toMatchObject({
+      key: { userId: 1, provider: 1 },
+      unique: true,
+    });
   });
 
   it("creates registered indexes and is idempotent", async () => {

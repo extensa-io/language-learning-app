@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { err, ok, type Result } from "@parlot/contracts";
-import { mongoUriSchema } from "@parlot/db";
+import { localMasterKeySchema, mongoUriSchema } from "@parlot/db";
 
 export const logLevelSchema = z.enum([
   "fatal",
@@ -21,6 +21,14 @@ export const envSchema = z.object({
   LEMMATIZER_URL: z.url({ protocol: /^https?$/ }),
   // Same minimum as the lemmatizer, so a short token fails in both services.
   LEMMATIZER_TOKEN: z.string().min(16),
+  // Signs session tokens; 32+ characters (for example: openssl rand -base64 48).
+  SESSION_SECRET: z.string().min(32),
+  // Base64 of 96 random bytes (for example: openssl rand -base64 96 | tr -d '\n').
+  CSFLE_LOCAL_MASTER_KEY: localMasterKeySchema,
+  // IAM user for the shared Amazon Bedrock account (bedrock:InvokeModel).
+  AWS_ACCESS_KEY_ID: z.string().trim().min(16).max(128),
+  AWS_SECRET_ACCESS_KEY: z.string().trim().min(16).max(128),
+  AWS_REGION: z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/),
   LOG_LEVEL: logLevelSchema.default("info"),
 });
 

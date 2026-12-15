@@ -2,7 +2,7 @@
 name: phase-build
 description: Plan phased projects into dependency-linked tickets, atomically grab the next eligible ticket, then build one approved ticket and hand off its PR. Use for "build the next phase", "build-next-phase", "plan phase", "grab next ticket", "build ticket", "resume ticket", "open ticket", "create PR", "reopen ticket", "merge PR", or "continue development". Supports shared phase backlogs without architectural tracks, contract-first design, ticket/resource reservations, parallel development, verification gates, and human review, merges, and releases. Not for one-off fixes or projects without phase specs.
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
 ---
 
 # Phase build
@@ -301,8 +301,10 @@ using project naming (Parlot example: `phase/0-p0-001-contracts`). Never impleme
 on `main`, the integration branch, or the coordination branch.
 
 Build only the ticket. Keep its shared claim valid; verify session authority before
-resuming after interruptions. If scope requires other paths/resources, stop affected
-work, request scope approval, and atomically extend the reservation before editing.
+resuming after interruptions. A reserved file also covers the test files beside it. If
+scope requires other paths/resources, extend your own claim through the ledger command
+before editing (no coordinator approval; it fails if another active claim overlaps, in
+which case coordinate with that owner), and mention the extension in the ticket evidence.
 Do not silently change dependencies, contracts, lockfiles, or peer ticket evidence.
 
 Prove conformance:
@@ -329,7 +331,7 @@ changes on the ticket branch and STOP without pushing or opening a PR. Report wh
 and how to test it locally. Push and create/update the PR only when the developer
 explicitly asks ("create the PR", "update the PR") and project permissions authorize it.
 On that request, first run a local CodeRabbit review of the committed changes:
-`coderabbit review --agent --base phase/<n>`. Fix valid findings within ticket
+`coderabbit review --agent --committed --base phase/<n>`. Fix valid findings within ticket
 ownership, commit the fixes, rerun the gate on that commit, and report rejected findings with a reason. If the CLI is
 unavailable, fails or hits usage limits, say so and continue; never fake a review.
 Then push the agent's ticket branch and create/update the PR.
@@ -357,8 +359,8 @@ STOP at this ticket's handoff. Do not automatically claim the next ticket.
 ## Step 6 — Reconcile merge, abandonment, and phase closeout
 
 For merge reconciliation, fetch fresh integration refs and verify the actual PR,
-risk-based approval of the final head, and merge reachability. The authorized
-owner/coordinator uses the command to mark `merged`, record evidence, and release
+risk-based approval of the final head, and merge reachability. The owner (or any
+confirmed developer) uses the command to mark `merged`, record evidence, and release
 resources atomically. Handle delayed ledger reconciliation explicitly; do not treat
 an unverified status string as a dependency handoff.
 
@@ -401,7 +403,7 @@ Examples:
 - `/skill:phase-build resume ticket P0-002; developer <confirmed identity>`
 - `/skill:phase-build reconcile merge for P0-001`
 
-## Parlot tooling 1.1.0 — operational instructions
+## Parlot tooling 1.2.0 — operational instructions
 
 Read `scripts/coordination/README.md` in full and its `src/schema.ts` from the
 project checkout. Tool availability is not activation. Confirm human initialization,
@@ -467,9 +469,9 @@ claimId and exact expectedStatus. New sessions cannot reuse old authority withou
 handoff. Updates happen only on workflow events; no heartbeat, polling or expiry exists.
 
 - `blocker`: add nullable blocker `{reason,owner,nextAction}`. Record check/push/PR failure.
-- `extend`: after approved scope change add resources, coordinator approvedBy and actual
-  approvalEvidence. Extend atomically before editing. Coordinate source metadata updates;
-  extensions do not amend dependency/contract baselines.
+- `extend`: add resources with approvedBy set to the owner (self-service) and
+  approvalEvidence stating the reason. Extend atomically before editing; it fails when
+  another active claim overlaps. Extensions do not amend dependency/contract baselines.
 - `status`: after green required gate, actual authorized ticket push and PR creation, add
   status `ready for review` and handoff `{head,base,pr,reviewer,checks,evidence}`. The tool
   verifies fresh base, pushed head, dependency inclusion and changed-path ownership.
@@ -479,7 +481,8 @@ handoff. Updates happen only on workflow events; no heartbeat, polling or expiry
   Refresh integration when needed (see above), rerun the full gate, commit, and stop;
   on the developer's "update the PR", run the local CodeRabbit review, push, update the
   PR and submit a fresh handoff. Published rebase needs explicit authorization and force-with-lease.
-  Stop at handoff; never automatically claim another ticket or approve a PR.
+  Stop at handoff; never automatically claim another ticket or approve a PR. A ticket in
+  review does not block its owner's next claim; only one ticket may be in progress.
   Merge only on an explicit user request after verified human non-author approval.
 
 Reserve explicit manifest/lockfile paths **and** exclusive workspace-dependencies whenever
@@ -491,12 +494,12 @@ Claims do not replace PR checks or human ownership review. Branch protection is 
 
 `release` adds reason, existingWork boolean and oldSessionStopped true only when confirmed.
 It clears claims/resources and returns to pending. Remaining remote branch/head/PR/work
-forces a blocker. Coordinator `handoff` includes operationId, actor, ticket, expectedStatus
+forces a blocker. `handoff` (any confirmed developer, once the team agrees) includes operationId, actor, ticket, expectedStatus
 pending, oldSessionStopped true and actual human disposition of remaining work. It clears
 the blocker but does not assign a new owner. No active lost-session takeover exists in v1;
 stop for human-approved recovery, never impersonate or steal a stale claim.
 
-After a merge with verified human non-author approval, owner or coordinator submits `reconcile` with current
+After a merge with verified human non-author approval, the owner (or any confirmed developer) submits `reconcile` with current
 claim/session, expectedStatus `ready for review`, mergeCommit and review
 `{reviewer,author,head,pr,reviewedAt,evidence}`. Git verifies reviewed-head ancestry and
 merge reachability; review provenance/identity is human-supplied, not authenticated by
@@ -504,11 +507,16 @@ Git or GitHub. V1 supports merge commits/fast-forward preserving the reviewed he
 squash/rebase merges. Never invent ancestry to bypass this limitation. Reconciliation
 marks merged and releases resources atomically. Consumers must incorporate the merge
 and verify behavior; delayed reconciliation is not permission to bypass eligibility.
+If the PR merged before a handoff was recorded, or after the claim was released, the
+owner (or any confirmed developer) submits `reconcile-external` instead: ticket,
+expectedStatus, expectedClaimId (current claim ID or null), mergeCommit and review. Git
+verifies a two-parent merge whose second parent is the reviewed head, reachability, and
+path ownership; the reviewer must be a non-author human. Do not stop for the coordinator.
 Phase closeout remains coordinator-owned with full gate/report/human preview evidence.
 
 ### Same-version teammate installation
 
-Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.7.0.
+Canonical tracked distribution is `.assets/phase-build/SKILL.md`, version 2.8.0.
 Humans integrate it with tooling, then teammates replace their installed directory:
 
 ```sh

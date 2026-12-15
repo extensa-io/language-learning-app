@@ -1,7 +1,7 @@
 import { closeClients, getClient } from "@parlot/db";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { buildApp } from "./app.ts";
+import { buildApp, createAiDeps } from "./app.ts";
 import { envErrorMessage, parseEnv } from "./env.ts";
 import { createShutdown } from "./shutdown.ts";
 
@@ -21,10 +21,16 @@ const serverPackage = z
     ),
   );
 
+const db = getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB);
 const app = buildApp({
-  db: getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB),
+  db,
   version: serverPackage.version,
   logLevel: env.value.LOG_LEVEL,
+  accounts: {
+    sessionSecret: env.value.SESSION_SECRET,
+    appOrigin: env.value.APP_ORIGIN,
+    ai: createAiDeps(env.value, db),
+  },
 });
 
 const shutdown = createShutdown({

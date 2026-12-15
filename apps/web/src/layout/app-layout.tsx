@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import { useMe } from "@/features/auth/use-me";
 import { APP_NAME } from "@/constants";
 import { LG_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,9 @@ export const MAIN_ID = "main";
 /** Frame for app screens: bottom tab bar and top bar below lg, left sidebar from lg. */
 export function AppLayout() {
   const isDesktop = useMediaQuery(LG_QUERY);
-  const items = visibleNavItems(navigation, null);
+  const { state } = useMe();
+  const role = state.kind === "signed-in" ? state.me.user.role : null;
+  const items = visibleNavItems(navigation, role);
 
   return (
     <div className="min-h-dvh bg-background text-foreground">

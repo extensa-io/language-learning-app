@@ -28,58 +28,45 @@ Shared decisions for all frontend specs:
 | 09 | [09 Settings: profile and AI access](phase-1/09-settings.md) |
 | 23 | [23 Admin users](phase-1/23-admin-users.md) |
 
-## Phase 2: Placement and reviews
+## Phase 2: Reviews, reading, practice, and lessons
+
+Former Phases 2 to 5, merged on 2026-12-14. The area letter matches the Phase 2 spec; `nraboy` takes the web tickets in every area.
+
+| # | Area | Spec |
+|---|---|---|
+| 06 | A | [06 Language onboarding and Today page](phase-2/06-onboarding-and-today.md) |
+| 07 | A | [07 Placement test](phase-2/07-placement-test.md) |
+| 08 | A | [08 Daily review session](phase-2/08-review-session.md) |
+| 10 | A | [10 Learner progress page](phase-2/10-progress-page.md) |
+| 11 | A | [11 Language switcher](phase-2/11-language-switcher.md) |
+| 21 | A | [21 Gamification UI and settings](phase-2/21-gamification-ui.md) |
+| 22 | A | [22 Lorito mascot](phase-2/22-lorito-mascot.md) |
+| 12 | B | [12 Library and add content](phase-2/12-library-and-add-content.md) |
+| 13 | B | [13 Feeds](phase-2/13-feeds.md) |
+| 14 | B | [14 Reader page](phase-2/14-reader-page.md) |
+| 15 | B | [15 Reader word interaction](phase-2/15-reader-word-interaction.md) |
+| 16 | B | [16 Reader article actions: similar articles and delete](phase-2/16-reader-article-actions.md) |
+| 17 | C | [17 Exercise player](phase-2/17-exercise-player.md) |
+| 18 | C | [18 Practice entry points, review mode switch, and AI unavailable states](phase-2/18-practice-and-ai-states.md) |
+| 19 | C | [19 Learning path](phase-2/19-learning-path.md) |
+| 20 | C | [20 Lesson player](phase-2/20-lesson-player.md) |
+| 25 | C | [25 Admin curriculum](phase-2/25-admin-curriculum.md) |
+
+## Phase 3: Hardening and demo readiness
 
 | # | Spec |
 |---|---|
-| 06 | [06 Language onboarding and Today page](phase-2/06-onboarding-and-today.md) |
-| 07 | [07 Placement test](phase-2/07-placement-test.md) |
-| 08 | [08 Daily review session](phase-2/08-review-session.md) |
-| 10 | [10 Learner progress page](phase-2/10-progress-page.md) |
-| 11 | [11 Language switcher](phase-2/11-language-switcher.md) |
+| 26 | [26 Progressive web app](phase-3/26-pwa.md) |
+| 27 | [27 States and accessibility audit](phase-3/27-states-and-accessibility.md) |
+| 28 | [28 Responsive QA, performance, and copy review](phase-3/28-responsive-performance-copy.md) |
 
-## Phase 3: Content library and reader
+## After the hackathon (not in the current phase plan)
 
 | # | Spec |
 |---|---|
-| 12 | [12 Library and add content](phase-3/12-library-and-add-content.md) |
-| 13 | [13 Feeds](phase-3/13-feeds.md) |
-| 14 | [14 Reader page](phase-3/14-reader-page.md) |
-| 15 | [15 Reader word interaction](phase-3/15-reader-word-interaction.md) |
-| 16 | [16 Reader article actions: similar articles and delete](phase-3/16-reader-article-actions.md) |
+| 29 | [29 Leaderboard](later/29-leaderboard.md) |
 
-## Phase 4: Exercises and feedback
-
-| # | Spec |
-|---|---|
-| 17 | [17 Exercise player](phase-4/17-exercise-player.md) |
-| 18 | [18 Practice entry points, review mode switch, and AI unavailable states](phase-4/18-practice-and-ai-states.md) |
-
-## Phase 5: Curriculum, lessons, and gamification
-
-| # | Spec |
-|---|---|
-| 19 | [19 Learning path](phase-5/19-learning-path.md) |
-| 20 | [20 Lesson player](phase-5/20-lesson-player.md) |
-| 21 | [21 Gamification UI and settings](phase-5/21-gamification-ui.md) |
-| 22 | [22 Lorito mascot](phase-5/22-lorito-mascot.md) |
-| 25 | [25 Admin curriculum](phase-5/25-admin-curriculum.md) |
-
-## Phase 6: Hardening and demo readiness
-
-| # | Spec |
-|---|---|
-| 26 | [26 Progressive web app](phase-6/26-pwa.md) |
-| 27 | [27 States and accessibility audit](phase-6/27-states-and-accessibility.md) |
-| 28 | [28 Responsive QA, performance, and copy review](phase-6/28-responsive-performance-copy.md) |
-
-## Phase 7: After the hackathon (not in the current phase plan)
-
-| # | Spec |
-|---|---|
-| 29 | [29 Leaderboard](phase-7/29-leaderboard.md) |
-
-Phase 0 is already underway; its specs are refinements to reconcile with existing Phase 0 tickets. Phase 7 is outside the current plan.
+Phase 0 is complete; its specs were refinements reconciled with the Phase 0 tickets. The leaderboard is outside the current plan.
 
 ## Open decision
 

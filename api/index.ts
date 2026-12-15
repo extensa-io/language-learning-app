@@ -1,7 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+// The driver loads this native module through an optional `require` that Vercel's
+// file tracing does not follow. A static import makes the traced function ship it;
+// the API builds ClientEncryption at startup and fails without it.
+import "mongodb-client-encryption";
 import { getClient } from "@parlot/db";
 import {
   buildApp,
+  createAiDeps,
   envErrorMessage,
   parseEnv,
   toErrorReply,
@@ -20,10 +25,18 @@ const createApp = (): ReturnType<typeof buildApp> | null => {
     console.error(envErrorMessage(env.error));
     return null;
   }
+  const db = getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB);
   return buildApp({
-    db: getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB),
+    db,
     version: deploymentVersion(process.env["VERCEL_GIT_COMMIT_SHA"]),
     logLevel: env.value.LOG_LEVEL,
+    accounts: {
+      sessionSecret: env.value.SESSION_SECRET,
+      appOrigin: env.value.APP_ORIGIN,
+      ai: createAiDeps(env.value, db),
+    },
+    // Vercel sets X-Forwarded-For to the client address.
+    trustProxy: true,
   });
 };
 

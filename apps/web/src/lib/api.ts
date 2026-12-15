@@ -6,6 +6,10 @@ import {
   type Result,
 } from "@parlot/contracts";
 import { z } from "zod";
+import {
+  currentSessionGeneration,
+  notifyUnauthenticated,
+} from "./unauthenticated";
 
 /** Client-side failures that never come from the server; they stay out of the contracts. */
 export const webErrorCodeSchema = z.enum(["invalid_response", "network_error"]);
@@ -39,6 +43,8 @@ type RequestOptions = {
   readonly body?: unknown;
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
+  /** Set for calls where `unauthenticated` is an expected answer, such as login. */
+  readonly ignoreUnauthenticated?: boolean;
 };
 
 /**
@@ -62,6 +68,7 @@ export async function apiRequest<T extends z.ZodType>(
   expect: T | typeof noContent,
   options: RequestOptions = {},
 ): Promise<Result<z.infer<T> | undefined, ApiClientError>> {
+  const startedIn = currentSessionGeneration();
   const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   const signal = options.signal
     ? AbortSignal.any([options.signal, timeout])
@@ -84,7 +91,16 @@ export async function apiRequest<T extends z.ZodType>(
     return failure("network_error");
   }
 
-  if (!response.ok) return errorResult(response.status, text);
+  if (!response.ok) {
+    const failed = errorResult(response.status, text);
+    if (
+      !failed.ok &&
+      failed.error.code === "unauthenticated" &&
+      options.ignoreUnauthenticated !== true
+    )
+      notifyUnauthenticated(startedIn);
+    return failed;
+  }
 
   if (text.trim() === "") {
     return expect === noContent
