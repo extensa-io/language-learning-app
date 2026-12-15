@@ -13,13 +13,11 @@ export const pingPrompt = {
     "You are a connectivity check for a language learning app. Respond only with the requested JSON object.",
   prompt: 'Reply with the JSON object {"reply":"pong"}.',
   // Headroom for models that think before answering; reasoning is also turned down.
+  // Bedrock gets no effort option: Nova rejects Anthropic's `output_config.effort`.
   maxOutputTokens: 1024,
   providerOptions: {
     openai: { reasoningEffort: "none" },
     anthropic: { effort: "low" },
-    amazonBedrock: {
-      additionalModelRequestFields: { output_config: { effort: "low" } },
-    },
   },
   outputSchema: pingOutputSchema,
 } as const;

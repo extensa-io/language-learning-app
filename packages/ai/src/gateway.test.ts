@@ -125,7 +125,7 @@ describe("gateway ping: key resolution", () => {
     });
     const call = calls[0];
     expect(call?.url).toBe(
-      `https://bedrock-runtime.us-east-1.amazonaws.com/model/${taskModels.ping.bedrock}/converse`,
+      `https://bedrock-runtime.us-east-1.amazonaws.com/model/${encodeURIComponent(taskModels.ping.bedrock)}/converse`,
     );
     const authorization = call?.headers.get("authorization") ?? "";
     expect(authorization).toMatch(
@@ -188,7 +188,7 @@ describe("gateway ping: key resolution", () => {
 });
 
 describe("gateway ping: output budget", () => {
-  it("turns reasoning down so thinking cannot use up the reply budget", async () => {
+  it("turns reasoning down where supported and sends Bedrock no Anthropic-only options", async () => {
     const { fetch, calls } = answerWith(pong);
     const gateway = gatewayWith(fetch);
     await gateway.ping(openaiOnly);
@@ -208,10 +208,10 @@ describe("gateway ping: output budget", () => {
     });
     expect(bedrockCall).toMatchObject({
       inferenceConfig: { maxTokens: 1024 },
-      additionalModelRequestFields: {
-        output_config: { effort: "low", format: { type: "json_schema" } },
-      },
     });
+    // Nova rejects `output_config` with 400 ("extraneous key").
+    expect(JSON.stringify(bedrockCall)).not.toContain('"effort"');
+    expect(JSON.stringify(bedrockCall)).not.toContain("output_config");
   });
 });
 
