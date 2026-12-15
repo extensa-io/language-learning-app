@@ -92,6 +92,7 @@ export function ProfileTab() {
       <CardContent>
         {state.kind === "signed-in" && (
           <ProfileForm
+            key={state.me.user.id}
             email={state.me.user.email}
             displayName={state.me.user.displayName}
           />

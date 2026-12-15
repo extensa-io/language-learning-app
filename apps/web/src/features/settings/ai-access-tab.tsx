@@ -33,6 +33,9 @@ export function AiAccessTab() {
               key={provider}
               provider={provider}
               saved={access.keys?.find((key) => key.provider === provider)}
+              otherKeySaved={
+                access.keys?.some((key) => key.provider !== provider) ?? false
+              }
             />
           ))}
         </div>
@@ -47,7 +50,7 @@ export function AiAccessTab() {
             right now.
           </p>
           <TestAiAccess
-            key={`${state.kind === "signed-in" ? state.me.ai.source : ""}:${(access.keys ?? []).map((k) => `${k.provider}${k.last4}`).join(",")}`}
+            key={`${state.kind === "signed-in" ? state.me.ai.source : ""}:${(access.keys ?? []).map((k) => `${k.provider}${k.last4}${k.createdAt}`).join(",")}`}
           />
         </CardContent>
       </Card>

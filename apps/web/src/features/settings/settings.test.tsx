@@ -11,6 +11,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { putMockKey, setMockSharedKey, sourceFor } from "@/mocks/account-store";
+import { ok } from "@parlot/contracts";
+import { meAdmin } from "@parlot/contracts/fixtures";
+import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
+import { meKeys } from "@/features/auth/me-keys";
 import { mockErrorBodies } from "@/mocks/fixtures/auth";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
@@ -59,6 +63,19 @@ describe("settings routes and tabs", () => {
     });
     expect(profile).toHaveAttribute("aria-selected", "true");
   });
+
+  it.each(["/settings/ai/", "/settings/AI"])(
+    "selects the AI tab for the accepted path variant %s",
+    async (path) => {
+      renderApp(path);
+      expect(
+        await screen.findByRole("tab", { name: "AI access" }),
+      ).toHaveAttribute("aria-selected", "true");
+      expect(
+        await screen.findByText("Test AI access", { selector: "h2" }),
+      ).toBeVisible();
+    },
+  );
 
   it("shows Settings in the navigation", async () => {
     renderApp("/");
@@ -174,6 +191,59 @@ describe("profile tab", () => {
       screen.getAllByRole("button", { name: "Account menu" })[0] as HTMLElement,
     );
     expect(await screen.findByText("Lea Reader")).toBeVisible();
+  });
+});
+
+describe("profile and session changes", () => {
+  it("resets the form when another account replaces the session", async () => {
+    const { queryClient } = renderApp("/settings/profile");
+    const name = await screen.findByLabelText("Display name");
+    await userEvent.type(name, " draft");
+    queryClient.setQueryData(meKeys.all, ok(meAdmin));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Display name")).toHaveValue("Ada Admin");
+    });
+    expect(screen.getByLabelText("Email")).toHaveValue("admin@parlot.test");
+  });
+
+  it("ignores a profile save that finishes after the session changed", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.patch(mePath, async () => {
+        await gate;
+        return HttpResponse.json(
+          meResponseSchema.parse({
+            user: {
+              id: "665f1c2e8a3b4c5d6e7f8a01",
+              email: "lea@parlot.test",
+              displayName: "Late Name",
+              role: "learner",
+            },
+            ai: { source: "shared" },
+          }),
+        );
+      }),
+    );
+    const { queryClient } = renderApp("/settings/profile");
+    const name = await screen.findByLabelText("Display name");
+    await userEvent.type(name, "x");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    // Another account takes over before the response arrives.
+    markSignedOut();
+    markSignedIn();
+    queryClient.setQueryData(meKeys.all, ok(meAdmin));
+    release();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+    const me = queryClient.getQueryData<{
+      ok: true;
+      value: { user: { displayName: string } };
+    }>(meKeys.all);
+    expect(me?.value.user.displayName).toBe("Ada Admin");
   });
 });
 
@@ -389,6 +459,63 @@ describe("API key cards", () => {
     });
   });
 
+  it("keeps Cancel and Delete unavailable while a replacement is saving", async () => {
+    putMockKey("learner", "openai", "old1");
+    server.use(
+      http.put(apiKeyPath("openai"), async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return HttpResponse.json({
+          provider: "openai",
+          last4: "9f8e",
+          createdAt: "2026-12-15T10:00:00.000Z",
+        });
+      }),
+    );
+    await openAi();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Replace" }),
+    );
+    await typeKey("OpenAI", secret);
+    await userEvent.click(screen.getByRole("button", { name: "Replace key" }));
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    });
+  });
+
+  it("mentions the remaining key when deleting one of two", async () => {
+    putMockKey("learner", "openai", "old1");
+    putMockKey("learner", "anthropic", "new2");
+    await openAi();
+    const [deleteOpenAi] = await screen.findAllByRole("button", {
+      name: "Delete",
+    });
+    await userEvent.click(deleteOpenAi as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/keep using your other saved key/),
+    ).toBeVisible();
+    expect(within(dialog).getByText(/ending ••••old1/)).toBeVisible();
+    expect(within(dialog).queryByText(/shared key/)).toBeNull();
+  });
+
+  it("closes the delete confirmation when the key it was opened for is replaced", async () => {
+    putMockKey("learner", "openai", "old1");
+    const { queryClient } = await openAi();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    await screen.findByRole("dialog");
+    // Replaced elsewhere: the next list fetch returns a newer key.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    putMockKey("learner", "openai", "new9");
+    await queryClient.invalidateQueries({ queryKey: ["ai-access"] });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(screen.getByText("Key ending in ••••new9")).toBeVisible();
+  });
+
   it("offers a retry when the saved keys cannot load", async () => {
     server.use(
       http.get(apiKeysPath, () => new HttpResponse(null, { status: 500 })),
@@ -442,6 +569,36 @@ describe("Test AI access", () => {
     );
     await screen.findByText("Using the shared key");
     expect(screen.queryByText("AI access works.")).toBeNull();
+  });
+
+  it("clears an earlier result when a key is replaced with the same last four", async () => {
+    putMockKey("learner", "openai", "abcd");
+    await openAi();
+    await screen.findByText("Key ending in ••••abcd");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Test AI access" }),
+    );
+    await screen.findByText("AI access works.");
+    await userEvent.click(screen.getByRole("button", { name: "Replace" }));
+    await typeKey("OpenAI", "sk-test-REPLACEMENT-WITH-abcd");
+    await userEvent.click(screen.getByRole("button", { name: "Replace key" }));
+    await waitFor(() => {
+      expect(screen.queryByText("AI access works.")).toBeNull();
+    });
+    expect(screen.getByText("Key ending in ••••abcd")).toBeVisible();
+  });
+
+  it("reports OpenAI first when both keys are saved", async () => {
+    putMockKey("learner", "anthropic", "wxyz");
+    putMockKey("learner", "openai", "abcd");
+    await openAi();
+    await screen.findByText("Key ending in ••••wxyz");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Test AI access" }),
+    );
+    await screen.findByText("AI access works.");
+    expect(screen.getByText("OpenAI", { selector: "dd" })).toBeVisible();
+    expect(screen.getByText("gpt-6-luna")).toBeVisible();
   });
 
   it("explains how to get set up when there is no source", async () => {

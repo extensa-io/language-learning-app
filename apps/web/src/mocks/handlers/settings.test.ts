@@ -92,7 +92,11 @@ describe("settings mock handlers", () => {
     const shared = aiTestResultSchema.parse(
       await (await send(aiTestPath, { method: "POST" })).json(),
     );
-    expect(shared).toMatchObject({ source: "shared", provider: "bedrock" });
+    expect(shared).toMatchObject({
+      source: "shared",
+      provider: "bedrock",
+      model: "us.anthropic.claude-haiku-5-5",
+    });
     await send(apiKeyPath("anthropic"), {
       method: "PUT",
       body: JSON.stringify({ key: goodKey }),
@@ -106,6 +110,22 @@ describe("settings mock handlers", () => {
     const none = await send(aiTestPath, { method: "POST" });
     expect(none.status).toBe(403);
     expect(await none.json()).toMatchObject({ code: "needs_api_key" });
+  });
+
+  it("prefers OpenAI when both keys are saved", async () => {
+    for (const provider of ["anthropic", "openai"] as const)
+      await send(apiKeyPath(provider), {
+        method: "PUT",
+        body: JSON.stringify({ key: goodKey }),
+      });
+    const result = aiTestResultSchema.parse(
+      await (await send(aiTestPath, { method: "POST" })).json(),
+    );
+    expect(result).toMatchObject({
+      source: "byok",
+      provider: "openai",
+      model: "gpt-6-luna",
+    });
   });
 
   it("reports no access when the last key is deleted while the test runs", async () => {

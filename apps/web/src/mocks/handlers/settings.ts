@@ -97,7 +97,9 @@ export const settingsHandlers = [
     const source = sourceFor(user);
     if (source === "none")
       return HttpResponse.json(apiErrorNeedsApiKey, { status: 403 });
-    const own = listMockKeys(user)[0];
+    // The gateway prefers OpenAI, then Anthropic.
+    const keys = listMockKeys(user);
+    const own = keys.find((k) => k.provider === "openai") ?? keys[0];
     const result: AiTestResult =
       source === "byok" && own
         ? {
@@ -105,14 +107,14 @@ export const settingsHandlers = [
             source: "byok",
             provider: own.provider,
             model:
-              own.provider === "openai" ? "gpt-5-mini" : "claude-haiku-5-5",
+              own.provider === "openai" ? "gpt-6-luna" : "claude-haiku-5-5",
             latencyMs: 412,
           }
         : {
             ok: true,
             source: "shared",
             provider: "bedrock",
-            model: "claude-haiku-5-5",
+            model: "us.anthropic.claude-haiku-5-5",
             latencyMs: 530,
           };
     return HttpResponse.json(result);

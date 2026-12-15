@@ -1,4 +1,4 @@
-import type { ApiKeyProvider } from "@parlot/contracts";
+import type { ApiKeyProvider, ApiKeyPut } from "@parlot/contracts";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -7,8 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { providerLabels } from "./providers";
 import { useSaveApiKey } from "./use-ai-access";
-
-type KeyFormValues = { key: string };
 
 /**
  * Add or replace a key. The only client rule is "not empty"; the backend
@@ -35,7 +33,7 @@ export function KeyForm({
     reset,
     setError,
     formState: { errors },
-  } = useForm<KeyFormValues>({ defaultValues: { key: "" } });
+  } = useForm<ApiKeyPut>({ defaultValues: { key: "" } });
   const errorId = `${inputId}-error`;
 
   const onSubmit = handleSubmit(async ({ key }) => {
@@ -104,7 +102,12 @@ export function KeyForm({
           {pending === provider ? "Saving…" : submitLabel}
         </Button>
         {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending === provider}
+            onClick={onCancel}
+          >
             Cancel
           </Button>
         )}
