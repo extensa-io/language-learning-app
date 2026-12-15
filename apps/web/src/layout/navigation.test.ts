@@ -10,6 +10,7 @@ describe("navigation config", () => {
     expect(visibleNavItems(navigation, "admin").map((i) => i.id)).toEqual([
       "home",
       "settings",
+      "admin",
     ]);
   });
 

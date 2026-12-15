@@ -1,3 +1,4 @@
+import { adminHandlers } from "./admin";
 import { authHandlers } from "./auth";
 import { healthHandlers } from "./health";
 import { settingsHandlers } from "./settings";
@@ -7,4 +8,5 @@ export const handlers = [
   ...healthHandlers,
   ...authHandlers,
   ...settingsHandlers,
+  ...adminHandlers,
 ];

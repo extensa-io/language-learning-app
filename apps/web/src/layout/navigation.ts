@@ -65,9 +65,9 @@ export const navigation: readonly NavItem[] = [
     id: "admin",
     label: "Admin",
     icon: Shield,
-    path: "/admin",
+    path: "/admin/users",
     adminOnly: true,
-    available: false,
+    available: true,
   },
 ];
 

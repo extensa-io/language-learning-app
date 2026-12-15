@@ -1,0 +1,144 @@
+import {
+  adminUserPath,
+  adminUsersPath,
+  userListResponseSchema,
+  userSummarySchema,
+  type Result,
+  type UserCreate,
+  type UserSummary,
+  type UserUpdate,
+} from "@parlot/contracts";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { apiRequest, type ApiClientError } from "@/lib/api";
+import { adminKeys } from "./admin-keys";
+
+class AdminUsersFailure extends Error {
+  constructor(readonly failure: ApiClientError) {
+    super(failure.message);
+  }
+}
+
+/** The full account list in one request: no paging, sorting or search. */
+export function useAdminUsers() {
+  const query = useQuery({
+    queryKey: adminKeys.users,
+    queryFn: async ({ signal }) => {
+      const result = await apiRequest(adminUsersPath, userListResponseSchema, {
+        signal,
+      });
+      if (!result.ok) throw new AdminUsersFailure(result.error);
+      return result.value.users;
+    },
+    networkMode: "always",
+    retry: false,
+  });
+  return {
+    users: query.data,
+    isLoading: query.isPending,
+    error:
+      query.error instanceof AdminUsersFailure
+        ? query.error.failure
+        : undefined,
+    retry: () => {
+      void query.refetch();
+    },
+  };
+}
+
+function refreshUsers(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: adminKeys.users });
+}
+
+/**
+ * Deliberately not `useMutation`: a mutation keeps its variables in the
+ * mutation cache, and the variables here include the new account's password.
+ */
+export function useCreateUser() {
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState(false);
+  const create = useCallback(
+    async (
+      request: UserCreate,
+    ): Promise<Result<UserSummary, ApiClientError>> => {
+      setPending(true);
+      try {
+        const result = await apiRequest(adminUsersPath, userSummarySchema, {
+          method: "POST",
+          body: request,
+        });
+        if (result.ok) refreshUsers(queryClient);
+        return result;
+      } finally {
+        setPending(false);
+      }
+    },
+    [queryClient],
+  );
+  return { create, pending };
+}
+
+export type UpdateUserRequest = {
+  readonly id: string;
+  readonly update: UserUpdate;
+  /** Show the new value at once and put the old one back if the save fails. */
+  readonly optimistic?: boolean;
+};
+
+function patchUser(
+  queryClient: QueryClient,
+  id: string,
+  fields: Partial<UserSummary>,
+): void {
+  queryClient.setQueryData<UserSummary[]>(adminKeys.users, (users) =>
+    users?.map((user) => (user.id === id ? { ...user, ...fields } : user)),
+  );
+}
+
+export function useUpdateUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Fail at once when offline instead of queueing and running later.
+    networkMode: "always",
+    mutationFn: async ({
+      id,
+      update,
+      optimistic = false,
+    }: UpdateUserRequest) => {
+      const before = queryClient
+        .getQueryData<UserSummary[]>(adminKeys.users)
+        ?.find((user) => user.id === id);
+      if (optimistic) {
+        await queryClient.cancelQueries({ queryKey: adminKeys.users });
+        patchUser(queryClient, id, {
+          ...(update.sharedKeyEnabled === undefined
+            ? {}
+            : { sharedKeyEnabled: update.sharedKeyEnabled }),
+          ...(update.status === undefined ? {} : { status: update.status }),
+          ...(update.role === undefined ? {} : { role: update.role }),
+        });
+      }
+      const result = await apiRequest(adminUserPath(id), userSummarySchema, {
+        method: "PATCH",
+        body: update,
+      });
+      if (!result.ok && optimistic && before) {
+        // Put back only the fields this change touched.
+        patchUser(queryClient, id, {
+          ...(update.sharedKeyEnabled === undefined
+            ? {}
+            : { sharedKeyEnabled: before.sharedKeyEnabled }),
+          ...(update.status === undefined ? {} : { status: before.status }),
+          ...(update.role === undefined ? {} : { role: before.role }),
+        });
+      }
+      refreshUsers(queryClient);
+      return result;
+    },
+  });
+}

@@ -1,4 +1,5 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
+import { AdminUsersPage } from "@/features/admin/users-page";
 import { AdminGuard, AuthGuard } from "@/features/auth/guards";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { settingsChildRoutes } from "@/features/settings/settings-tabs";
@@ -32,7 +33,11 @@ export const appRoutes: RouteObject[] = [
               {
                 path: "admin",
                 element: <AdminGuard />,
-                children: [{ path: "*", element: <NotFoundPage /> }],
+                children: [
+                  { index: true, element: <Navigate to="users" replace /> },
+                  { path: "users", element: <AdminUsersPage /> },
+                  { path: "*", element: <NotFoundPage /> },
+                ],
               },
               { path: "*", element: <NotFoundPage /> },
             ],
