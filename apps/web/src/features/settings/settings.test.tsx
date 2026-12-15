@@ -280,10 +280,12 @@ describe("API key cards", () => {
       ),
     ).not.toContain(secret);
     expect(
-      queryClient
-        .getMutationCache()
-        .getAll()
-        .map((m) => JSON.stringify(m.state)),
+      JSON.stringify(
+        queryClient
+          .getMutationCache()
+          .getAll()
+          .map((m) => m.state),
+      ),
     ).not.toContain(secret);
     expect(
       JSON.stringify(logs.mock.calls) + JSON.stringify(errors.mock.calls),
@@ -364,6 +366,29 @@ describe("API key cards", () => {
     expect(await screen.findByText("Using the shared key")).toBeVisible();
   });
 
+  it("keeps the key field read-only while a save is pending", async () => {
+    server.use(
+      http.put(apiKeyPath("openai"), async () => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return HttpResponse.json({
+          provider: "openai",
+          last4: "9f8e",
+          createdAt: "2026-12-14T09:30:00.000Z",
+        });
+      }),
+    );
+    await openAi();
+    await typeKey("OpenAI", secret);
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Add key" })[0] as HTMLElement,
+    );
+    const input = await screen.findByLabelText("OpenAI API key");
+    expect(input).toHaveAttribute("readonly");
+    await waitFor(() => {
+      expect(input).not.toHaveAttribute("readonly");
+    });
+  });
+
   it("offers a retry when the saved keys cannot load", async () => {
     server.use(
       http.get(apiKeysPath, () => new HttpResponse(null, { status: 500 })),
@@ -393,11 +418,30 @@ describe("Test AI access", () => {
   it("shows the provider of an own key", async () => {
     putMockKey("learner", "anthropic", "abcd");
     await openAi();
+    await screen.findByText("Key ending in ••••abcd");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Test AI access" }),
+      screen.getByRole("button", { name: "Test AI access" }),
     );
     await screen.findByText("AI access works.");
     expect(screen.getByText("Anthropic", { selector: "dd" })).toBeVisible();
+  });
+
+  it("clears an earlier result when the keys change", async () => {
+    putMockKey("learner", "openai", "abcd");
+    await openAi();
+    await screen.findByText("Key ending in ••••abcd");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Test AI access" }),
+    );
+    await screen.findByText("AI access works.");
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete key",
+      }),
+    );
+    await screen.findByText("Using the shared key");
+    expect(screen.queryByText("AI access works.")).toBeNull();
   });
 
   it("explains how to get set up when there is no source", async () => {

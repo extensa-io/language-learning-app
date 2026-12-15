@@ -92,10 +92,11 @@ export const settingsHandlers = [
     if (failure) return failure;
     const user = getMockSession();
     if (user === null) return unauthenticated();
+    await delay(150);
+    // Read the account once, after the delay, so source and key agree.
     const source = sourceFor(user);
     if (source === "none")
       return HttpResponse.json(apiErrorNeedsApiKey, { status: 403 });
-    await delay(150);
     const own = listMockKeys(user)[0];
     const result: AiTestResult =
       source === "byok" && own

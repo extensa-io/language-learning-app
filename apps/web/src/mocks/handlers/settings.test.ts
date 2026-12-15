@@ -108,6 +108,19 @@ describe("settings mock handlers", () => {
     expect(await none.json()).toMatchObject({ code: "needs_api_key" });
   });
 
+  it("reports no access when the last key is deleted while the test runs", async () => {
+    setMockSharedKey("learner", false);
+    await send(apiKeyPath("openai"), {
+      method: "PUT",
+      body: JSON.stringify({ key: goodKey }),
+    });
+    const pending = send(aiTestPath, { method: "POST" });
+    await send(apiKeyPath("openai"), { method: "DELETE" });
+    const response = await pending;
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "needs_api_key" });
+  });
+
   it.each([
     ["error:provider_error", 502],
     ["error:rate_limited", 429],

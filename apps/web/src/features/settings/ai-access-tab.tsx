@@ -46,7 +46,9 @@ export function AiAccessTab() {
             Sends one short request using whichever key your AI features use
             right now.
           </p>
-          <TestAiAccess />
+          <TestAiAccess
+            key={`${state.kind === "signed-in" ? state.me.ai.source : ""}:${(access.keys ?? []).map((k) => `${k.provider}${k.last4}`).join(",")}`}
+          />
         </CardContent>
       </Card>
       <p className="text-sm text-muted-foreground">

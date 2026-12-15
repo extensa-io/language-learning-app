@@ -55,6 +55,7 @@ function ProfileForm({
         <Input
           id="displayName"
           autoComplete="name"
+          readOnly={update.isPending}
           aria-invalid={errors.displayName ? true : undefined}
           aria-describedby={
             errors.displayName ? "displayName-error" : undefined

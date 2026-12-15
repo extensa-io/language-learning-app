@@ -69,6 +69,7 @@ export function KeyForm({
             type={visible ? "text" : "password"}
             autoComplete="off"
             spellCheck={false}
+            readOnly={pending === provider}
             aria-invalid={errors.key ? true : undefined}
             aria-describedby={errors.key ? errorId : undefined}
             {...register("key", {
