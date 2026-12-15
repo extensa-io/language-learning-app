@@ -1,49 +1,21 @@
 import {
-  errorHttpStatus,
-  errorCodeSchema,
   loginPath,
   loginRequestSchema,
   logoutPath,
   mePath,
 } from "@parlot/contracts";
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import {
   apiErrorUnauthenticated,
   apiErrorValidation,
   mockAccounts,
-  mockErrorBodies,
   mockPassword,
   type MockUserKey,
 } from "../fixtures/auth";
+import { mockMe } from "../account-store";
 import { getMockSession, setMockSession } from "../session-store";
-import { readMockCondition, type MockCondition } from "./mock-condition";
-
-/** A failure for the shared conditions, or `undefined` to run the handler. */
-async function failureFor(
-  condition: MockCondition,
-): Promise<Response | undefined> {
-  switch (condition.kind) {
-    case "network":
-      return HttpResponse.error();
-    case "http":
-      return new HttpResponse(null, { status: condition.status });
-    case "named": {
-      if (condition.name === "loading") await delay("infinite");
-      const code = errorCodeSchema.safeParse(
-        condition.name.startsWith("error:")
-          ? condition.name.slice("error:".length)
-          : "",
-      );
-      return code.success
-        ? HttpResponse.json(mockErrorBodies[code.data], {
-            status: errorHttpStatus[code.data],
-          })
-        : undefined;
-    }
-    case "default":
-      return undefined;
-  }
-}
+import { failureFor } from "./failure";
+import { readMockCondition } from "./mock-condition";
 
 function accountFor(email: string, password: string): MockUserKey | null {
   if (password !== mockPassword) return null;
@@ -68,7 +40,7 @@ export const authHandlers = [
     if (user === null)
       return HttpResponse.json(apiErrorUnauthenticated, { status: 401 });
     setMockSession(user);
-    return HttpResponse.json(mockAccounts[user]);
+    return HttpResponse.json(mockMe(user));
   }),
   http.post(logoutPath, async ({ request }) => {
     const failure = await failureFor(readMockCondition(request));
@@ -82,6 +54,6 @@ export const authHandlers = [
     const user = getMockSession();
     return user === null
       ? HttpResponse.json(apiErrorUnauthenticated, { status: 401 })
-      : HttpResponse.json(mockAccounts[user]);
+      : HttpResponse.json(mockMe(user));
   }),
 ];

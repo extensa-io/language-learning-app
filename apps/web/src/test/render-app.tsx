@@ -1,4 +1,3 @@
-import { meAdmin, meLearnerShared } from "@parlot/contracts/fixtures";
 import { ok } from "@parlot/contracts";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { render, type RenderResult } from "@testing-library/react";
@@ -8,6 +7,8 @@ import {
   type InitialEntry,
   type RouteObject,
 } from "react-router";
+import { Toaster } from "@/components/ui/sonner";
+import { mockMe } from "@/mocks/account-store";
 import { meKeys } from "@/features/auth/me-keys";
 import { createQueryClient } from "@/lib/query-client";
 import { setMockSession } from "@/mocks/session-store";
@@ -37,10 +38,7 @@ export function renderApp(
   const queryClient = createQueryClient();
   if (user !== null) {
     setMockSession(user);
-    queryClient.setQueryData(
-      meKeys.all,
-      ok(user === "admin" ? meAdmin : meLearnerShared),
-    );
+    queryClient.setQueryData(meKeys.all, ok(mockMe(user)));
     markSignedIn();
   }
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -48,6 +46,7 @@ export function renderApp(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <Toaster />
       </QueryClientProvider>
     </ThemeProvider>,
   );
