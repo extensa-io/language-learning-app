@@ -580,23 +580,48 @@ describe("review follow-ups", () => {
 });
 
 describe("local review follow-ups", () => {
-  it("keeps the action an open confirmation was opened for when the list refreshes", async () => {
+  it("closes an open confirmation when the account changed underneath it", async () => {
     const bodies = spyOnPatch();
     const { queryClient } = await openUsers();
     await userEvent.click(
       await screen.findByRole("button", { name: "Disable lea@parlot.test" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    // Another admin disables the account, and the list refreshes behind the dialog.
+    await screen.findByRole("dialog");
     const lea = listMockUsers().find((u) => u.email === "lea@parlot.test");
     if (!lea) throw new Error("seed user missing");
     updateMockUser(lea.id, { status: "disabled" });
     await queryClient.invalidateQueries({ queryKey: adminKeys.users });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(bodies).toEqual([]);
+  });
+
+  it("refreshes the list when a create is rejected, in case the account exists", async () => {
+    let lists = 0;
+    server.use(
+      http.get(adminUsersPath, () => {
+        lists += 1;
+        return undefined;
+      }),
+    );
+    await openUsers();
+    const before = lists;
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Disable account" }),
+      await screen.findByRole("button", { name: "Create user" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByLabelText("Email"),
+      "lea@parlot.test",
+    );
+    await userEvent.type(within(dialog).getByLabelText("Display name"), "Léa");
+    await userEvent.type(within(dialog).getByLabelText("Password"), password);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Create user" }),
     );
     await waitFor(() => {
-      expect(bodies).toEqual([{ status: "disabled" }]);
+      expect(lists).toBeGreaterThan(before);
     });
   });
 });

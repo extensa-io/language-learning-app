@@ -45,10 +45,16 @@ export function RoleControl({
   isSelf: boolean;
 }) {
   const update = useUpdateUser();
-  // The role chosen when the dialog opened; a list refresh must not change it.
-  const [chosen, setChosen] = useState<UserSummary["role"] | null>(null);
+  // The change this dialog was opened for. If the account's role moves on while
+  // it is open (another admin, or a save that finished unseen), the dialog
+  // closes so the admin has to decide again against the current state.
+  const [opened, setOpened] = useState<{
+    from: UserSummary["role"];
+    to: UserSummary["role"];
+  } | null>(null);
   const next = user.role === "admin" ? "learner" : "admin";
-  const target = chosen ?? next;
+  const target = opened?.to ?? next;
+  const roleDialogOpen = opened !== null && opened.from === user.role;
   const explainId = `role-${user.id}-why`;
   const blocked = isSelf && next === "learner";
 
@@ -61,7 +67,7 @@ export function RoleControl({
         aria-label={`${next === "admin" ? "Make admin" : "Make learner"} for ${user.email}`}
         aria-describedby={blocked ? explainId : undefined}
         onClick={() => {
-          setChosen(next);
+          setOpened({ from: user.role, to: next });
         }}
       >
         {next === "admin" ? "Make admin" : "Make learner"}
@@ -72,9 +78,9 @@ export function RoleControl({
         </p>
       )}
       <ConfirmDialog
-        open={chosen !== null}
+        open={roleDialogOpen}
         onOpenChange={(open) => {
-          if (!open) setChosen(null);
+          if (!open) setOpened(null);
         }}
         title={`Make ${user.displayName} ${target === "admin" ? "an admin" : "a learner"}?`}
         description={`${user.email} will be signed out of every session now and will have ${target === "admin" ? "admin access to account management" : "learner access only"} when they sign in again.`}
@@ -103,9 +109,14 @@ export function StatusControl({
   const disabling = user.status === "active";
   const explainId = `status-${user.id}-why`;
   const blocked = isSelf && disabling;
-  // The status chosen when the dialog opened; a list refresh must not change it.
-  const [chosen, setChosen] = useState<UserSummary["status"] | null>(null);
-  const targetStatus = chosen ?? (disabling ? "disabled" : "active");
+  // Like the role dialog: it keeps the change it opened for and closes if the
+  // account's status moves on underneath it.
+  const [opened, setOpened] = useState<{
+    from: UserSummary["status"];
+    to: UserSummary["status"];
+  } | null>(null);
+  const targetStatus = opened?.to ?? (disabling ? "disabled" : "active");
+  const statusDialogOpen = opened !== null && opened.from === user.status;
   const confirmDisabling = targetStatus === "disabled";
 
   return (
@@ -117,7 +128,10 @@ export function StatusControl({
         aria-label={`${disabling ? "Disable" : "Enable"} ${user.email}`}
         aria-describedby={blocked ? explainId : undefined}
         onClick={() => {
-          setChosen(disabling ? "disabled" : "active");
+          setOpened({
+            from: user.status,
+            to: disabling ? "disabled" : "active",
+          });
         }}
       >
         {disabling ? "Disable" : "Enable"}
@@ -128,9 +142,9 @@ export function StatusControl({
         </p>
       )}
       <ConfirmDialog
-        open={chosen !== null}
+        open={statusDialogOpen}
         onOpenChange={(open) => {
-          if (!open) setChosen(null);
+          if (!open) setOpened(null);
         }}
         title={`${confirmDisabling ? "Disable" : "Enable"} ${user.displayName}?`}
         description={

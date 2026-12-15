@@ -124,7 +124,9 @@ export function AdminUsersPage() {
   if (error?.code === "forbidden") return <NotFoundPage />;
 
   return (
-    <section className="space-y-6">
+    // Keyed by the signed-in admin, so open dialogs are dropped if another
+    // tab signs in as someone else.
+    <section key={meId ?? "signed-out"} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Users</h1>
         <CreateUserDialog />

@@ -75,10 +75,11 @@ export function useCreateUser() {
           method: "POST",
           body: request,
         });
-        if (result.ok) refreshUsers(queryClient);
         return result;
       } finally {
         setPending(false);
+        // A lost response or a conflict can still mean the account exists.
+        refreshUsers(queryClient);
       }
     },
     [queryClient],
