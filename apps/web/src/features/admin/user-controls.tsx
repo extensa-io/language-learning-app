@@ -45,8 +45,10 @@ export function RoleControl({
   isSelf: boolean;
 }) {
   const update = useUpdateUser();
-  const [open, setOpen] = useState(false);
+  // The role chosen when the dialog opened; a list refresh must not change it.
+  const [chosen, setChosen] = useState<UserSummary["role"] | null>(null);
   const next = user.role === "admin" ? "learner" : "admin";
+  const target = chosen ?? next;
   const explainId = `role-${user.id}-why`;
   const blocked = isSelf && next === "learner";
 
@@ -59,7 +61,7 @@ export function RoleControl({
         aria-label={`${next === "admin" ? "Make admin" : "Make learner"} for ${user.email}`}
         aria-describedby={blocked ? explainId : undefined}
         onClick={() => {
-          setOpen(true);
+          setChosen(next);
         }}
       >
         {next === "admin" ? "Make admin" : "Make learner"}
@@ -70,15 +72,17 @@ export function RoleControl({
         </p>
       )}
       <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`Make ${user.displayName} ${next === "admin" ? "an admin" : "a learner"}?`}
-        description={`${user.email} will be signed out of every session now and will have ${next === "admin" ? "admin access to account management" : "learner access only"} when they sign in again.`}
-        confirmLabel={next === "admin" ? "Make admin" : "Make learner"}
+        open={chosen !== null}
+        onOpenChange={(open) => {
+          if (!open) setChosen(null);
+        }}
+        title={`Make ${user.displayName} ${target === "admin" ? "an admin" : "a learner"}?`}
+        description={`${user.email} will be signed out of every session now and will have ${target === "admin" ? "admin access to account management" : "learner access only"} when they sign in again.`}
+        confirmLabel={target === "admin" ? "Make admin" : "Make learner"}
         onConfirm={async () => {
           const result = await update.mutateAsync({
             id: user.id,
-            update: { role: next },
+            update: { role: target },
           });
           return result.ok ? null : result.error.message;
         }}
@@ -96,10 +100,13 @@ export function StatusControl({
   isSelf: boolean;
 }) {
   const update = useUpdateUser();
-  const [open, setOpen] = useState(false);
   const disabling = user.status === "active";
   const explainId = `status-${user.id}-why`;
   const blocked = isSelf && disabling;
+  // The status chosen when the dialog opened; a list refresh must not change it.
+  const [chosen, setChosen] = useState<UserSummary["status"] | null>(null);
+  const targetStatus = chosen ?? (disabling ? "disabled" : "active");
+  const confirmDisabling = targetStatus === "disabled";
 
   return (
     <div className="space-y-1">
@@ -110,7 +117,7 @@ export function StatusControl({
         aria-label={`${disabling ? "Disable" : "Enable"} ${user.email}`}
         aria-describedby={blocked ? explainId : undefined}
         onClick={() => {
-          setOpen(true);
+          setChosen(disabling ? "disabled" : "active");
         }}
       >
         {disabling ? "Disable" : "Enable"}
@@ -121,19 +128,21 @@ export function StatusControl({
         </p>
       )}
       <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`${disabling ? "Disable" : "Enable"} ${user.displayName}?`}
+        open={chosen !== null}
+        onOpenChange={(open) => {
+          if (!open) setChosen(null);
+        }}
+        title={`${confirmDisabling ? "Disable" : "Enable"} ${user.displayName}?`}
         description={
-          disabling
+          confirmDisabling
             ? `${user.email} will be signed out immediately and won't be able to sign in until you enable the account again.`
             : `${user.email} will be able to sign in again.`
         }
-        confirmLabel={disabling ? "Disable account" : "Enable account"}
+        confirmLabel={confirmDisabling ? "Disable account" : "Enable account"}
         onConfirm={async () => {
           const result = await update.mutateAsync({
             id: user.id,
-            update: { status: disabling ? "disabled" : "active" },
+            update: { status: targetStatus },
           });
           return result.ok ? null : result.error.message;
         }}

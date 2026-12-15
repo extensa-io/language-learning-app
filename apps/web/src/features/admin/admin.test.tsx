@@ -9,7 +9,9 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
+import { listMockUsers, updateMockUser } from "@/mocks/admin-store";
 import { server } from "@/mocks/server";
+import { adminKeys } from "./admin-keys";
 import { installMatchMedia, viewports } from "@/test/match-media";
 import { renderApp } from "@/test/render-app";
 
@@ -573,6 +575,28 @@ describe("review follow-ups", () => {
     );
     await waitFor(() => {
       expect(meRequests).toBeGreaterThan(before);
+    });
+  });
+});
+
+describe("local review follow-ups", () => {
+  it("keeps the action an open confirmation was opened for when the list refreshes", async () => {
+    const bodies = spyOnPatch();
+    const { queryClient } = await openUsers();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Disable lea@parlot.test" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    // Another admin disables the account, and the list refreshes behind the dialog.
+    const lea = listMockUsers().find((u) => u.email === "lea@parlot.test");
+    if (!lea) throw new Error("seed user missing");
+    updateMockUser(lea.id, { status: "disabled" });
+    await queryClient.invalidateQueries({ queryKey: adminKeys.users });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Disable account" }),
+    );
+    await waitFor(() => {
+      expect(bodies).toEqual([{ status: "disabled" }]);
     });
   });
 });

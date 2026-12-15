@@ -142,7 +142,18 @@ export function useUpdateUser() {
           method: "PATCH",
           body: update,
         });
-        if (!result.ok) restore();
+        if (result.ok) {
+          // Show what the server saved even if the refetch below fails.
+          patchUser(queryClient, id, {
+            ...(update.sharedKeyEnabled === undefined
+              ? {}
+              : { sharedKeyEnabled: result.value.sharedKeyEnabled }),
+            ...(update.status === undefined
+              ? {}
+              : { status: result.value.status }),
+            ...(update.role === undefined ? {} : { role: result.value.role }),
+          });
+        } else restore();
         return result;
       } catch (error) {
         // Whatever went wrong, the optimistic value must not stay on screen.

@@ -5,7 +5,7 @@ import {
   type UserCreate,
 } from "@parlot/contracts";
 import { Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,11 +35,23 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
     register,
     handleSubmit,
     setError,
+    clearErrors,
+    watch,
     formState: { errors },
   } = useForm<UserCreate>({
     resolver: zodResolver(userCreateSchema),
     defaultValues: emptyForm,
   });
+
+  // A server message about the last submission goes away once the form is edited.
+  useEffect(() => {
+    const subscription = watch(() => {
+      clearErrors("root");
+    });
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [watch, clearErrors]);
 
   const onSubmit = handleSubmit(async (values) => {
     const result = await create(values);
@@ -178,6 +190,7 @@ export function CreateUserDialog() {
           </DialogDescription>
         </DialogHeader>
         <CreateUserForm
+          key={formId}
           onDone={() => {
             if (latestForm.current === formId) setOpen(false);
           }}
