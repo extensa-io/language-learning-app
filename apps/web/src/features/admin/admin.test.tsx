@@ -624,4 +624,64 @@ describe("local review follow-ups", () => {
       expect(lists).toBeGreaterThan(before);
     });
   });
+
+  it("does not let an older response overwrite a later change to the same field", async () => {
+    const first = deferred();
+    let calls = 0;
+    server.use(
+      http.patch(adminUserRoute, async ({ request }) => {
+        calls += 1;
+        if (calls > 1) return undefined;
+        await first.gate;
+        const lea = listMockUsers().find((u) => u.email === "lea@parlot.test");
+        await request.clone().json();
+        return HttpResponse.json({ ...lea, status: "disabled" });
+      }),
+    );
+    const { queryClient } = await openUsers();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Disable lea@parlot.test" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Disable account",
+      }),
+    );
+    // Another admin disables her too; the first dialog is retired by the refresh.
+    const lea = listMockUsers().find((u) => u.email === "lea@parlot.test");
+    if (!lea) throw new Error("seed user missing");
+    updateMockUser(lea.id, { status: "disabled" });
+    await queryClient.invalidateQueries({ queryKey: adminKeys.users });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Enable lea@parlot.test" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Enable account",
+      }),
+    );
+    await waitFor(() => {
+      expect(calls).toBe(2);
+    });
+    // From here on the list cannot be refetched, so only the patches decide what shows.
+    let refetches = 0;
+    server.use(
+      http.get(adminUsersPath, () => {
+        refetches += 1;
+        return HttpResponse.error();
+      }),
+    );
+    first.release();
+    // The refetch after the old response proves that response has been handled.
+    await waitFor(() => {
+      expect(refetches).toBeGreaterThan(0);
+    });
+    await waitFor(() => {
+      expect(
+        queryClient
+          .getQueryData<{ email: string; status: string }[]>(adminKeys.users)
+          ?.find((u) => u.email === "lea@parlot.test")?.status,
+      ).toBe("active");
+    });
+  });
 });

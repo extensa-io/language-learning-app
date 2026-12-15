@@ -94,6 +94,14 @@ export type UpdateUserRequest = {
   readonly optimistic?: boolean;
 };
 
+/**
+ * The newest request per account field. A response to an older request must
+ * not overwrite what a later request for the same field has since put there.
+ */
+const newestRequest = new Map<string, number>();
+let requestCounter = 0;
+const updatableFields = ["sharedKeyEnabled", "status", "role"] as const;
+
 function patchUser(
   queryClient: QueryClient,
   id: string,
@@ -114,6 +122,15 @@ export function useUpdateUser() {
       update,
       optimistic = false,
     }: UpdateUserRequest) => {
+      requestCounter += 1;
+      const sequence = requestCounter;
+      const touched = updatableFields.filter(
+        (field) => update[field] !== undefined,
+      );
+      for (const field of touched)
+        newestRequest.set(`${id}:${field}`, sequence);
+      const stillNewest = (field: (typeof updatableFields)[number]) =>
+        newestRequest.get(`${id}:${field}`) === sequence;
       const before = queryClient
         .getQueryData<UserSummary[]>(adminKeys.users)
         ?.find((user) => user.id === id);
@@ -131,11 +148,16 @@ export function useUpdateUser() {
         if (!optimistic || !before) return;
         // Put back only the fields this change touched.
         patchUser(queryClient, id, {
-          ...(update.sharedKeyEnabled === undefined
+          ...(update.sharedKeyEnabled === undefined ||
+          !stillNewest("sharedKeyEnabled")
             ? {}
             : { sharedKeyEnabled: before.sharedKeyEnabled }),
-          ...(update.status === undefined ? {} : { status: before.status }),
-          ...(update.role === undefined ? {} : { role: before.role }),
+          ...(update.status === undefined || !stillNewest("status")
+            ? {}
+            : { status: before.status }),
+          ...(update.role === undefined || !stillNewest("role")
+            ? {}
+            : { role: before.role }),
         });
       };
       try {
@@ -146,13 +168,16 @@ export function useUpdateUser() {
         if (result.ok) {
           // Show what the server saved even if the refetch below fails.
           patchUser(queryClient, id, {
-            ...(update.sharedKeyEnabled === undefined
+            ...(update.sharedKeyEnabled === undefined ||
+            !stillNewest("sharedKeyEnabled")
               ? {}
               : { sharedKeyEnabled: result.value.sharedKeyEnabled }),
-            ...(update.status === undefined
+            ...(update.status === undefined || !stillNewest("status")
               ? {}
               : { status: result.value.status }),
-            ...(update.role === undefined ? {} : { role: result.value.role }),
+            ...(update.role === undefined || !stillNewest("role")
+              ? {}
+              : { role: result.value.role }),
           });
         } else restore();
         return result;
