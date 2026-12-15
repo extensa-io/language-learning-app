@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const utcDayOf = (date: Date): string => date.toISOString().slice(0, 10);
 
@@ -16,17 +16,23 @@ export function msUntilNextUtcDay(now: Date): number {
  */
 export function useUtcToday(onNewDay?: () => void): string {
   const [today, setToday] = useState(() => utcDayOf(new Date()));
+  // The newest callback, kept apart from the timer so a new function identity on a
+  // re-render never cancels a rollover that is about to fire.
+  const latest = useRef(onNewDay);
+  useEffect(() => {
+    latest.current = onNewDay;
+  }, [onNewDay]);
   useEffect(() => {
     const timer = setTimeout(
       () => {
         setToday(utcDayOf(new Date()));
-        onNewDay?.();
+        latest.current?.();
       },
       msUntilNextUtcDay(new Date()) + 1000,
     );
     return () => {
       clearTimeout(timer);
     };
-  }, [today, onNewDay]);
+  }, [today]);
   return today;
 }
