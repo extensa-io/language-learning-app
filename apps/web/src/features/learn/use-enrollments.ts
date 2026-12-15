@@ -66,9 +66,9 @@ export function useEnroll() {
           body: input,
         }),
       ),
-    onSettled: () => {
-      // A conflict means the enrollment already exists, so refresh either way.
-      void queryClient.invalidateQueries({ queryKey: learnKeys.enrollments });
-    },
+    // Returned so the mutation stays pending until the list is fresh: the caller then
+    // navigates to a page that already sees the enrollment. A conflict also refreshes.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: learnKeys.enrollments }),
   });
 }

@@ -5,7 +5,6 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ApiClientError } from "@/lib/api";
 import { learnKeys } from "./learn-keys";
 import { useLearnLanguage } from "./learn-context";
 import { LoadError } from "./load-error";
@@ -14,12 +13,6 @@ import { Flashcard } from "./review-card";
 import { useReviewQueue, useSubmitReview } from "./use-review";
 
 const maxLatencyMs = 3_600_000;
-
-/** Failures worth one more attempt: the answer may simply not have arrived. */
-const retryable = (error: ApiClientError): boolean =>
-  error.code === "network_error" ||
-  error.code === "internal_error" ||
-  error.code === "provider_error";
 
 const emptyTally: Readonly<Record<Rating, number>> = {
   again: 0,
@@ -61,7 +54,7 @@ export function ReviewPage() {
       />
     );
   if (cards.length === 0) return <CaughtUp />;
-  return <ReviewSession language={language} cards={cards} />;
+  return <ReviewSession key={language} language={language} cards={cards} />;
 }
 
 function CaughtUp() {
@@ -82,8 +75,9 @@ function CaughtUp() {
 
 /**
  * One session over a fixed list of cards. Each rating is sent at once and the next
- * card shows without waiting; a failed send is retried once, then surfaced with a
- * retry, so a rating is never silently dropped or sent twice.
+ * card shows without waiting. A failed send is not retried on its own, because the
+ * server may have saved it before the response was lost; it is surfaced with a retry
+ * button instead, and Exit stays hidden while answers are unsaved.
  */
 function ReviewSession({
   language,
@@ -123,8 +117,7 @@ function ReviewSession({
   const deliver = useCallback(
     async (answer: ReviewAnswer) => {
       setPending((count) => count + 1);
-      let result = await submit(answer);
-      if (!result.ok && retryable(result.error)) result = await submit(answer);
+      const result = await submit(answer);
       setPending((count) => count - 1);
       if (result.ok)
         void queryClient.invalidateQueries({
@@ -197,9 +190,11 @@ function ReviewSession({
         <p role="status" className="text-sm text-muted-foreground">
           Card {index + 1} of {total}
         </p>
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/">Exit</Link>
-        </Button>
+        {pending === 0 && failed.length === 0 && (
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/">Exit</Link>
+          </Button>
+        )}
       </div>
       <Progress value={index} max={total} aria-label="Review progress" />
       {failed.length > 0 && (

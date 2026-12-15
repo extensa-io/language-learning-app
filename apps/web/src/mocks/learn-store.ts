@@ -149,7 +149,7 @@ export function answerMock(
   if (card.isNew) state.learning += 1;
   if (answer.rating === "easy") {
     state.known += 1;
-    state.learning = Math.max(0, state.learning - (card.isNew ? 1 : 0));
+    state.learning = Math.max(0, state.learning - 1);
   }
   const day = utcDay(now);
   state.reviewsByDay.set(day, (state.reviewsByDay.get(day) ?? 0) + 1);

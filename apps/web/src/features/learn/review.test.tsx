@@ -218,7 +218,7 @@ describe("review session", () => {
     ).toBeInTheDocument();
   });
 
-  it("never drops an answer that fails: it retries, tells the learner, and resends on request", async () => {
+  it("does not resend a failed answer on its own, and resends it on request", async () => {
     enrolled();
     setMockQueue("learner", [reviewQueue.cards[0], reviewQueue.cards[1]]);
     let failing = true;
@@ -242,15 +242,46 @@ describe("review session", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "One answer couldn't be saved.",
     );
-    expect(received).toHaveLength(2); // the send and its single automatic retry
+    // The server may have saved it before the response was lost, so there is no silent retry.
+    expect(received).toHaveLength(1);
 
     failing = false;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
-    expect(received).toHaveLength(3);
-    expect(received[2]).toEqual(received[0]);
+    expect(received).toHaveLength(2);
+    expect(received[1]).toEqual(received[0]);
+  });
+
+  it("hides Exit while answers are unsaved so none can be lost", async () => {
+    enrolled();
+    setMockQueue("learner", [reviewQueue.cards[0], reviewQueue.cards[1]]);
+    let failing = true;
+    server.use(
+      http.post(reviewsRoute, () =>
+        failing
+          ? HttpResponse.error()
+          : HttpResponse.json({
+              itemId: itemIdCasa,
+              due: "2026-12-18T09:30:00.000Z",
+            }),
+      ),
+    );
+    renderApp(path);
+    await screen.findByText("casa");
+    expect(screen.getByRole("link", { name: "Exit" })).toBeInTheDocument();
+    await answer(/good/i);
+    await screen.findByText("correr");
+    await screen.findByRole("alert");
+    expect(
+      screen.queryByRole("link", { name: "Exit" }),
+    ).not.toBeInTheDocument();
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("link", { name: "Exit" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a caught-up state for an empty queue", async () => {

@@ -138,6 +138,25 @@ describe("learn mock handlers", () => {
     expect(after.reviewsLast7Days[6]?.count).toBe(1);
   });
 
+  it("moves a card from learning to known when rated easy, keeping the total", async () => {
+    await enroll();
+    const total = (p: { counts: { learning: number; known: number } }) =>
+      p.counts.learning + p.counts.known;
+    const before = progressSummarySchema.parse(
+      await (await send(progressPath("es-ES"))).json(),
+    );
+    await post(reviewsPath("es-ES"), {
+      itemId: itemIdCasa,
+      rating: "easy",
+      latencyMs: 1,
+    });
+    const after = progressSummarySchema.parse(
+      await (await send(progressPath("es-ES"))).json(),
+    );
+    expect(total(after)).toBe(total(before));
+    expect(after.counts.known).toBe(before.counts.known + 1);
+  });
+
   it("creates an item for a new card answered by lexeme id", async () => {
     await enroll();
     const answered = await post(reviewsPath("es-ES"), {

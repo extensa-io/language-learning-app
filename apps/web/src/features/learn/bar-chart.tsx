@@ -85,7 +85,7 @@ export function BarChart({
               tabIndex={0}
               role="img"
               aria-label={`${bar.description}: ${String(bar.value)} ${valueLabel.toLowerCase()}`}
-              className="outline-none focus-visible:[&>rect]:stroke-ring"
+              className="group outline-none"
             >
               <rect
                 x={x}
@@ -96,6 +96,7 @@ export function BarChart({
                 className={cn(
                   bar.value === 0 ? "fill-muted-foreground/40" : "fill-primary",
                   bar.highlight === true && "stroke-foreground",
+                  "group-focus-visible:stroke-ring group-focus-visible:[stroke-width:3px]",
                 )}
                 strokeWidth={bar.highlight === true ? 2 : 0}
               />

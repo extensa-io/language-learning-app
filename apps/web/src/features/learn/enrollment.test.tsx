@@ -6,7 +6,7 @@ import {
 } from "@parlot/contracts/fixtures";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { listMockEnrollments, setMockEnrollments } from "@/mocks/learn-store";
 import { server } from "@/mocks/server";
@@ -62,6 +62,31 @@ describe("enrollment on Home", () => {
       expect(router.state.location.pathname).toBe("/learn/es-ES/review");
     });
     expect(bodies).toEqual([{ language: "es-ES", level: "B1" }]);
+  });
+
+  it("waits for the refreshed enrollments before opening the review", async () => {
+    let reads = 0;
+    server.use(
+      http.get(enrollmentsPath, async () => {
+        reads += 1;
+        if (reads === 1) return HttpResponse.json({ enrollments: [] });
+        await delay(60);
+        return HttpResponse.json(enrollmentListSpanishB1);
+      }),
+    );
+    const { router } = renderApp("/");
+    const dialog = await chooseSpanish();
+    await userEvent.click(within(dialog).getByRole("radio", { name: /B1/ }));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Start learning" }),
+    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/learn/es-ES/review");
+    });
+    // The page it opens already sees the enrollment, so it never flashes not-found.
+    expect(
+      screen.queryByRole("heading", { name: "Page not found" }),
+    ).not.toBeInTheDocument();
   });
 
   it("stores the enrollment so the review loads for it", async () => {
