@@ -1,10 +1,10 @@
 # Phase 1 report — Accounts and AI access
 
 - Phase spec: `.specs/language-learning-app/phases/phase-1-accounts-and-ai-access.md` (revision 2, hackathon scope)
-- Ticket graph: `.specs/language-learning-app/phases/phase-1-accounts-and-ai-access-tickets.md` (revision 3)
-- Integration branch: `phase/1` at `ed02cc6` (PR #44 merge), 2026-12-15; created from `main` at `bb85a9e`
+- Ticket graph: `.specs/language-learning-app/phases/phase-1-accounts-and-ai-access-tickets.md` (revision 4)
+- Integration branch: `phase/1` at `7489540` (PR #46 merge), 2026-12-15; created from `main` at `bb85a9e`
 - Coordinator: `extensa-io` (closeout ticket P1-006)
-- Status: **in progress.** All required tickets are merged, the gate is green and the `phase/1` preview API is healthy. H3 (end-to-end preview check by a person) has not run yet.
+- Status: complete. H3 verified and review exceptions accepted by `extensa-io` on 2026-12-15.
 
 ## What was built
 
@@ -16,25 +16,26 @@
 | P1-004 | Encrypted bring-your-own keys (explicit client-side field level encryption, local master key, `byok` data key created by `db:migrate`), `/api/me/api-keys` routes, `POST /api/me/ai/test`, real AI source on `/api/me`, env for the master key and Bedrock IAM credentials | #39 | `2957679` |
 | P1-005 | Admin API: list, create, update users (status, role, shared-key access) with `tokenVersion` bump and self-protection | #38 | `4f3e619` |
 | P1-008 | Static import so the Vercel function ships `mongodb-client-encryption` | #41 | `82783a0` |
+| P1-009 | Shared AI test on Bedrock runs `us.amazon.nova-micro-v1:0`; no Anthropic-only options sent to Bedrock | #46 | `7489540` |
 | P1-201 | Web: `useMe`, auth and admin guards, `/login`, sign-out, mock auth handlers | #37 | `5dd7897` |
 | P1-202 | Web: `/settings` profile and AI access (source banner, key cards, Test AI access) | #42 | `49eb020` |
 | P1-203 | Web: `/admin/users` table, create-user dialog, enable/disable, role, shared-key switch | #44 | `ed02cc6` |
 | P1-007 | Coordination tooling 1.2.0 and skill 2.8.0: self-service claim extensions, test files covered by their source file, any developer may reconcile merges and record handoffs, one ticket in progress per developer | #43 | `41d3e7a` |
 
-Process PRs into `phase/1`: #40 (graph revision 3: P1-007, P1-008). The initial graph merged to `main` in #29.
+Process PRs into `phase/1`: #40 (graph revision 3: P1-007, P1-008), #45 (P1-009 definition; graph revision 4 in this closeout). The initial graph merged to `main` in #29.
 
 ## Acceptance criteria
 
 | Criterion | Evidence | State |
 |---|---|---|
-| `pnpm check` passes | Local on `ed02cc6`: exit 0 in 25 s. CI `pnpm check` success on `ed02cc6` | met |
+| `pnpm check` passes | Local on `7489540`: exit 0. CI `pnpm check` success on `phase/1` | met |
 | Scope tests exist and pass in the gate | Vitest 51 files / 743 tests, pytest 16; see "Numbers" | met |
-| Preview: admin logs in, creates a learner, enables the shared key, learner's AI test succeeds through Bedrock | Preview API healthy (below); H3 not run | **open** |
+| Preview: admin logs in, creates a learner, enables the shared key, learner's AI test succeeds through Bedrock | H3 passed (`extensa-io`, 2026-12-15) after P1-009 | met |
 | Preview: a second learner's AI test succeeds through their own OpenAI key | Not run, by decision of `extensa-io` (only the shared Bedrock account is used for the hackathon); see "Deviations" | **deviation** |
-| The flow works through the UI on desktop and Android | H3, owner `extensa-io` | **open** |
-| Phase report written | This document | met (draft until H3) |
-| Verified non-author review and merge evidence; person verifies preview | Review: see "Review and merge evidence". Preview: H3 | review met with recorded exceptions; preview **open** |
-| `STATUS.md` complete only with evidence | Phase 1 row set to in progress | met |
+| The flow works through the UI on desktop and Android | H3 passed (`extensa-io`, 2026-12-15) | met |
+| Phase report written | This document | met |
+| Verified non-author review and merge evidence; person verifies preview | Review: see "Review and merge evidence"; exceptions accepted by the coordinator. Preview: H3 passed | met (with accepted exceptions) |
+| `STATUS.md` complete only with evidence | Set to complete after H3 and the coordinator's acceptance of review exceptions | met |
 
 ## Preview verification (agent-run, part of H3)
 
@@ -61,19 +62,22 @@ Earlier the same day, the P1-008 ticket-branch preview (`vercel deploy`, `f9a00c
 
 Local, real credentials (P1-004 verification by `extensa-io`): a learner with shared access got `200` from `POST /api/me/ai/test`, `source: shared`, `provider: bedrock`, `us.anthropic.claude-haiku-5-5`, 1242 ms.
 
-H3, owner `extensa-io`: pending.
+The first learner AI test on the preview failed with Bedrock 403: the shared AWS account has no Marketplace subscription for `us.anthropic.claude-haiku-5-5`, while the same IAM keys work for Claude Haiku 4.5, Sonnet 4.5, 4.6 and 5, and Nova Micro and Lite. P1-009 moved the Bedrock `ping` model to `us.amazon.nova-micro-v1:0` (real gateway calls 411–737 ms) and the preview rebuilt at `7489540` (health 200, `db: ok`).
+
+H3, owner `extensa-io`: admin login, learner creation with shared AI access, and the learner's AI test through Bedrock on the `phase/1` preview, on desktop and Android. Reported as passing by `extensa-io` on 2026-12-15.
 
 ## Deviations from the spec and why
 
 - **Bedrock credentials are IAM access keys** (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`), not a Bedrock API key, by developer choice; the provider supports both. The env list in `AGENTS.md`, the P1-004 definition and the graph were updated (graph revision 2).
 - **Bring-your-own-key preview check not run.** Only the shared Bedrock account is used for the hackathon (decision by `extensa-io`, 2026-12-15). The feature ships unchanged. Verified instead: a fake OpenAI key reached the real OpenAI API and returned `502 provider_error` (OpenAI 401); key storage, encryption at rest, `last4`-only responses, isolation and the AI test with stubbed providers are covered by tests.
 - **`mongodb-client-encryption` needed two deployment fixes.** It is a root dependency so the bundle can resolve it (PR #39 review finding), and `api/index.ts` imports it statically so Vercel's file tracing ships it (P1-008); the driver loads it through an optional `require` that tracing does not follow.
+- **Bedrock `ping` model is Amazon Nova Micro, not Claude Haiku 5.5** (P1-009): the shared AWS account has no Marketplace subscription for Haiku 5.5. Nova rejects Anthropic's `output_config` option, so Bedrock no longer receives it.
 - **Coordination tooling changed mid-phase** (P1-007, graph revision 3): coordinator sign-off was removed where the tool's checks already protect other work. P1-007 is not a closeout prerequisite.
 - **`apiKeys` documents store `createdAt`**, not in the design table, because `ApiKeySummary` returns it.
 
 ## Decisions
 
-- `ping` models: OpenAI `gpt-6-luna` (reasoning off), Anthropic `claude-haiku-5-5` (effort low), Bedrock `us.anthropic.claude-haiku-5-5` (US cross-region inference profile; base IDs reject on-demand calls). Output budget 1024 tokens, so reasoning cannot consume the reply.
+- `ping` models: OpenAI `gpt-6-luna` (reasoning off), Anthropic `claude-haiku-5-5` (effort low), Bedrock `us.amazon.nova-micro-v1:0` (US cross-region inference profile; base IDs reject on-demand calls; changed from Claude Haiku 5.5 in P1-009). Output budget 1024 tokens, so reasoning cannot consume the reply.
 - Providers are created per call with every credential explicit: Bedrock gets `apiKey: ""` so a stray `AWS_BEARER_TOKEN_BEDROCK` cannot override IAM signing; OpenAI and Anthropic use fixed base URLs. Gateway errors carry reason, provider, model and HTTP status only. Defaults: one retry, 20 s timeout.
 - Key vault `encryption.__keyVault` (unique partial index on `keyAltNames`); the namespace is cluster-wide, so every environment on the cluster uses the same `CSFLE_LOCAL_MASTER_KEY`. The app's Atlas user needs `readWrite` on `encryption`.
 - The AI source on `/api/me` checks which keys exist without decrypting; decryption happens only inside the AI test call.
@@ -111,11 +115,12 @@ From the coordination ledger (`ledger.json`, coordination branch, revision `3157
 | P1-005 | #38 | mikikob-mongodb | GitHub approval by `extensa-io` on the final head |
 | P1-007 | #43 | extensa-io | GitHub approval by `nraboy` on the final head; one CodeRabbit minor finding declined on the thread |
 | P1-008 | #41 | extensa-io | Merged by the author before review; `nraboy` commented "Reviewed, LGTM" after the merge |
+| P1-009 | #46 | extensa-io | GitHub approval by `mikikob-mongodb` on the final head |
 | P1-201 | #37 | nraboy | GitHub approval by `mikikob-mongodb` on the final head; reconciled externally (no handoff recorded) |
 | P1-202 | #42 | nraboy | GitHub approval by `extensa-io` on the final head |
 | P1-203 | #44 | nraboy | GitHub approval by `mikikob-mongodb` on the final head |
 
-Exceptions to "verified human non-author review" to be accepted by the coordinator: P1-001, P1-002 and P1-003 have no GitHub approval (verbal or relayed approval, non-author merge); P1-008 was reviewed after the merge.
+Exceptions to "verified human non-author review": P1-001, P1-002 and P1-003 have no GitHub approval (verbal or relayed approval, non-author merge); P1-008 was reviewed after the merge. Coordinator `extensa-io` accepted them as satisfying the criterion on 2026-12-15.
 
 ## Dependency versions
 
@@ -127,13 +132,13 @@ Added in Phase 1 (npm): ai 7.1.5, @ai-sdk/amazon-bedrock 5.0.161, @ai-sdk/openai
 
 | Measure | Value |
 |---|---|
-| Vitest | 51 files, 743 tests, 8.3 s (local, `ed02cc6`) |
+| Vitest | 51 files, 743 tests, 8.3 s (local, `7489540`) |
 | pytest | 16 tests, 0.30 s |
 | Coordination tooling | 28 tests, 75 s (real temporary Git repositories) |
 | Full `pnpm check` | 25 s local |
 | Tests by step | 279 (Phase 0) → 425 (P1-001) → 475 (P1-003) → 635 (P1-004) → 743 (`ed02cc6`) |
 | Test files by package | contracts 9, db 7, ai 2, server 13, web 20 |
-| AI test, shared Bedrock, local with real credentials | 1242 ms |
+| AI test, shared Bedrock, real credentials | 1242 ms (Claude Haiku 5.5, local, before the subscription failure); 411–737 ms (Nova Micro, gateway, three calls) |
 | Preview `/api/health` | 1.23 s first request (cold start), then 0.19–0.28 s over five warm requests |
 
 ## Follow-ups
