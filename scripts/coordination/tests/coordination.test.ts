@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   apply,
+  coveredFiles,
   digest,
   overlaps,
+  ownsPath,
   type GitFacts,
   type Result,
 } from "../src/engine.js";
@@ -259,6 +261,55 @@ describe("external boundaries and resource grammar", () => {
       overlaps(exclusive("workspace-dependencies"), exclusive("ports")),
     ).toBe(false);
     expect(overlaps(exclusive("apps"), directory("apps"))).toBe(false);
+  });
+  it("covers the test files beside a reserved source file, for ownership and overlap", () => {
+    expect(coveredFiles("apps/web/src/layout/navigation.ts")).toEqual([
+      "apps/web/src/layout/navigation.ts",
+      "apps/web/src/layout/navigation.test.ts",
+      "apps/web/src/layout/navigation.test.tsx",
+    ]);
+    expect(coveredFiles("src/app.tsx")).toEqual([
+      "src/app.tsx",
+      "src/app.test.tsx",
+      "src/app.test.ts",
+    ]);
+    expect(coveredFiles("src/app.test.ts")).toEqual(["src/app.test.ts"]);
+    expect(coveredFiles("README.md")).toEqual(["README.md"]);
+    const nav = [file("apps/web/src/layout/navigation.ts")];
+    expect(ownsPath(nav, "apps/web/src/layout/navigation.test.ts")).toBe(true);
+    expect(ownsPath(nav, "apps/web/src/layout/app-layout.test.tsx")).toBe(
+      false,
+    );
+    expect(ownsPath(nav, "apps/web/src/layout/navigation.tsx")).toBe(false);
+    // Two tickets cannot hold a source file's test file at the same time.
+    expect(
+      overlaps(
+        file("apps/web/src/layout/navigation.ts"),
+        file("apps/web/src/layout/navigation.test.ts"),
+      ),
+    ).toBe(true);
+    expect(
+      overlaps(
+        file("apps/web/src/layout/navigation.ts"),
+        file("apps/web/src/layout/navigation.tsx"),
+      ),
+    ).toBe(true);
+    expect(overlaps(directory("tests"), file("src/navigation.ts"))).toBe(false);
+    expect(
+      overlaps(
+        directory("apps/web/src/layout"),
+        file("apps/web/src/layout.ts"),
+      ),
+    ).toBe(false);
+  });
+  it("reads ledgers written by tool 1.1.0 and 1.2.0", () => {
+    for (const toolVersion of ["1.1.0", "1.2.0"])
+      expect(configSchema.safeParse({ ...config, toolVersion }).success).toBe(
+        true,
+      );
+    expect(
+      configSchema.safeParse({ ...config, toolVersion: "1.0.0" }).success,
+    ).toBe(false);
   });
   it("validates every operation variant and rejects stale-state, malformed or extra inputs", () => {
     const valid: unknown[] = [
@@ -568,7 +619,7 @@ describe("real disposable Git transactions", () => {
       ).ok,
     ).toBe(false);
   });
-  it("blocks released existing work until coordinator confirms stopped session and disposition", async () => {
+  it("blocks released existing work until a teammate records the stopped session and disposition", async () => {
     const f = await fixture([definition("P0-001", [file("a")])]);
     unwrap(await f.a.execute(claim(f.base)));
     unwrap(
@@ -593,11 +644,15 @@ describe("real disposable Git transactions", () => {
       disposition:
         "Human confirmed old session stopped; remaining work will be continued",
     };
-    expect((await f.b.execute({ ...handoff, actor: "bob" })).ok).toBe(false);
-    unwrap(await f.c.execute(handoff));
+    expect(
+      (await f.b.execute({ ...handoff, operationId: "x", actor: "mallory" }))
+        .ok,
+    ).toBe(false);
+    // Any confirmed teammate records the disposition, not only the coordinator.
+    unwrap(await f.b.execute({ ...handoff, actor: "bob" }));
     unwrap(await f.b.execute(claim(f.base, "bob", "P0-001", "resumed")));
   });
-  it("holds exclusive resources and rejects conflicting extensions and unauthorized scope approval", async () => {
+  it("holds exclusive resources, rejects conflicting extensions, and lets owners extend their own claims", async () => {
     const f = await fixture([
       definition("P0-001", [file("a")]),
       definition("P0-002", [
@@ -631,8 +686,8 @@ describe("real disposable Git transactions", () => {
         await f.a.execute(
           owned("extend", "bad-approval", {
             resources: [file("b")],
-            approvedBy: "alice",
-            approvalEvidence: "Self approval",
+            approvedBy: "mallory",
+            approvalEvidence: "Unknown approver",
           }),
         )
       ).ok,
@@ -641,14 +696,24 @@ describe("real disposable Git transactions", () => {
       await f.a.execute(
         owned("extend", "extension", {
           resources: [file("b")],
-          approvedBy: "carol",
-          approvalEvidence: "Human scope approval",
+          approvedBy: "alice",
+          approvalEvidence: "Owner extension; no overlapping claim",
         }),
       ),
     );
-    expect(
-      unwrap(await f.c.inspect()).ledger.entries[0]?.claim?.resources,
-    ).toContainEqual(file("b"));
+    unwrap(
+      await f.a.execute(
+        owned("extend", "teammate-extension", {
+          resources: [file("c")],
+          approvedBy: "carol",
+          approvalEvidence: "Teammate scope approval",
+        }),
+      ),
+    );
+    const resources = unwrap(await f.c.inspect()).ledger.entries[0]?.claim
+      ?.resources;
+    expect(resources).toContainEqual(file("b"));
+    expect(resources).toContainEqual(file("c"));
   });
   it("rejects unavailable ledger, invalid definitions, unmerged dependencies, contract baselines, and incorrect checkout heads", async () => {
     const f = await fixture([
@@ -958,7 +1023,7 @@ describe("real disposable Git transactions", () => {
     expect(entry?.merge?.review.reviewer).toBe("carol");
     expect(entry?.claim).toBeNull();
   });
-  it("lets only the coordinator reconcile merges made outside the handoff flow, verifying the merge, review and ownership", async () => {
+  it("lets any confirmed developer reconcile merges made outside the handoff flow, verifying the merge, review and ownership", async () => {
     const f = await fixture([
       definition("P0-001", [file("a")]),
       definition("P0-002", [file("b"), file("c")]),
@@ -1004,7 +1069,7 @@ describe("real disposable Git transactions", () => {
       ...change,
     });
     expect(
-      (await f.a.execute(external("not-coordinator", { actor: "alice" }))).ok,
+      (await f.a.execute(external("not-a-developer", { actor: "mallory" }))).ok,
     ).toBe(false);
     expect(
       (
@@ -1035,7 +1100,8 @@ describe("real disposable Git transactions", () => {
       (await f.c.execute(external("stale-claim", { expectedClaimId: null })))
         .ok,
     ).toBe(false);
-    unwrap(await f.c.execute(external("merged")));
+    // The claim owner records their own merge, without the coordinator.
+    unwrap(await f.a.execute(external("merged", { actor: "alice" })));
     const merged = unwrap(await f.c.inspect()).ledger.entries[0];
     expect(merged?.status).toBe("merged");
     expect(merged?.claim).toBeNull();
@@ -1106,7 +1172,13 @@ describe("real disposable Git transactions", () => {
     ).toEqual(["c"]);
     expect((await f.c.execute(released("renamed", renamed))).ok).toBe(false);
     const owned2 = await mergeBranch("phase/0-p0-002-fix", { b: "fixed\n" });
-    unwrap(await f.c.execute(released("released-merged", owned2)));
+    // A teammate other than the coordinator records a released ticket's merge.
+    unwrap(
+      await f.a.execute({
+        ...(released("released-merged", owned2) as Record<string, unknown>),
+        actor: "alice",
+      }),
+    );
     const second = unwrap(await f.c.inspect()).ledger.entries[1];
     expect(second?.status).toBe("merged");
     expect(second?.blocker).toBeNull();
@@ -1197,6 +1269,96 @@ describe("real disposable Git transactions", () => {
     await run(f.remote, "update-ref", "refs/heads/coordination", commit);
     expect((await f.a.inspect()).ok).toBe(false);
     expect((await f.a.execute(claim(f.base))).ok).toBe(false);
+  });
+});
+
+describe("active ticket limit", () => {
+  it("lets a developer claim again once their ticket is in review, but not while one is in progress", async () => {
+    const head = "b".repeat(40);
+    const facts: GitFacts = {
+      integrationHead: head,
+      ancestor: () => Promise.resolve(true),
+      branchHead: () => Promise.resolve(null),
+      definitionVerified: () => Promise.resolve(true),
+      changedPaths: () => Promise.resolve([]),
+      mergeParents: () => Promise.resolve(null),
+    };
+    const first = definition("P0-001", [file("a")]);
+    const second = definition("P0-002", [file("b")]);
+    const claimOf = {
+      owner: "alice",
+      session: "alice-session",
+      claimId: "alice-claim",
+      branch: "phase/0-p0-001-test",
+      base: head,
+      head: "c".repeat(40),
+      claimedAt: at,
+      resources: first.resources,
+    };
+    const ledgerWith = (status: string) =>
+      ledgerSchema.parse({
+        config,
+        entries: [
+          {
+            definition: first,
+            status,
+            claim: claimOf,
+            blocker: null,
+            handoff:
+              status === "ready for review"
+                ? {
+                    head: "c".repeat(40),
+                    base: head,
+                    pr: "https://example.com/pr/1",
+                    reviewer: "bob",
+                    checks: ["Gate passed"],
+                    evidence: "PR open",
+                  }
+                : null,
+            merge: null,
+          },
+          {
+            definition: second,
+            status: "pending",
+            claim: null,
+            blocker: null,
+            handoff: null,
+            merge: null,
+          },
+        ],
+        history: [],
+      });
+    const next = operationSchema.parse({
+      command: "claim",
+      operationId: "claim-second",
+      actor: "alice",
+      ticket: "P0-002",
+      session: "alice-session-2",
+      claimId: "alice-claim-2",
+      branch: "phase/0-p0-002-test",
+      workingHead: head,
+    });
+    expect((await apply(ledgerWith("in progress"), next, facts, at)).ok).toBe(
+      false,
+    );
+    const claimed = await apply(
+      ledgerWith("ready for review"),
+      next,
+      facts,
+      at,
+    );
+    expect(claimed.ok && claimed.value.ticket).toBe("P0-002");
+    // Session and claim IDs stay unique across every claim.
+    expect(
+      (
+        await apply(
+          ledgerWith("ready for review"),
+          { ...next, operationId: "reuse", session: "alice-session" },
+          facts,
+          at,
+        )
+      ).ok,
+    ).toBe(false);
   });
 });
 
