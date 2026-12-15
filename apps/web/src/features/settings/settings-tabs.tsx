@@ -22,5 +22,9 @@ export const settingsChildRoutes: RouteObject[] = [
     index: true,
     element: <Navigate to={firstTab?.id ?? "profile"} replace />,
   },
-  ...settingsTabs.map((tab) => ({ path: tab.id, element: tab.element })),
+  ...settingsTabs.map((tab) => ({
+    path: tab.id,
+    element: tab.element,
+    handle: { tab: tab.id },
+  })),
 ];

@@ -1,5 +1,8 @@
 import {
   aiTestPath,
+  aiTestResultSchema,
+  apiErrorSchema,
+  apiKeySummarySchema,
   errorHttpStatus,
   apiKeyPath,
   apiKeysPath,
@@ -9,15 +12,21 @@ import {
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { putMockKey, setMockSharedKey, sourceFor } from "@/mocks/account-store";
 import { ok } from "@parlot/contracts";
-import { meAdmin } from "@parlot/contracts/fixtures";
+import { meAdmin, meLearnerShared } from "@parlot/contracts/fixtures";
 import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
 import { meKeys } from "@/features/auth/me-keys";
 import { mockErrorBodies } from "@/mocks/fixtures/auth";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
+
+afterEach(() => {
+  // Toasts live in a module-level store; clear them so tests do not see each other's.
+  toast.dismiss();
+});
 
 const secret = "sk-test-SECRETSECRETSECRET-9f8e";
 
@@ -33,6 +42,25 @@ async function typeKey(provider: "OpenAI" | "Anthropic", value: string) {
     value,
   );
 }
+
+/** A response the test releases itself, so pending states never depend on timing. */
+function deferred() {
+  let release: () => void = () => undefined;
+  let started: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const whenStarted = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  return { gate, release, started, whenStarted };
+}
+
+const validationError = (message: string) =>
+  apiErrorSchema.parse({ code: "validation_error", message });
+
+const keySummary = (last4: string, createdAt: string) =>
+  apiKeySummarySchema.parse({ provider: "openai", last4, createdAt });
 
 function storageDump(): string {
   return JSON.stringify([
@@ -64,7 +92,7 @@ describe("settings routes and tabs", () => {
     expect(profile).toHaveAttribute("aria-selected", "true");
   });
 
-  it.each(["/settings/ai/", "/settings/AI"])(
+  it.each(["/settings/ai/", "/settings/AI", "/settings/%61i"])(
     "selects the AI tab for the accepted path variant %s",
     async (path) => {
       renderApp(path);
@@ -112,10 +140,8 @@ describe("profile tab", () => {
         return HttpResponse.json(
           meResponseSchema.parse({
             user: {
-              id: "665f1c2e8a3b4c5d6e7f8a01",
-              email: "lea@parlot.test",
+              ...meLearnerShared.user,
               displayName: "Lea Reader",
-              role: "learner",
             },
             ai: { source: "shared" },
           }),
@@ -162,10 +188,9 @@ describe("profile tab", () => {
   it("shows a backend validation message beside the field and focuses it", async () => {
     server.use(
       http.patch(mePath, () =>
-        HttpResponse.json(
-          { code: "validation_error", message: "That name isn't allowed." },
-          { status: 400 },
-        ),
+        HttpResponse.json(validationError("That name isn't allowed."), {
+          status: 400,
+        }),
       ),
     );
     renderApp("/settings/profile");
@@ -206,21 +231,17 @@ describe("profile and session changes", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("admin@parlot.test");
   });
 
-  it("ignores a profile save that finishes after the session changed", async () => {
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+  it("ignores a profile save that finishes after the session changed, and says nothing", async () => {
+    const patch = deferred();
     server.use(
       http.patch(mePath, async () => {
-        await gate;
+        patch.started();
+        await patch.gate;
         return HttpResponse.json(
           meResponseSchema.parse({
             user: {
-              id: "665f1c2e8a3b4c5d6e7f8a01",
-              email: "lea@parlot.test",
+              ...meLearnerShared.user,
               displayName: "Late Name",
-              role: "learner",
             },
             ai: { source: "shared" },
           }),
@@ -231,11 +252,12 @@ describe("profile and session changes", () => {
     const name = await screen.findByLabelText("Display name");
     await userEvent.type(name, "x");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await patch.whenStarted;
     // Another account takes over before the response arrives.
     markSignedOut();
     markSignedIn();
     queryClient.setQueryData(meKeys.all, ok(meAdmin));
-    release();
+    patch.release();
     // Wait for the late PATCH itself to finish, not just for the button state.
     await waitFor(() => {
       const mutations = queryClient.getMutationCache().getAll();
@@ -247,6 +269,36 @@ describe("profile and session changes", () => {
       value: { user: { displayName: string } };
     }>(meKeys.all);
     expect(me?.value.user.displayName).toBe("Ada Admin");
+    expect(screen.queryByText("Your profile is saved.")).toBeNull();
+    expect(screen.queryByText(/couldn't save your changes/)).toBeNull();
+  });
+
+  it("drops the previous account's cached data when a save returns a different account", async () => {
+    // The cookie was switched in another tab: this tab still shows the learner,
+    // but the server answers the PATCH as the admin.
+    server.use(
+      http.patch(mePath, () =>
+        HttpResponse.json(
+          meResponseSchema.parse({
+            user: { ...meAdmin.user, displayName: "Ada Renamed" },
+            ai: meAdmin.ai,
+          }),
+        ),
+      ),
+    );
+    const { queryClient } = renderApp("/settings/profile");
+    queryClient.setQueryData(
+      ["ai-access", "keys"],
+      [keySummary("old1", "2026-12-14T09:30:00.000Z")],
+    );
+    const name = await screen.findByLabelText("Display name");
+    await userEvent.type(name, "x");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Email")).toHaveValue("admin@parlot.test");
+    });
+    expect(queryClient.getQueryData(["ai-access", "keys"])).toBeUndefined();
+    expect(screen.queryByText("Your profile is saved.")).toBeNull();
   });
 });
 
@@ -370,10 +422,9 @@ describe("API key cards", () => {
   it("shows the backend message beside the field and keeps the key out of the DOM text", async () => {
     server.use(
       http.put(apiKeyPath("openai"), () =>
-        HttpResponse.json(
-          { code: "validation_error", message: "That key isn't valid." },
-          { status: 400 },
-        ),
+        HttpResponse.json(validationError("That key isn't valid."), {
+          status: 400,
+        }),
       ),
     );
     await openAi();
@@ -440,14 +491,14 @@ describe("API key cards", () => {
   });
 
   it("keeps the key field read-only while a save is pending", async () => {
+    const put = deferred();
     server.use(
       http.put(apiKeyPath("openai"), async () => {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        return HttpResponse.json({
-          provider: "openai",
-          last4: "9f8e",
-          createdAt: "2026-12-14T09:30:00.000Z",
-        });
+        put.started();
+        await put.gate;
+        return HttpResponse.json(
+          keySummary("9f8e", "2026-12-14T09:30:00.000Z"),
+        );
       }),
     );
     await openAi();
@@ -455,8 +506,10 @@ describe("API key cards", () => {
     await userEvent.click(
       screen.getAllByRole("button", { name: "Add key" })[0] as HTMLElement,
     );
+    await put.whenStarted;
     const input = await screen.findByLabelText("OpenAI API key");
     expect(input).toHaveAttribute("readonly");
+    put.release();
     await waitFor(() => {
       expect(input).not.toHaveAttribute("readonly");
     });
@@ -464,14 +517,14 @@ describe("API key cards", () => {
 
   it("keeps Cancel and Delete unavailable while a replacement is saving", async () => {
     putMockKey("learner", "openai", "old1");
+    const put = deferred();
     server.use(
       http.put(apiKeyPath("openai"), async () => {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        return HttpResponse.json({
-          provider: "openai",
-          last4: "9f8e",
-          createdAt: "2026-12-15T10:00:00.000Z",
-        });
+        put.started();
+        await put.gate;
+        return HttpResponse.json(
+          keySummary("9f8e", "2026-12-15T10:00:00.000Z"),
+        );
       }),
     );
     await openAi();
@@ -480,7 +533,9 @@ describe("API key cards", () => {
     );
     await typeKey("OpenAI", secret);
     await userEvent.click(screen.getByRole("button", { name: "Replace key" }));
+    await put.whenStarted;
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    put.release();
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     });
@@ -594,27 +649,28 @@ describe("Test AI access", () => {
   it("discards a test result that arrives after the keys changed", async () => {
     putMockKey("learner", "openai", "abcd");
     setMockSharedKey("learner", false);
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const post = deferred();
     server.use(
       http.post(aiTestPath, async () => {
-        await gate;
-        return HttpResponse.json({
-          ok: true,
-          source: "byok",
-          provider: "openai",
-          model: "gpt-6-luna",
-          latencyMs: 5,
-        });
+        post.started();
+        await post.gate;
+        return HttpResponse.json(
+          aiTestResultSchema.parse({
+            ok: true,
+            source: "byok",
+            provider: "openai",
+            model: "gpt-6-luna",
+            latencyMs: 5,
+          }),
+        );
       }),
     );
-    await openAi();
+    const { queryClient } = await openAi();
     await screen.findByText("Key ending in ••••abcd");
     await userEvent.click(
       screen.getByRole("button", { name: "Test AI access" }),
     );
+    await post.whenStarted;
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
@@ -622,8 +678,16 @@ describe("Test AI access", () => {
       }),
     );
     await screen.findByText("No AI access yet");
-    release();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    post.release();
+    // The original test request finishes with a parsed success...
+    await waitFor(() => {
+      const finished = queryClient
+        .getMutationCache()
+        .getAll()
+        .find((m) => m.state.status === "success");
+      expect(finished?.state.data).toMatchObject({ ok: true });
+    });
+    // ...and it is not shown for the new configuration.
     expect(screen.queryByText("AI access works.")).toBeNull();
   });
 
@@ -673,23 +737,29 @@ describe("Test AI access", () => {
   });
 
   it("shows a loading state while the test runs", async () => {
+    const post = deferred();
     server.use(
       http.post(aiTestPath, async () => {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return HttpResponse.json({
-          ok: true,
-          source: "shared",
-          provider: "bedrock",
-          model: "m",
-          latencyMs: 1,
-        });
+        post.started();
+        await post.gate;
+        return HttpResponse.json(
+          aiTestResultSchema.parse({
+            ok: true,
+            source: "shared",
+            provider: "bedrock",
+            model: "m",
+            latencyMs: 1,
+          }),
+        );
       }),
     );
     await openAi();
     await userEvent.click(
       await screen.findByRole("button", { name: "Test AI access" }),
     );
+    await post.whenStarted;
     expect(screen.getByRole("button", { name: "Testing…" })).toBeDisabled();
+    post.release();
     await screen.findByText("AI access works.");
   });
 });

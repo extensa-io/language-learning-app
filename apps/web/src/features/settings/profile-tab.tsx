@@ -29,18 +29,18 @@ function ProfileForm({
   });
 
   const onSubmit = handleSubmit(async (values) => {
-    const result = await update.mutateAsync(values);
-    if (result.ok) {
-      reset({ displayName: result.value.user.displayName });
+    const outcome = await update.mutateAsync(values);
+    if (outcome.kind === "saved") {
+      reset({ displayName: outcome.me.user.displayName });
       toast.success("Your profile is saved.");
-    } else if (result.error.code === "validation_error") {
-      setError(
-        "displayName",
-        { message: result.error.message },
-        { shouldFocus: true },
-      );
-    } else {
-      toast.error("We couldn't save your changes. Please try again.");
+    } else if (outcome.kind === "failed") {
+      if (outcome.error.code === "validation_error")
+        setError(
+          "displayName",
+          { message: outcome.error.message },
+          { shouldFocus: true },
+        );
+      else toast.error("We couldn't save your changes. Please try again.");
     }
   });
 

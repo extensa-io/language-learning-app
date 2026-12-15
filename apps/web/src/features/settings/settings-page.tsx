@@ -1,14 +1,19 @@
-import { matchPath, Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, useMatches, useNavigate } from "react-router";
+import { z } from "zod";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { settingsTabs } from "./settings-tabs";
 
+const tabHandleSchema = z.object({ tab: z.string() });
+
 export function SettingsPage() {
-  const location = useLocation();
   const navigate = useNavigate();
-  const active =
-    settingsTabs.find((tab) =>
-      matchPath(`/settings/${tab.id}`, location.pathname),
-    )?.id ?? settingsTabs[0]?.id;
+  // The router already decided which child matched (case, trailing slash and
+  // percent-encoding included); read the tab from it instead of the URL text.
+  const matches = useMatches();
+  const tabMatch = matches
+    .map((match) => tabHandleSchema.safeParse(match.handle))
+    .findLast((parsed) => parsed.success);
+  const active = tabMatch?.success ? tabMatch.data.tab : settingsTabs[0]?.id;
 
   return (
     <section className="space-y-6">
