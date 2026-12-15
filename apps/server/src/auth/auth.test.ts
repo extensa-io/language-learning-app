@@ -371,7 +371,8 @@ describe(`POST ${logoutPath}`, () => {
 });
 
 describe("admin plugin", () => {
-  const adminUrl = "/api/admin/users";
+  // An unknown admin path: the guards run before the plugin's 404.
+  const adminUrl = "/api/admin/unknown";
 
   it("rejects requests without a session", async () => {
     const response = await makeApp().inject({ method: "GET", url: adminUrl });
@@ -391,7 +392,7 @@ describe("admin plugin", () => {
     expect(response.json()).toMatchObject({ code: "forbidden" });
   });
 
-  it("lets admins through to the (empty) plugin", async () => {
+  it("lets admins through to the plugin's 404 for unknown paths", async () => {
     const app = makeApp();
     const response = await app.inject({
       method: "GET",
