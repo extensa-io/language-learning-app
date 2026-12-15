@@ -8,6 +8,7 @@ import {
   type LexemeDocument,
 } from "@parlot/db";
 import { randomBytes } from "node:crypto";
+import { ObjectId } from "mongodb";
 import {
   createLearnTestContext,
   errorAnswer,
@@ -140,11 +141,14 @@ describe("gloss filler", () => {
     expect([...glosses.values()]).toStrictEqual([null]);
   });
 
-  it("keeps lemmas the model skipped as null", async () => {
+  it("keeps lemmas the model skipped as null and ignores lemmas it was not asked", async () => {
     const user = await ctx.createUser("gloss-partial@parlot.test", {
       sharedKeyEnabled: true,
     });
-    answer([{ lemma: "uno", pos: "DET", gloss: "a, one" }]);
+    answer([
+      { lemma: "uno", pos: "DET", gloss: "a, one" },
+      { lemma: "ser", pos: "AUX", gloss: "to be" },
+    ]);
     const words = await spanish("uno", "de");
     const glosses = await filler.fill(user, words);
     const byLemma = new Map(
@@ -156,5 +160,23 @@ describe("gloss filler", () => {
         ["uno", "a, one"],
       ]),
     );
+    const [ser] = await spanish("ser");
+    expect(ser?.glosses).toStrictEqual({});
+  });
+
+  it("generates glosses for one language per call", async () => {
+    const user = await ctx.createUser("gloss-mixed@parlot.test", {
+      sharedKeyEnabled: true,
+    });
+    const [casa] = await spanish("casa");
+    if (casa === undefined) throw new Error("missing casa");
+    const french = { ...casa, _id: new ObjectId(), language: "fr-FR" };
+    answer([{ lemma: "casa", pos: "NOUN", gloss: "house" }]);
+
+    const glosses = await filler.fill(user, [casa, french]);
+
+    expect(provider.calls).toHaveLength(1);
+    expect(glosses.get(casa._id.toHexString())).toBe("house");
+    expect(glosses.get(french._id.toHexString())).toBeNull();
   });
 });

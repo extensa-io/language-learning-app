@@ -70,7 +70,8 @@ export const createLearnerItemsRepository = (db: Db) => {
         updatedAt: now,
       });
       try {
-        await items.insertOne({ ...item });
+        // A new ts-fsrs card has `last_review: undefined`; store it as absent, not null.
+        await items.insertOne({ ...item }, { ignoreUndefined: true });
         return { ok: true, value: item };
       } catch (error) {
         if (
@@ -120,7 +121,7 @@ export const createLearnerItemsRepository = (db: Db) => {
       const doc = await items.findOneAndUpdate(
         { _id: id, userId },
         { $set: { fsrs: fsrsCardSchema.parse(fsrs), updatedAt: new Date() } },
-        { returnDocument: "after" },
+        { returnDocument: "after", ignoreUndefined: true },
       );
       return doc === null ? null : parseItem(doc);
     },

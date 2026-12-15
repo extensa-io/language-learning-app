@@ -123,6 +123,28 @@ describe("lemmatizer client", () => {
     });
   });
 
+  it("keeps a status failure when the error body cannot be cancelled", async () => {
+    const errored = createLemmatizerClient({
+      url: baseUrl,
+      token,
+      fetch: () =>
+        Promise.resolve(
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new Error("broken body"));
+              },
+            }),
+            { status: 503 },
+          ),
+        ),
+    });
+    expect(await errored.lemmatize("es-ES", "Hola")).toStrictEqual({
+      ok: false,
+      error: { code: "lemmatizer_unavailable", reason: "status", status: 503 },
+    });
+  });
+
   it("fails when the lemmatizer is unreachable", async () => {
     const unreachable = createLemmatizerClient({
       url: "http://127.0.0.1:9",

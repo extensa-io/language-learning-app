@@ -4,7 +4,11 @@ import { lemmaValueSchema } from "./lexemes.ts";
 
 export const articleAnalysesCollection = "articleAnalyses";
 
-/** sha256 of the normalized text, as 64 lowercase hex characters. */
+/**
+ * sha256 of the language code, a newline and the normalized text, as 64 lowercase
+ * hex characters. Including the language keeps identical text in two languages
+ * from sharing an analysis.
+ */
 export const contentHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
 const spanShape = {

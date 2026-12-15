@@ -73,7 +73,8 @@ export const createLemmatizerClient = (
         return failure(signal.aborted ? "timeout" : "network");
       }
       if (response.status !== 200) {
-        await response.body?.cancel();
+        // Release the connection; an already-errored body must not escape.
+        await response.body?.cancel().catch(() => undefined);
         return failure("status", response.status);
       }
       let json: unknown;

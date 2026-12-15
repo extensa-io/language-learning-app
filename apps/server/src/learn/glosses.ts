@@ -24,9 +24,11 @@ export type GlossFailureLog = (detail: {
 
 export type GlossFiller = {
   /**
-   * English glosses for `lexemes` by lexeme id (hex). Missing glosses are generated
-   * in one gateway call with the user's key source and cached on the shared lexeme.
-   * When the gateway cannot answer, those glosses are `null`; nothing throws.
+   * English glosses for `lexemes` by lexeme id (hex). Missing glosses of one
+   * language (the first lexeme's) are generated in one gateway call with the user's
+   * key source and cached on the shared lexeme. When the gateway cannot answer, or
+   * a lemma is missing from its answer, that gloss is `null` and the call still
+   * succeeds. Database failures propagate.
    */
   readonly fill: (
     user: UserDocument,
@@ -49,8 +51,10 @@ export const createGlossFiller = (deps: GlossFillerDeps): GlossFiller => ({
     const first = missing[0];
     if (first === undefined) return glosses;
 
-    // One batch per call; a queue never asks for more than the batch size.
-    const batch = missing.slice(0, glossBatchMax);
+    // One language and one batch per call; callers pass a single language's words.
+    const batch = missing
+      .filter((lexeme) => lexeme.language === first.language)
+      .slice(0, glossBatchMax);
     const result = await deps.gateway.gloss(
       {
         userKeys: await deps.apiKeys.decryptedKeys(user._id),

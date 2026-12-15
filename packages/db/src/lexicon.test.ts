@@ -99,6 +99,10 @@ describe("importLexicon", () => {
 
   it("updates rank and band but keeps a cached gloss", async () => {
     const lexemes = ctx.db.collection(lexemesCollection);
+    await importLexicon(ctx.db, {
+      language: "es-ES",
+      entries: [{ lemma: "tener", pos: "VERB", rank: 2, cefrBand: "A1" }],
+    });
     await lexemes.updateOne(
       { language: "es-ES", lemma: "tener", pos: "VERB" },
       {

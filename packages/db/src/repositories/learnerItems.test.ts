@@ -32,6 +32,26 @@ describe("learner items repository", () => {
     });
   });
 
+  it("stores a new ts-fsrs card whose last_review is undefined", async () => {
+    const userId = new ObjectId();
+    const lexemeId = new ObjectId();
+    const created = await items.createForLexeme(userId, {
+      language: "es-ES",
+      lexemeId,
+      source: "review",
+      fsrs: { ...newCard(), last_review: undefined },
+    });
+    expect(created.ok).toBe(true);
+    const [found] = await items.findByLexemeIds(userId, "es-ES", [lexemeId]);
+    expect(found?.fsrs).toStrictEqual(newCard());
+    if (!created.ok) return;
+    const updated = await items.updateCard(userId, created.value._id, {
+      ...newCard(),
+      last_review: undefined,
+    });
+    expect(updated?.fsrs).toStrictEqual(newCard());
+  });
+
   it("returns the existing item on a duplicate create", async () => {
     const userId = new ObjectId();
     const lexemeId = new ObjectId();
