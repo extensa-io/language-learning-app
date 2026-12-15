@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { closeClients, getClient } from "./client.ts";
+import {
+  ensureKeyVault,
+  localMasterKeySchema,
+  type EnsureKeyVaultResult,
+} from "./encryption.ts";
 import { applyIndexes, type ApplyIndexesSummary } from "./indexes.ts";
 import { mongoUriSchema } from "./uri.ts";
 
 const migrateEnvSchema = z.object({
   MONGODB_URI: mongoUriSchema,
   MONGODB_DB: z.string().regex(/^[A-Za-z0-9_-]{1,63}$/),
+  CSFLE_LOCAL_MASTER_KEY: localMasterKeySchema,
 });
 
 export type MigrateEnv = z.infer<typeof migrateEnvSchema>;
@@ -28,12 +34,32 @@ export const parseMigrateEnv = (
   };
 };
 
-/** Applies the index registry to the configured database and closes the client. */
+export type MigrationSummary = ApplyIndexesSummary & EnsureKeyVaultResult;
+
+export type MigrationOptions = {
+  /** Key vault namespace; tests use a unique one. Defaults to `encryption.__keyVault`. */
+  readonly keyVaultNamespace?: string;
+};
+
+/**
+ * Applies the index registry, prepares the key vault and its `byok` data key, and
+ * closes the client.
+ */
 export const runMigration = async (
   env: MigrateEnv,
-): Promise<ApplyIndexesSummary> => {
+  options: MigrationOptions = {},
+): Promise<MigrationSummary> => {
   try {
-    return await applyIndexes(getClient(env.MONGODB_URI).db(env.MONGODB_DB));
+    const client = getClient(env.MONGODB_URI);
+    const indexes = await applyIndexes(client.db(env.MONGODB_DB));
+    const vault = await ensureKeyVault({
+      client,
+      masterKey: env.CSFLE_LOCAL_MASTER_KEY,
+      ...(options.keyVaultNamespace === undefined
+        ? {}
+        : { keyVaultNamespace: options.keyVaultNamespace }),
+    });
+    return { ...indexes, ...vault };
   } finally {
     await closeClients();
   }

@@ -1,4 +1,5 @@
 import type { Db, IndexDescription } from "mongodb";
+import { apiKeysCollection } from "./schemas/apiKeys.ts";
 import { usersCollection } from "./schemas/users.ts";
 
 /** Indexes for one collection, applied by `pnpm db:migrate`, never at request time. */
@@ -12,6 +13,16 @@ export const indexRegistry: readonly CollectionIndexes[] = [
   {
     collection: usersCollection,
     indexes: [{ key: { email: 1 }, name: "email_1", unique: true }],
+  },
+  {
+    collection: apiKeysCollection,
+    indexes: [
+      {
+        key: { userId: 1, provider: 1 },
+        name: "userId_1_provider_1",
+        unique: true,
+      },
+    ],
   },
 ];
 

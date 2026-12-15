@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { envErrorMessage, parseEnv } from "./env.ts";
 
 const secret = "s3cret-value-never-logged";
+const masterKey = randomBytes(96);
 
 const valid = {
   MONGODB_URI: `mongodb://app:${secret}@localhost:27017/?directConnection=true`,
@@ -10,8 +12,14 @@ const valid = {
   LEMMATIZER_URL: "http://localhost:8001",
   LEMMATIZER_TOKEN: secret,
   SESSION_SECRET: `${secret}-padded-to-32-chars`,
+  CSFLE_LOCAL_MASTER_KEY: masterKey.toString("base64"),
+  AWS_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
+  AWS_SECRET_ACCESS_KEY: `${secret}-aws-secret-access-key`,
+  AWS_REGION: "us-east-1",
   LOG_LEVEL: "info",
 };
+
+const parsedValid = { ...valid, CSFLE_LOCAL_MASTER_KEY: masterKey };
 
 const without = (name: keyof typeof valid) => {
   const copy: Record<string, string> = { ...valid };
@@ -22,7 +30,7 @@ const without = (name: keyof typeof valid) => {
 
 describe("parseEnv", () => {
   it("accepts a valid environment", () => {
-    expect(parseEnv(valid)).toStrictEqual({ ok: true, value: valid });
+    expect(parseEnv(valid)).toStrictEqual({ ok: true, value: parsedValid });
   });
 
   it("defaults LOG_LEVEL to info", () => {
@@ -37,6 +45,10 @@ describe("parseEnv", () => {
     "LEMMATIZER_URL",
     "LEMMATIZER_TOKEN",
     "SESSION_SECRET",
+    "CSFLE_LOCAL_MASTER_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_REGION",
   ] as const)("fails when %s is missing", (name) => {
     expect(parseEnv(without(name))).toStrictEqual({
       ok: false,
@@ -55,6 +67,12 @@ describe("parseEnv", () => {
     ["LEMMATIZER_TOKEN", ""],
     ["SESSION_SECRET", secret],
     ["LOG_LEVEL", `loud-${secret}`],
+    ["CSFLE_LOCAL_MASTER_KEY", Buffer.from(secret).toString("base64")],
+    ["CSFLE_LOCAL_MASTER_KEY", `${secret} not base64`],
+    ["AWS_ACCESS_KEY_ID", "short"],
+    ["AWS_SECRET_ACCESS_KEY", ""],
+    ["AWS_REGION", `us-${secret}`],
+    ["AWS_REGION", "US-EAST-1"],
   ] as const)("fails when %s is malformed", (name, value) => {
     expect(parseEnv({ ...valid, [name]: value })).toStrictEqual({
       ok: false,
@@ -92,7 +110,7 @@ describe("parseEnv", () => {
     const message = envErrorMessage(result.error);
     expect(message).not.toContain(secret);
     expect(message).toBe(
-      "Missing or invalid environment variables: MONGODB_URI, MONGODB_DB, APP_ORIGIN, LEMMATIZER_URL, LEMMATIZER_TOKEN, SESSION_SECRET, LOG_LEVEL",
+      "Missing or invalid environment variables: MONGODB_URI, MONGODB_DB, APP_ORIGIN, LEMMATIZER_URL, LEMMATIZER_TOKEN, SESSION_SECRET, CSFLE_LOCAL_MASTER_KEY, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, LOG_LEVEL",
     );
   });
 });
