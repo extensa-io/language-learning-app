@@ -1,4 +1,5 @@
 import type { Rating, ReviewCard } from "@parlot/contracts";
+import { useId } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { partOfSpeechLabel, ratings } from "./ratings";
@@ -25,9 +26,10 @@ export function Flashcard({
   revealRef: React.Ref<HTMLButtonElement>;
   ratingRef: React.Ref<HTMLButtonElement>;
 }) {
+  const wordId = useId();
   return (
     <div className="space-y-6 rounded-xl border bg-card p-6 text-center shadow-sm">
-      <div className="space-y-1">
+      <div id={wordId} className="space-y-1">
         <p className="reading mx-auto text-4xl font-semibold" lang={language}>
           {card.lemma}
         </p>
@@ -85,6 +87,7 @@ export function Flashcard({
       ) : (
         <Button
           ref={revealRef}
+          aria-describedby={wordId}
           size="lg"
           className="min-h-11"
           onClick={onReveal}

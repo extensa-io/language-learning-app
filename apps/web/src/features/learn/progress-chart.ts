@@ -17,13 +17,13 @@ export function formatDay(day: string, style: "short" | "long"): string {
   }).format(instant);
 }
 
-export function chartBars(progress: ProgressSummary): Bar[] {
-  const lastIndex = progress.reviewsLast7Days.length - 1;
-  return progress.reviewsLast7Days.map(({ day, count }, position) => ({
+/** Only the entry for the current UTC day is highlighted, so a stale payload never labels yesterday "Today". */
+export function chartBars(progress: ProgressSummary, today: string): Bar[] {
+  return progress.reviewsLast7Days.map(({ day, count }) => ({
     key: day,
     label: formatDay(day, "short"),
     description: formatDay(day, "long"),
     value: count,
-    highlight: position === lastIndex,
+    highlight: day === today,
   }));
 }

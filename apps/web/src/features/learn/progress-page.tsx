@@ -1,11 +1,15 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart } from "./bar-chart";
 import { useLearnLanguage } from "./learn-context";
 import { LoadError } from "./load-error";
+import { learnKeys } from "./learn-keys";
 import { chartBars } from "./progress-chart";
 import { useProgress } from "./use-progress";
+import { useUtcToday } from "./utc-day";
 
 function Tile({
   label,
@@ -29,6 +33,13 @@ function Tile({
 export function ProgressPage() {
   const language = useLearnLanguage();
   const { progress, isLoading, error, retry } = useProgress(language);
+  const queryClient = useQueryClient();
+  const refreshForNewDay = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: learnKeys.progress(language),
+    });
+  }, [queryClient, language]);
+  const today = useUtcToday(refreshForNewDay);
 
   if (isLoading)
     return (
@@ -99,7 +110,7 @@ export function ProgressPage() {
             title="Reviews in the last 7 days"
             summary={`${String(reviews)} ${reviews === 1 ? "review" : "reviews"} in the last 7 days`}
             valueLabel="Reviews"
-            bars={chartBars(progress)}
+            bars={chartBars(progress, today)}
           />
         </>
       )}

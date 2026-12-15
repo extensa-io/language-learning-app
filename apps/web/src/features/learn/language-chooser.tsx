@@ -24,25 +24,26 @@ export function LanguageChooser({
     enroll.reset();
   };
 
-  const confirm = (language: LanguageSummary, level: CefrLevel) => {
+  // Completion runs from this promise, not from per-call callbacks: those are dropped
+  // when Home re-renders without this chooser (for example once the enrollment list
+  // refreshes), which would skip the navigation.
+  const confirm = async (language: LanguageSummary, level: CefrLevel) => {
     setError(null);
-    enroll.mutate(
-      { language: language.code, level },
-      {
-        onSuccess: (enrollment) => {
-          void navigate(`/learn/${enrollment.language}/review`);
-        },
-        onError: (cause) => {
-          const failure = failureOf(cause);
-          const message =
-            failure?.code === "conflict"
-              ? `You're already learning ${language.name}.`
-              : (failure?.message ?? "Something went wrong. Please try again.");
-          setError(message);
-          toast.error(message);
-        },
-      },
-    );
+    try {
+      const enrollment = await enroll.mutateAsync({
+        language: language.code,
+        level,
+      });
+      void navigate(`/learn/${enrollment.language}/review`);
+    } catch (cause) {
+      const failure = failureOf(cause);
+      const message =
+        failure?.code === "conflict"
+          ? `You're already learning ${language.name}.`
+          : (failure?.message ?? "Something went wrong. Please try again.");
+      setError(message);
+      toast.error(message);
+    }
   };
 
   return (
@@ -72,7 +73,7 @@ export function LanguageChooser({
           pending={enroll.isPending}
           error={error}
           onConfirm={(level) => {
-            confirm(chosen, level);
+            void confirm(chosen, level);
           }}
           onClose={close}
         />

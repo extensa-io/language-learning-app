@@ -1,7 +1,7 @@
 import type { Rating, ReviewAnswer, ReviewCard } from "@parlot/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useBlocker } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,7 +77,7 @@ function CaughtUp() {
  * One session over a fixed list of cards. Each rating is sent at once and the next
  * card shows without waiting. A failed send is not retried on its own, because the
  * server may have saved it before the response was lost; it is surfaced with a retry
- * button instead, and Exit stays hidden while answers are unsaved.
+ * button instead, and leaving the page while answers are unsaved asks first.
  */
 function ReviewSession({
   language,
@@ -172,29 +172,78 @@ function ReviewSession({
     for (const answer of batch) void deliver(answer);
   };
 
+  const unsaved = pending > 0 || failed.length > 0;
+  // Leaving unmounts the session and its list of unsaved answers, so ask first.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      unsaved && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [unsaved]);
+
+  const leaveGuard =
+    blocker.state === "blocked" ? (
+      <div role="alert" className="space-y-3 rounded-lg border p-4">
+        <p>
+          {failed.length > 0
+            ? "Some answers haven't been saved. If you leave now, they will be lost."
+            : "Your answers are still being saved. If you leave now, a failure would go unnoticed."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            onClick={() => {
+              blocker.reset();
+            }}
+          >
+            Stay
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              blocker.proceed();
+            }}
+          >
+            Leave anyway
+          </Button>
+        </div>
+      </div>
+    ) : null;
+
   if (current === undefined)
     return (
-      <Summary
-        language={language}
-        total={total}
-        tally={tally}
-        pending={pending}
-        failed={failed.length}
-        onRetry={retryFailed}
-      />
+      <div className="space-y-4">
+        {leaveGuard}
+        <Summary
+          language={language}
+          total={total}
+          tally={tally}
+          pending={pending}
+          failed={failed.length}
+          onRetry={retryFailed}
+        />
+      </div>
     );
 
   return (
     <section className="mx-auto max-w-xl space-y-4">
+      {leaveGuard}
       <div className="flex items-center justify-between gap-3">
         <p role="status" className="text-sm text-muted-foreground">
           Card {index + 1} of {total}
         </p>
-        {pending === 0 && failed.length === 0 && (
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/">Exit</Link>
-          </Button>
-        )}
+        <Button asChild variant="ghost" size="sm">
+          <Link to="/">Exit</Link>
+        </Button>
       </div>
       <Progress value={index} max={total} aria-label="Review progress" />
       {failed.length > 0 && (

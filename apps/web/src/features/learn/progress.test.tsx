@@ -8,15 +8,26 @@ import {
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerMock, setMockEnrollments } from "@/mocks/learn-store";
 import { jsonResponse } from "@/mocks/json-response";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
 import { axisTicks } from "./chart-ticks";
 import { chartBars, formatDay } from "./progress-chart";
+import { msUntilNextUtcDay } from "./utc-day";
 
 const path = "/learn/es-ES/progress";
+
+// The fixture's last day is 2026-12-15, so pin the clock to it. Only `Date` is faked.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-15T10:00:00.000Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function enrolled() {
   setMockEnrollments("learner", [...enrollmentListSpanishB1.enrollments]);
@@ -92,6 +103,26 @@ describe("progress page", () => {
     expect(
       screen.getByRole("img", { name: "Thursday, Dec 10: 0 reviews" }),
     ).toBeInTheDocument();
+  });
+
+  it("does not call an older payload's last day Today once the UTC day has changed", async () => {
+    enrolled();
+    serve(progressSummary);
+    vi.setSystemTime(new Date("2026-12-16T00:30:00.000Z"));
+    renderApp(path);
+    await screen.findByText("74 reviews in the last 7 days");
+    expect(screen.queryByText("Today")).not.toBeInTheDocument();
+  });
+
+  it("shows each bar's date and count as text that appears on hover or focus", async () => {
+    enrolled();
+    serve(progressSummary);
+    renderApp(path);
+    await screen.findByText("74 reviews in the last 7 days");
+    expect(
+      screen.getByText("Wednesday, Dec 9: 12 reviews"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Thursday, Dec 10: 0 reviews")).toBeInTheDocument();
   });
 
   it("shows an encouraging empty state for a new enrollment", async () => {
@@ -174,8 +205,23 @@ describe("chart helpers", () => {
     expect(formatDay("soon", "short")).toBe("soon");
   });
 
-  it("highlights only the last day", () => {
-    const bars = chartBars(progressSummary);
+  it("finds the time to the next UTC midnight", () => {
+    expect(msUntilNextUtcDay(new Date("2026-12-15T23:59:00.000Z"))).toBe(
+      60_000,
+    );
+    expect(msUntilNextUtcDay(new Date("2026-12-31T12:00:00.000Z"))).toBe(
+      43_200_000,
+    );
+  });
+
+  it("highlights nothing when today is not in the payload", () => {
+    expect(
+      chartBars(progressSummary, "2026-12-16").some((bar) => bar.highlight),
+    ).toBe(false);
+  });
+
+  it("highlights only today's entry", () => {
+    const bars = chartBars(progressSummary, "2026-12-15");
     expect(bars.map((bar) => bar.highlight)).toEqual([
       false,
       false,

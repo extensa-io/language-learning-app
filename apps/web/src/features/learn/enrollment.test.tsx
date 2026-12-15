@@ -1,6 +1,7 @@
 import { enrollmentsPath } from "@parlot/contracts";
 import {
   apiErrorConflict,
+  apiErrorInternal,
   apiErrorRateLimited,
   enrollmentListSpanishB1,
 } from "@parlot/contracts/fixtures";
@@ -8,7 +9,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { listMockEnrollments, setMockEnrollments } from "@/mocks/learn-store";
+import {
+  enrollMock,
+  listMockEnrollments,
+  setMockEnrollments,
+} from "@/mocks/learn-store";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
 import { levelOptions } from "./levels";
@@ -64,14 +69,14 @@ describe("enrollment on Home", () => {
     expect(bodies).toEqual([{ language: "es-ES", level: "B1" }]);
   });
 
-  it("waits for the refreshed enrollments before opening the review", async () => {
+  it("still opens the review when the enrollment refresh fails", async () => {
     let reads = 0;
     server.use(
-      http.get(enrollmentsPath, async () => {
+      http.get(enrollmentsPath, () => {
         reads += 1;
-        if (reads === 1) return HttpResponse.json({ enrollments: [] });
-        await delay(60);
-        return HttpResponse.json(enrollmentListSpanishB1);
+        return reads === 1
+          ? HttpResponse.json({ enrollments: [] })
+          : HttpResponse.json(apiErrorInternal, { status: 500 });
       }),
     );
     const { router } = renderApp("/");
@@ -83,10 +88,51 @@ describe("enrollment on Home", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/learn/es-ES/review");
     });
-    // The page it opens already sees the enrollment, so it never flashes not-found.
+    // The saved enrollment is already in the list, so the page it opens does not say not-found.
+    expect(await screen.findByText("Card 1 of 3")).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Page not found" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("still opens the review when the list refreshes before the answer arrives", async () => {
+    server.use(
+      http.post(enrollmentsPath, async () => {
+        enrollMock("learner", "es-ES", "B1");
+        await delay(120);
+        return HttpResponse.json(enrollmentListSpanishB1.enrollments[0], {
+          status: 201,
+        });
+      }),
+    );
+    const { router, queryClient } = renderApp("/");
+    const dialog = await chooseSpanish();
+    await userEvent.click(within(dialog).getByRole("radio", { name: /B1/ }));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Start learning" }),
+    );
+    // A background refresh sees the enrollment first, so Home drops the language chooser.
+    await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+    expect(
+      await screen.findByRole("link", { name: "Start Spanish review" }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/learn/es-ES/review");
+    });
+  });
+
+  it("gives a new learner empty progress", async () => {
+    const { router } = renderApp("/");
+    const dialog = await chooseSpanish();
+    await userEvent.click(within(dialog).getByRole("radio", { name: /B1/ }));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Start learning" }),
+    );
+    await screen.findByText("Card 1 of 3");
+    await router.navigate("/learn/es-ES/progress");
+    expect(
+      await screen.findByText(/your progress will appear here/i),
+    ).toBeInTheDocument();
   });
 
   it("stores the enrollment so the review loads for it", async () => {

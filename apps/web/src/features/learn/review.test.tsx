@@ -254,7 +254,7 @@ describe("review session", () => {
     expect(received[1]).toEqual(received[0]);
   });
 
-  it("hides Exit while answers are unsaved so none can be lost", async () => {
+  it("asks before leaving while an answer is unsaved, and keeps the learner on request", async () => {
     enrolled();
     setMockQueue("learner", [reviewQueue.cards[0], reviewQueue.cards[1]]);
     let failing = true;
@@ -268,20 +268,49 @@ describe("review session", () => {
             }),
       ),
     );
-    renderApp(path);
+    const { router } = renderApp(path);
     await screen.findByText("casa");
-    expect(screen.getByRole("link", { name: "Exit" })).toBeInTheDocument();
     await answer(/good/i);
     await screen.findByText("correr");
-    await screen.findByRole("alert");
-    expect(
-      screen.queryByRole("link", { name: "Exit" }),
-    ).not.toBeInTheDocument();
+    await screen.findByText("One answer couldn't be saved.");
+
+    const progressTab = screen.getByRole("link", { name: "Progress" });
+    await userEvent.click(progressTab);
+    expect(await screen.findByText(/they will be lost/i)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(path);
+
+    await userEvent.click(screen.getByRole("button", { name: "Stay" }));
+    expect(screen.queryByText(/they will be lost/i)).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(path);
+
+    await userEvent.click(screen.getByRole("link", { name: "Exit" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Leave anyway" }),
+    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
     failing = false;
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  });
+
+  it("lets the learner leave freely once every answer is saved", async () => {
+    const { router } = await openSession();
+    await answer(/good/i);
+    await screen.findByText("correr");
+    await waitFor(() => {
+      expect(mockAnswers("learner")).toHaveLength(1);
+    });
+    await userEvent.click(screen.getByRole("link", { name: "Progress" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/learn/es-ES/progress");
+    });
+  });
+
+  it("describes the reveal button with the word, so it is known when focus lands there", async () => {
+    await openSession();
     expect(
-      await screen.findByRole("link", { name: "Exit" }),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: "Show answer" }),
+    ).toHaveAccessibleDescription(/casa\s*noun/);
   });
 
   it("shows a caught-up state for an empty queue", async () => {

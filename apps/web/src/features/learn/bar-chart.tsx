@@ -12,8 +12,8 @@ export type Bar = {
 };
 
 const width = 320;
-const height = 180;
-const top = 20;
+const height = 190;
+const top = 30;
 const bottom = 28;
 const left = 28;
 const plotHeight = height - top - bottom;
@@ -120,6 +120,13 @@ export function BarChart({
                 )}
               >
                 {bar.highlight === true ? "Today" : bar.label}
+              </text>
+              <text
+                x={left}
+                y={11}
+                className="pointer-events-none fill-foreground text-[11px] font-medium opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+              >
+                {`${bar.description}: ${String(bar.value)} ${valueLabel.toLowerCase()}`}
               </text>
               <title>{`${bar.description}: ${String(bar.value)}`}</title>
             </g>

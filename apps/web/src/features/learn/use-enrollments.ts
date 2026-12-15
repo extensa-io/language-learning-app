@@ -66,9 +66,21 @@ export function useEnroll() {
           body: input,
         }),
       ),
-    // Returned so the mutation stays pending until the list is fresh: the caller then
-    // navigates to a page that already sees the enrollment. A conflict also refreshes.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: learnKeys.enrollments }),
+    onSuccess: (enrollment) => {
+      // Put the saved enrollment into the list at once, so a page opened next sees it
+      // even if the refresh below fails or is slow.
+      queryClient.setQueryData<Enrollment[]>(learnKeys.enrollments, (list) =>
+        list === undefined
+          ? list
+          : [
+              ...list.filter((e) => e.language !== enrollment.language),
+              enrollment,
+            ].sort((a, b) => a.language.localeCompare(b.language)),
+      );
+    },
+    onSettled: () => {
+      // Reconcile with the server either way; a conflict also means it already exists.
+      void queryClient.invalidateQueries({ queryKey: learnKeys.enrollments });
+    },
   });
 }

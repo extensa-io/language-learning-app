@@ -14,6 +14,7 @@ import {
 } from "@parlot/contracts";
 import {
   enrollmentCreateSpanishB1,
+  enrollmentListSpanishB1,
   itemIdCasa,
   lexemeIdTener,
 } from "@parlot/contracts/fixtures";
@@ -31,7 +32,16 @@ function send(path: string, init?: RequestInit): Promise<Response> {
 const post = (path: string, body: unknown) =>
   send(path, { method: "POST", body: JSON.stringify(body) });
 
+/** Enrolls through the API: a new learner with no items. */
 const enroll = () => post(enrollmentsPath, enrollmentCreateSpanishB1);
+
+/** A learner who already has items, including the fixture's due cards. */
+const returningLearner = () => {
+  setMockEnrollments("learner", [...enrollmentListSpanishB1.enrollments]);
+};
+
+const progress = async () =>
+  progressSummarySchema.parse(await (await send(progressPath("es-ES"))).json());
 
 describe("learn mock handlers", () => {
   it("lists languages for a signed-in user only", async () => {
@@ -91,9 +101,23 @@ describe("learn mock handlers", () => {
     expect((await send(progressPath("es-ES"))).status).toBe(404);
   });
 
+  it("starts a new enrollment with zero counts, nothing due and new words", async () => {
+    await enroll();
+    const summary = await progress();
+    expect(summary.counts).toEqual({ learning: 0, known: 0 });
+    expect(summary.dueToday).toBe(0);
+    expect(summary.estimatedKnownWords).toBe(0);
+    expect(summary.reviewsLast7Days.every((day) => day.count === 0)).toBe(true);
+    const queue = reviewQueueSchema.parse(
+      await (await send(reviewQueuePath("es-ES"))).json(),
+    );
+    expect(queue.cards.length).toBeGreaterThan(0);
+    expect(queue.cards.every((c) => c.isNew && c.itemId === null)).toBe(true);
+  });
+
   it("serves the queue only for an enrolled language and honors the limit", async () => {
     expect((await send(reviewQueuePath("es-ES"))).status).toBe(404);
-    await enroll();
+    returningLearner();
     const full = reviewQueueSchema.parse(
       await (await send(reviewQueuePath("es-ES"))).json(),
     );
@@ -107,80 +131,72 @@ describe("learn mock handlers", () => {
     );
   });
 
-  it("records an answer once, removes the card and updates progress", async () => {
-    await enroll();
-    const before = progressSummarySchema.parse(
-      await (await send(progressPath("es-ES"))).json(),
-    );
+  it("records every answer as a review, as the real route does", async () => {
+    returningLearner();
+    const before = await progress();
+    const body = { itemId: itemIdCasa, rating: "good", latencyMs: 900 };
 
-    const answered = await post(reviewsPath("es-ES"), {
-      itemId: itemIdCasa,
-      rating: "good",
-      latencyMs: 900,
-    });
+    const answered = await post(reviewsPath("es-ES"), body);
     expect(answered.status).toBe(200);
     expect(reviewResultSchema.parse(await answered.json()).itemId).toBe(
       itemIdCasa,
     );
-    expect(mockAnswers("learner")).toHaveLength(1);
+    expect((await progress()).dueToday).toBe(before.dueToday - 1);
 
-    const again = await post(reviewsPath("es-ES"), {
-      itemId: itemIdCasa,
-      rating: "good",
-      latencyMs: 900,
+    // Not idempotent: another answer for the same item is another review.
+    expect((await post(reviewsPath("es-ES"), body)).status).toBe(200);
+    expect(mockAnswers("learner")).toHaveLength(2);
+    expect((await progress()).reviewsLast7Days[6]?.count).toBe(2);
+
+    const unknownItem = await post(reviewsPath("es-ES"), {
+      ...body,
+      itemId: "665f1c2ab3d4e5f6a7b8e777",
     });
-    expect(again.status).toBe(404);
-
-    const after = progressSummarySchema.parse(
-      await (await send(progressPath("es-ES"))).json(),
-    );
-    expect(after.dueToday).toBe(before.dueToday - 1);
-    expect(after.reviewsLast7Days[6]?.count).toBe(1);
+    expect(unknownItem.status).toBe(404);
   });
 
-  it("moves a card from learning to known when rated easy, keeping the total", async () => {
-    await enroll();
-    const total = (p: { counts: { learning: number; known: number } }) =>
-      p.counts.learning + p.counts.known;
-    const before = progressSummarySchema.parse(
-      await (await send(progressPath("es-ES"))).json(),
+  it("moves an item from learning to known when rated easy, once", async () => {
+    returningLearner();
+    const before = await progress();
+    const body = { itemId: itemIdCasa, rating: "easy", latencyMs: 1 };
+    await post(reviewsPath("es-ES"), body);
+    const once = await progress();
+    expect(once.counts.known).toBe(before.counts.known + 1);
+    expect(once.counts.learning + once.counts.known).toBe(
+      before.counts.learning + before.counts.known,
     );
-    await post(reviewsPath("es-ES"), {
-      itemId: itemIdCasa,
-      rating: "easy",
-      latencyMs: 1,
-    });
-    const after = progressSummarySchema.parse(
-      await (await send(progressPath("es-ES"))).json(),
-    );
-    expect(total(after)).toBe(total(before));
-    expect(after.counts.known).toBe(before.counts.known + 1);
+    await post(reviewsPath("es-ES"), body);
+    expect((await progress()).counts).toEqual(once.counts);
   });
 
   it("creates an item for a new card answered by lexeme id", async () => {
     await enroll();
     const answered = await post(reviewsPath("es-ES"), {
       lexemeId: lexemeIdTener,
-      rating: "easy",
+      rating: "good",
       latencyMs: 500,
     });
-    expect(reviewResultSchema.parse(await answered.json()).itemId).toMatch(
-      /^[0-9a-f]{24}$/,
-    );
+    const { itemId } = reviewResultSchema.parse(await answered.json());
+    expect(itemId).toMatch(/^[0-9a-f]{24}$/);
+    expect((await progress()).counts.learning).toBe(1);
+    // A second answer for the same word reuses its item.
+    const again = await post(reviewsPath("es-ES"), {
+      lexemeId: lexemeIdTener,
+      rating: "good",
+      latencyMs: 500,
+    });
+    expect(reviewResultSchema.parse(await again.json()).itemId).toBe(itemId);
   });
 
   it("rejects an answer that names both ids or neither", async () => {
-    await enroll();
-    expect(
-      (
-        await post(reviewsPath("es-ES"), {
-          itemId: itemIdCasa,
-          lexemeId: lexemeIdTener,
-          rating: "good",
-          latencyMs: 1,
-        })
-      ).status,
-    ).toBe(400);
+    returningLearner();
+    const both = await post(reviewsPath("es-ES"), {
+      itemId: itemIdCasa,
+      lexemeId: lexemeIdTener,
+      rating: "good",
+      latencyMs: 1,
+    });
+    expect(both.status).toBe(400);
     expect(
       (await post(reviewsPath("es-ES"), { rating: "good", latencyMs: 1 }))
         .status,
@@ -188,18 +204,9 @@ describe("learn mock handlers", () => {
   });
 
   it("reports seven days ending today and an empty queue", async () => {
-    setMockEnrollments("learner", [
-      {
-        language: "es-ES",
-        level: "B1",
-        path: "reader",
-        placementCompletedAt: null,
-      },
-    ]);
+    returningLearner();
     setMockQueue("learner", []);
-    const summary = progressSummarySchema.parse(
-      await (await send(progressPath("es-ES"))).json(),
-    );
+    const summary = await progress();
     expect(summary.dueToday).toBe(0);
     expect(summary.reviewsLast7Days.at(-1)?.day).toBe(
       new Date().toISOString().slice(0, 10),
