@@ -1,5 +1,7 @@
 import type { RouteObject } from "react-router";
 import { AdminGuard, AuthGuard } from "@/features/auth/guards";
+import { SettingsPage } from "@/features/settings/settings-page";
+import { settingsChildRoutes } from "@/features/settings/settings-tabs";
 import { LoginPage } from "@/features/auth/login-page";
 import { SessionEvents } from "@/features/auth/session-events";
 import { AppLayout } from "@/layout/app-layout";
@@ -22,6 +24,11 @@ export const appRoutes: RouteObject[] = [
             errorElement: <RouteError />,
             children: [
               { index: true, element: <HomePage /> },
+              {
+                path: "settings",
+                element: <SettingsPage />,
+                children: settingsChildRoutes,
+              },
               {
                 path: "admin",
                 element: <AdminGuard />,

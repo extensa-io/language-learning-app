@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { navigation, visibleNavItems } from "./navigation";
 
 describe("navigation config", () => {
-  it("shows only Home while other screens are unavailable", () => {
+  it("shows only the available screens", () => {
     expect(visibleNavItems(navigation, null).map((i) => i.id)).toEqual([
       "home",
+      "settings",
     ]);
     expect(visibleNavItems(navigation, "admin").map((i) => i.id)).toEqual([
       "home",
+      "settings",
     ]);
   });
 

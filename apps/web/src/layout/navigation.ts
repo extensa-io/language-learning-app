@@ -59,7 +59,7 @@ export const navigation: readonly NavItem[] = [
     icon: Settings,
     path: "/settings",
     adminOnly: false,
-    available: false,
+    available: true,
   },
   {
     id: "admin",

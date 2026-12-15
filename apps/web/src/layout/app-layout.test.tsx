@@ -19,7 +19,7 @@ describe("app layout", () => {
         within(tabs)
           .getAllByRole("link")
           .map((l) => l.textContent),
-      ).toEqual(["Home"]);
+      ).toEqual(["Home", "Settings"]);
       expect(screen.getByRole("banner")).toHaveTextContent("Parlot");
     },
   );
