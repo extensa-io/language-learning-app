@@ -266,7 +266,7 @@ part of this contract.
   session user. The user id never comes from the request. An id that belongs to
   another user, or to another language, is `404 not_found`, indistinguishable from
   an id that does not exist.
-- **Part of speech** is a spaCy universal tag (`posSchema`).
+- **Part of speech** is a spaCy universal tag (`posSchema`), including `SPACE`.
 - **Scheduling** is computed only by the server's FSRS engine. No request field and
   no model output sets a due date.
 - **Gloss** is always `string | null`. `null` means no English gloss could be
@@ -430,8 +430,12 @@ Called only by the API server, never by the browser, and not part of the public
 - Body: `LemmatizeRequest` `{ language, text }`, `text` 1 to 50,000 characters,
   used byte-for-byte (not trimmed).
 - `200` `LemmatizeResponse`: `tokens[] { text, lemma, pos, start, end, isAlpha,
-isPunct }` in text order with offsets into the request `text`, and
-  `sentences[] { start, end }`.
+isPunct }` in text order, and `sentences[] { start, end }`. Every offset is a
+  UTF-16 code unit index into the request `text`, end exclusive, so
+  `text.slice(start, end)` in JavaScript returns the token. A producer that counts
+  code points (such as Python strings) converts before responding. Whitespace
+  tokens may be returned with `pos: "SPACE"`; the server ignores them when
+  building an article.
 - `401` missing or wrong token, `413` text over 50,000 characters, `422` unknown or
   unsupported language or invalid body. These bodies come from the lemmatizer and
   are not `ApiError`; the server client validates every response with

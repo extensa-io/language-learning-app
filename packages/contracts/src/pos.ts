@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** spaCy universal part-of-speech tags. */
+/** spaCy universal part-of-speech tags, including `SPACE` for whitespace tokens. */
 export const posSchema = z.enum([
   "ADJ",
   "ADP",
@@ -16,6 +16,7 @@ export const posSchema = z.enum([
   "PROPN",
   "PUNCT",
   "SCONJ",
+  "SPACE",
   "SYM",
   "VERB",
   "X",

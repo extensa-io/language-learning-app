@@ -210,7 +210,7 @@ export const lexemeIdCorrer = "665f1c2ab3d4e5f6a7b8d003";
 export const itemIdCasa = "665f1c2ab3d4e5f6a7b8e002";
 export const itemIdCorrer = "665f1c2ab3d4e5f6a7b8e003";
 
-// A due card, a new card and a card whose gloss is unavailable (null).
+// Two due cards (the second has no gloss) followed by a new card, in queue order.
 export const reviewQueue = {
   cards: [
     {
@@ -222,20 +222,20 @@ export const reviewQueue = {
       isNew: false,
     },
     {
-      itemId: null,
-      lexemeId: lexemeIdTener,
-      lemma: "tener",
-      pos: "VERB",
-      gloss: "to have",
-      isNew: true,
-    },
-    {
       itemId: itemIdCorrer,
       lexemeId: lexemeIdCorrer,
       lemma: "correr",
       pos: "VERB",
       gloss: null,
       isNew: false,
+    },
+    {
+      itemId: null,
+      lexemeId: lexemeIdTener,
+      lemma: "tener",
+      pos: "VERB",
+      gloss: "to have",
+      isNew: true,
     },
   ],
 } as const satisfies ReviewQueue;

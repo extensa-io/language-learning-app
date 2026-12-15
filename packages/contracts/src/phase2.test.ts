@@ -21,6 +21,7 @@ import {
   lemmatizeResponseSchema,
   lemmatizeTokenSchema,
 } from "./lemmatizer.ts";
+import { posSchema } from "./pos.ts";
 import { progressSummarySchema } from "./progress.ts";
 import {
   reviewAnswerSchema,
@@ -217,6 +218,20 @@ describe("review schemas", () => {
     expect(
       reviewResultSchema.safeParse({ itemId: id, due: "soon" }).success,
     ).toBe(false);
+  });
+});
+
+describe("reviewQueue fixture", () => {
+  it("lists every due card before any new card", () => {
+    const flags = reviewQueue.cards.map((card) => card.isNew);
+    expect(flags).toStrictEqual([...flags].sort());
+  });
+});
+
+describe("posSchema", () => {
+  it("accepts whitespace tokens from the lemmatizer", () => {
+    expect(posSchema.parse("SPACE")).toBe("SPACE");
+    expect(posSchema.safeParse("space").success).toBe(false);
   });
 });
 
