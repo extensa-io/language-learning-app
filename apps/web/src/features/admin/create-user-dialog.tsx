@@ -5,7 +5,7 @@ import {
   type UserCreate,
 } from "@parlot/contracts";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -151,8 +151,19 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
 /** The form lives inside the dialog content, so closing it discards every value. */
 export function CreateUserDialog() {
   const [open, setOpen] = useState(false);
+  // Each open form gets its own number, so a request finishing after the
+  // dialog was closed and reopened cannot close the newer form.
+  const latestForm = useRef(0);
+  const [formId, setFormId] = useState(0);
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      latestForm.current += 1;
+      setFormId(latestForm.current);
+    }
+    setOpen(next);
+  };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button>
           <Plus aria-hidden="true" />
@@ -168,7 +179,7 @@ export function CreateUserDialog() {
         </DialogHeader>
         <CreateUserForm
           onDone={() => {
-            setOpen(false);
+            if (latestForm.current === formId) setOpen(false);
           }}
         />
       </DialogContent>

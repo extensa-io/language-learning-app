@@ -506,3 +506,73 @@ describe("shared key switch", () => {
     ).toBe(false);
   });
 });
+
+describe("review follow-ups", () => {
+  it("a create finishing after the dialog was reopened does not close the new form", async () => {
+    const post = deferred();
+    server.use(
+      http.post(adminUsersPath, async () => {
+        await post.gate;
+        return undefined;
+      }),
+    );
+    await openUsers();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Create user" }),
+    );
+    let dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByLabelText("Email"),
+      "first@parlot.test",
+    );
+    await userEvent.type(
+      within(dialog).getByLabelText("Display name"),
+      "First",
+    );
+    await userEvent.type(within(dialog).getByLabelText("Password"), password);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Create user" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Create user" }),
+    );
+    dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByLabelText("Email"),
+      "second@parlot.test",
+    );
+    post.release();
+    await screen.findByRole("cell", {
+      name: "first@parlot.test",
+      hidden: true,
+    });
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(
+      within(screen.getByRole("dialog")).getByLabelText("Email"),
+    ).toHaveValue("second@parlot.test");
+  });
+
+  it("refreshes the signed-in user after a successful shared-key change", async () => {
+    let meRequests = 0;
+    server.use(
+      http.get("*/api/me", () => {
+        meRequests += 1;
+        return undefined;
+      }),
+    );
+    await openUsers();
+    const before = meRequests;
+    await userEvent.click(
+      await screen.findByRole("switch", {
+        name: "Shared key for bruno@parlot.test",
+      }),
+    );
+    await waitFor(() => {
+      expect(meRequests).toBeGreaterThan(before);
+    });
+  });
+});

@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { apiRequest, type ApiClientError } from "@/lib/api";
+import { meKeys } from "@/features/auth/me-keys";
 import { adminKeys } from "./admin-keys";
 
 class AdminUsersFailure extends Error {
@@ -53,6 +54,8 @@ export function useAdminUsers() {
 
 function refreshUsers(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: adminKeys.users });
+  // An admin can change their own shared-key setting, which Settings reads from /me.
+  void queryClient.invalidateQueries({ queryKey: meKeys.all });
 }
 
 /**
