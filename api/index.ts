@@ -1,4 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+// The driver loads this native module through an optional `require` that Vercel's
+// file tracing does not follow. A static import makes the traced function ship it;
+// the API builds ClientEncryption at startup and fails without it.
+import "mongodb-client-encryption";
 import { getClient } from "@parlot/db";
 import {
   buildApp,
