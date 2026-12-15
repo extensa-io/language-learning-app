@@ -4,7 +4,7 @@
 - Ticket graph: `.specs/language-learning-app/phases/phase-1-accounts-and-ai-access-tickets.md` (revision 3)
 - Integration branch: `phase/1` at `ed02cc6` (PR #44 merge), 2026-12-15; created from `main` at `bb85a9e`
 - Coordinator: `extensa-io` (closeout ticket P1-006)
-- Status: **in progress.** All required tickets are merged and the gate is green. Two items remain before the phase is complete: the `phase/1` preview API fails at startup because `MONGODB_URI` in Vercel was changed on 2026-12-15 (see "Preview verification"), and H3 (end-to-end preview check by a person) has not run yet.
+- Status: **in progress.** All required tickets are merged, the gate is green and the `phase/1` preview API is healthy. H3 (end-to-end preview check by a person) has not run yet.
 
 ## What was built
 
@@ -29,7 +29,7 @@ Process PRs into `phase/1`: #40 (graph revision 3: P1-007, P1-008). The initial 
 |---|---|---|
 | `pnpm check` passes | Local on `ed02cc6`: exit 0 in 25 s. CI `pnpm check` success on `ed02cc6` | met |
 | Scope tests exist and pass in the gate | Vitest 51 files / 743 tests, pytest 16; see "Numbers" | met |
-| Preview: admin logs in, creates a learner, enables the shared key, learner's AI test succeeds through Bedrock | Pending: preview API currently fails at startup (`MONGODB_URI`); H3 not run | **open** |
+| Preview: admin logs in, creates a learner, enables the shared key, learner's AI test succeeds through Bedrock | Preview API healthy (below); H3 not run | **open** |
 | Preview: a second learner's AI test succeeds through their own OpenAI key | Not run, by decision of `extensa-io` (only the shared Bedrock account is used for the hackathon); see "Deviations" | **deviation** |
 | The flow works through the UI on desktop and Android | H3, owner `extensa-io` | **open** |
 | Phase report written | This document | met (draft until H3) |
@@ -45,6 +45,15 @@ Process PRs into `phase/1`: #40 (graph revision 3: P1-007, P1-008). The initial 
 | `GET /`, `/login`, `/settings`, `/admin/users` | 200, app shell HTML |
 | `GET /api/lemmatize/health`, no token | 401 |
 | `GET /api/health`, `/api/me`, `/api/me/api-keys`, `/api/admin/users`, `/api/nope` | **500 `internal_error`**: function log `Missing or invalid environment variables: MONGODB_URI`. The variable was updated in Vercel at 2026-12-15T16:50:48Z; the earlier value worked (P1-008 preview, below). |
+
+After `MONGODB_URI` was corrected in Vercel (2026-12-15T20:37:59Z) and the preview redeployed (`dpl_Fwk3gD8gpV6HA4X8CKDTUtxL5971`, branch alias `parlot-git-phase-1-…`):
+
+| Check | Result |
+|---|---|
+| `GET /api/health` | 200 `{"status":"ok","version":"ed02cc6","db":"ok"}`; 1.23 s first request, then 0.19–0.28 s over five warm requests |
+| `GET /api/nope` | 404 `not_found` |
+| `GET /api/me`, `/api/me/api-keys`, `/api/admin/users` without a session | 401 `unauthenticated` |
+| `GET /api/lemmatize/health`, no token | 401 |
 
 Earlier the same day, the P1-008 ticket-branch preview (`vercel deploy`, `f9a00cc`): `GET /api/health` 200 `{"status":"ok","version":"f9a00cc","db":"ok"}`; `/api/me` and `/api/me/api-keys` without a session 401; no `MODULE_NOT_FOUND`.
 
@@ -123,14 +132,13 @@ Added in Phase 1 (npm): ai 7.1.5, @ai-sdk/amazon-bedrock 5.0.161, @ai-sdk/openai
 | Tests by step | 279 (Phase 0) → 425 (P1-001) → 475 (P1-003) → 635 (P1-004) → 743 (`ed02cc6`) |
 | Test files by package | contracts 9, db 7, ai 2, server 13, web 20 |
 | AI test, shared Bedrock, local with real credentials | 1242 ms |
-| Preview function, warm request (startup failure path) | 0.21–0.27 s over five requests; first request 1.1 s |
+| Preview `/api/health` | 1.23 s first request (cold start), then 0.19–0.28 s over five warm requests |
 
 ## Follow-ups
 
-- Fix `MONGODB_URI` in Vercel (Production and Preview) to the URI that worked for `db:migrate`, redeploy the `phase/1` preview, then run H3.
 - A gate check that every module the API bundle leaves external resolves from `api/` and is traced into the function (both Vercel failures this phase were of this kind).
 - `scripts/db-migrate.ts` prints only the index summary; also print the data-key outcome.
-- H4 (owner `extensa-io`): after release to `main`, production serves the same endpoints. Production picks up the current Vercel env at its next deployment, so fix `MONGODB_URI` before releasing.
+- H4 (owner `extensa-io`): after release to `main`, production serves the same endpoints. Production picks up the current Vercel env (including the corrected `MONGODB_URI`) at its next deployment.
 
 ## Article capture
 
