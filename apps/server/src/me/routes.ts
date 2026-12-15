@@ -1,4 +1,4 @@
-import type { FastifyPluginAsync, FastifyRequest } from "fastify";
+import type { FastifyPluginAsync } from "fastify";
 import { mePath, meResponseSchema, meUpdateSchema } from "@parlot/contracts";
 import type { UsersRepository } from "@parlot/db";
 import {
@@ -6,20 +6,14 @@ import {
   sessionExpiredMessage,
   toMeResponse,
   type AiSourceResolver,
-  type Session,
 } from "../auth/session.ts";
 import { AppError, invalidRequestMessage } from "../errors.ts";
+import { sessionOf } from "./session.ts";
 
 export type MeRoutesOptions = {
   readonly users: UsersRepository;
   readonly sessionSecret: string;
   readonly resolveAiSource: AiSourceResolver;
-};
-
-const sessionOf = (request: FastifyRequest): Session => {
-  if (request.session === null)
-    throw new AppError("unauthenticated", sessionExpiredMessage);
-  return request.session;
 };
 
 /** Routes for the signed-in user. Every query uses the id from the verified session. */
