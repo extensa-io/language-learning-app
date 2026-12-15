@@ -68,9 +68,10 @@ export function updateMockUser(
   if (update.role !== undefined) user.role = update.role;
   if (update.sharedKeyEnabled !== undefined) {
     user.sharedKeyEnabled = update.sharedKeyEnabled;
-    // The mock learner's Settings banner follows what the admin switch says.
-    if (id === mockAccounts.learner.user.id)
-      setMockSharedKey("learner", update.sharedKeyEnabled);
+    // A signed-in persona's Settings banner follows what the admin switch says.
+    for (const persona of ["learner", "admin"] as const)
+      if (id === mockAccounts[persona].user.id)
+        setMockSharedKey(persona, update.sharedKeyEnabled);
   }
   return { ...user };
 }

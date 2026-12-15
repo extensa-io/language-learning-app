@@ -27,6 +27,9 @@ export function SharedKeySwitch({ user }: { user: UserSummary }) {
           })
           .then((result) => {
             if (!result.ok) toast.error(failureMessage);
+          })
+          .catch(() => {
+            toast.error(failureMessage);
           });
       }}
     />

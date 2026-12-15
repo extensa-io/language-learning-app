@@ -123,11 +123,8 @@ export function useUpdateUser() {
           ...(update.role === undefined ? {} : { role: update.role }),
         });
       }
-      const result = await apiRequest(adminUserPath(id), userSummarySchema, {
-        method: "PATCH",
-        body: update,
-      });
-      if (!result.ok && optimistic && before) {
+      const restore = () => {
+        if (!optimistic || !before) return;
         // Put back only the fields this change touched.
         patchUser(queryClient, id, {
           ...(update.sharedKeyEnabled === undefined
@@ -136,9 +133,21 @@ export function useUpdateUser() {
           ...(update.status === undefined ? {} : { status: before.status }),
           ...(update.role === undefined ? {} : { role: before.role }),
         });
+      };
+      try {
+        const result = await apiRequest(adminUserPath(id), userSummarySchema, {
+          method: "PATCH",
+          body: update,
+        });
+        if (!result.ok) restore();
+        return result;
+      } catch (error) {
+        // Whatever went wrong, the optimistic value must not stay on screen.
+        restore();
+        throw error;
+      } finally {
+        refreshUsers(queryClient);
       }
-      refreshUsers(queryClient);
-      return result;
     },
   });
 }

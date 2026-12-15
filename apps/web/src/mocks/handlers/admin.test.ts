@@ -140,6 +140,18 @@ describe("admin mock handlers", () => {
     expect(me.ai.source).toBe("none");
   });
 
+  it("carries an admin's own shared-key change over to their reported AI source", async () => {
+    asAdmin();
+    const source = async () =>
+      meResponseSchema.parse(await (await send(mePath)).json()).ai.source;
+    expect(await source()).toBe("none");
+    await send(adminUserPath(adminUser.id), {
+      method: "PATCH",
+      body: JSON.stringify({ sharedKeyEnabled: true }),
+    });
+    expect(await source()).toBe("shared");
+  });
+
   it.each([
     ["error:rate_limited", 429],
     ["http:503", 503],
