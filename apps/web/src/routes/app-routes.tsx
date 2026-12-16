@@ -5,6 +5,9 @@ import { LearnLayout } from "@/features/learn/learn-layout";
 import { LearnRedirect } from "@/features/learn/learn-redirect";
 import { ProgressPage } from "@/features/learn/progress-page";
 import { ReviewPage } from "@/features/learn/review-session";
+import { LibraryPage } from "@/features/library/library-page";
+import { LibraryRedirect } from "@/features/library/library-redirect";
+import { ReaderPage } from "@/features/reader/reader-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { settingsChildRoutes } from "@/features/settings/settings-tabs";
 import { LoginPage } from "@/features/auth/login-page";
@@ -43,12 +46,15 @@ export const appRoutes: RouteObject[] = [
                       },
                       { path: "review", element: <ReviewPage /> },
                       { path: "progress", element: <ProgressPage /> },
+                      { path: "library", element: <LibraryPage /> },
+                      { path: "read/:id", element: <ReaderPage /> },
                       { path: "*", element: <NotFoundPage /> },
                     ],
                   },
                   { path: "*", element: <NotFoundPage /> },
                 ],
               },
+              { path: "library", element: <LibraryRedirect /> },
               {
                 path: "settings",
                 element: <SettingsPage />,

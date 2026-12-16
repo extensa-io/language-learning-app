@@ -6,11 +6,13 @@ describe("navigation config", () => {
     expect(visibleNavItems(navigation, null).map((i) => i.id)).toEqual([
       "home",
       "learn",
+      "library",
       "settings",
     ]);
     expect(visibleNavItems(navigation, "admin").map((i) => i.id)).toEqual([
       "home",
       "learn",
+      "library",
       "settings",
       "admin",
     ]);
