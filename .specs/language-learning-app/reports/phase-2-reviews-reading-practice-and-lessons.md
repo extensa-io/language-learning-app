@@ -4,7 +4,7 @@
 - Ticket graph: `.specs/language-learning-app/phases/phase-2-reviews-reading-practice-and-lessons-tickets.md` (revision 1)
 - Integration branch: `phase/2` at `66531ce` (PR #59 merge), 2026-12-16; created from `main` at `a57571a` (PR #49 merge, the Phase 2 ticket graph)
 - Coordinator: `extensa-io` (closeout ticket P2-007)
-- Status: **H3 pending.** Every ticket is merged, the gate passes and the agent-run real-API pass succeeded; the phase is complete only after `extensa-io` verifies the demo story through the UI on desktop (H3).
+- Status: complete. H3 verified and review exceptions accepted by `extensa-io` on 2026-12-16.
 
 ## What was built
 
@@ -36,10 +36,10 @@ Process PRs into `phase/2`: #53 (no local CodeRabbit CLI review before pushing),
 | `knownRatio` and token status unit tests | P2-003 (engine) and P2-006 (ingestion and route tests) | met |
 | Review queue order and the daily new limit | P2-004 route tests, including the reset on the next UTC day | met |
 | Two-user isolation for enrollments, learner items, reviews, progress, articles, words | P2-002 repositories; P2-004 and P2-006 routes (another user's item or article returns `404` and stays unchanged) | met |
-| Demo story through the UI on desktop against the real local API | Agent-run real-API pass below; **H3 (UI, desktop) by `extensa-io` pending** | **pending** |
+| Demo story through the UI on desktop against the real local API | Agent-run real-API pass below; H3 (UI, desktop) passed (`extensa-io`, 2026-12-16) | met |
 | Report records ingestion time for a 1,500-word article and the Spanish lexicon size; lists every deferred item | "Numbers", "Deviations" | met |
-| Phase report and `STATUS.md` per AGENTS.md | This document; `STATUS.md` row changes to complete only after H3 | pending H3 |
-| Verified non-author review and merge evidence for every ticket | "Review and merge evidence" (with recorded exceptions) | met (with exceptions) |
+| Phase report and `STATUS.md` per AGENTS.md | This document; `STATUS.md` set to complete after H3 | met |
+| Verified non-author review and merge evidence for every ticket | "Review and merge evidence"; exceptions accepted by the coordinator | met (with accepted exceptions) |
 
 ## Real local API pass (agent-run, part of H3)
 
@@ -60,7 +60,7 @@ Process PRs into `phase/2`: #53 (no local CodeRabbit CLI review before pushing),
 | Five answers (good, again, easy, hard, good) | 200 each (11–14 ms); due times from the engine (9 min to 8 days) |
 | Progress after the session | learning 0, known 5, due today 4, estimated known words 1,005, today's reviews 5 |
 
-H3, owner `extensa-io`: the same story through the UI on desktop. Pending.
+H3, owner `extensa-io`: the same story through the UI on desktop against the real local API. Reported as passing by `extensa-io` on 2026-12-16.
 
 ## Deviations from the spec and why
 
@@ -129,7 +129,7 @@ From the coordination ledger (`ledger.json`, coordination branch, revision `96f7
 | P2-201 | #51 | nraboy | GitHub approval by `extensa-io` on the final head `92050ce` |
 | P2-202 | #55 | nraboy | GitHub approval by `extensa-io` on the final head `7603ad2`; CodeRabbit's changes-requested reviews applied to superseded heads |
 
-Exceptions to "verified human non-author review before merge": P2-002 (reviewed after the merge) and P2-005 (merged before review, reviewed after). Both were self-approved from a secondary account first; the identity rule added in PR #56 addresses it. Coordinator acceptance of these exceptions: pending with H3.
+Exceptions to "verified human non-author review before merge": P2-002 (reviewed after the merge) and P2-005 (merged before review, reviewed after). Both were self-approved from a secondary account first; the identity rule added in PR #56 addresses it. Coordinator `extensa-io` accepted them as satisfying the criterion on 2026-12-16.
 
 ## Dependency versions
 
