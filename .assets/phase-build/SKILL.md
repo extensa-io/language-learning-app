@@ -330,11 +330,8 @@ checks pass and full-gate gaps are recorded as permitted above), commit ticket-o
 changes on the ticket branch and STOP without pushing or opening a PR. Report what changed, the check results
 and how to test it locally. Push and create/update the PR only when the developer
 explicitly asks ("create the PR", "update the PR") and project permissions authorize it.
-On that request, first run a local CodeRabbit review of the committed changes:
-`coderabbit review --agent --committed --base phase/<n>`. Fix valid findings within ticket
-ownership, commit the fixes, rerun the gate on that commit, and report rejected findings with a reason. If the CLI is
-unavailable, fails or hits usage limits, say so and continue; never fake a review.
-Then push the agent's ticket branch and create/update the PR.
+On that request, push the agent's ticket branch and create/update the PR. Do not run a
+local CodeRabbit CLI review; the GitHub CodeRabbit review on the PR is the only automated review.
 Use code and verified behavior for public PR text, not private specs or ledger data.
 Verify actual push/PR outcomes; record failure/blocker if unavailable. Then use the
 ledger command to record head/base, reviewer, PR, checks, and `ready for review`.
@@ -479,7 +476,7 @@ handoff. Updates happen only on workflow events; no heartbeat, polling or expiry
   nonempty strings are not proof. Retain claims through review.
 - Revisions use status `in progress`, handoff null and expectedStatus `ready for review`.
   Refresh integration when needed (see above), rerun the full gate, commit, and stop;
-  on the developer's "update the PR", run the local CodeRabbit review, push, update the
+  on the developer's "update the PR", push, update the
   PR and submit a fresh handoff. Published rebase needs explicit authorization and force-with-lease.
   Stop at handoff; never automatically claim another ticket or approve a PR. A ticket in
   review does not block its owner's next claim; only one ticket may be in progress.
@@ -538,7 +535,7 @@ selection, inspect recorded PRs with GitHub and reconcile any externally merged 
 using final-head human review and fresh Git evidence. Do this on invocation, not polling.
 
 Finishing a ticket never pushes or opens a PR by itself. “Create PR” / “update PR” means
-run checks, run the local CodeRabbit review and address valid findings, push the owned
+run checks, push the owned
 branch, create/update the actual PR and synchronize ready-for-review status. “Reopen ticket <ID>” uses the `reopen` operation
 with current actor/session/claim and expectedStatus `ready for review`; it clears the
 old handoff, sets in progress and retains reservations. Pending released work needs
