@@ -1,0 +1,107 @@
+import { BookPlus } from "lucide-react";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useLearnLanguage } from "@/features/learn/learn-context";
+import { languageLabel } from "@/features/learn/language-label";
+import { LoadError } from "@/features/learn/load-error";
+import { useLanguages } from "@/features/learn/use-enrollments";
+import { AddTextDialog } from "./add-text-dialog";
+import { ArticleCard } from "./article-card";
+import { useArticles } from "./use-articles";
+
+/** `/learn/:lang/library`: the learner's articles, newest first, and a way to add text. */
+export function LibraryPage() {
+  const language = useLearnLanguage();
+  const { languages } = useLanguages();
+  const { articles, isLoading, error, retry } = useArticles(language);
+  const [adding, setAdding] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+
+  const openDialog = (event: React.MouseEvent<HTMLElement>): void => {
+    opener.current = event.currentTarget;
+    setAdding(true);
+  };
+
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Library</h1>
+        <Button onClick={openDialog}>
+          <BookPlus aria-hidden="true" />
+          Add text
+        </Button>
+      </div>
+      <Articles
+        language={language}
+        articles={articles}
+        isLoading={isLoading}
+        error={error}
+        retry={retry}
+        onAdd={openDialog}
+      />
+      <AddTextDialog
+        open={adding}
+        onOpenChange={setAdding}
+        language={language}
+        languageName={languageLabel(language, languages)}
+        returnFocusTo={opener}
+      />
+    </section>
+  );
+}
+
+function Articles({
+  language,
+  articles,
+  isLoading,
+  error,
+  retry,
+  onAdd,
+}: {
+  language: string;
+  articles: ReturnType<typeof useArticles>["articles"];
+  isLoading: boolean;
+  error: ReturnType<typeof useArticles>["error"];
+  retry: () => void;
+  onAdd: (event: React.MouseEvent<HTMLElement>) => void;
+}) {
+  if (isLoading)
+    return (
+      <div
+        role="status"
+        aria-label="Loading your library"
+        className="grid gap-3 md:grid-cols-2"
+      >
+        {[0, 1, 2].map((card) => (
+          <Skeleton key={card} className="h-28" />
+        ))}
+      </div>
+    );
+  if (articles === undefined)
+    return (
+      <LoadError
+        error={error}
+        retry={retry}
+        title="We couldn't load your library"
+      />
+    );
+  if (articles.length === 0)
+    return (
+      <div className="space-y-3 rounded-xl border p-6">
+        <p className="text-lg font-medium">Your library is empty.</p>
+        <p className="text-muted-foreground">
+          Paste something you'd enjoy reading, like an article or a message from
+          a friend. We'll mark the words you don't know yet.
+        </p>
+        <Button onClick={onAdd}>Add text</Button>
+      </div>
+    );
+  return (
+    <ul className="grid gap-3 md:grid-cols-2">
+      {articles.map((article) => (
+        <ArticleCard key={article.id} article={article} language={language} />
+      ))}
+    </ul>
+  );
+}

@@ -43,7 +43,7 @@ export const navigation: readonly NavItem[] = [
     icon: Library,
     path: "/library",
     adminOnly: false,
-    available: false,
+    available: true,
   },
   {
     id: "reviews",
