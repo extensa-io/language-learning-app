@@ -11,6 +11,16 @@ export {
 } from "./gateway.ts";
 export { modelFor, taskModels, type ChatTask } from "./models.ts";
 export {
+  glossBatchMax,
+  glossInputSchema,
+  glossMaxWords,
+  glossOutputSchema,
+  glossPrompt,
+  glossPromptVersion,
+  type GlossInput,
+  type GlossOutput,
+} from "./prompts/gloss.ts";
+export {
   pingOutputSchema,
   pingPrompt,
   type PingOutput,

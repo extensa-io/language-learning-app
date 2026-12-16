@@ -73,13 +73,13 @@ describe("runMigration", () => {
 
   it("applies the registry and creates the byok data key once", async () => {
     await expect(runMigration(env, options)).resolves.toStrictEqual({
-      collections: 2,
-      indexes: 2,
+      collections: 7,
+      indexes: 10,
       dataKey: "created",
     });
     await expect(runMigration(env, options)).resolves.toStrictEqual({
-      collections: 2,
-      indexes: 2,
+      collections: 7,
+      indexes: 10,
       dataKey: "existing",
     });
     const keys = await getClient(testDatabaseUri())

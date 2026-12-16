@@ -5,10 +5,12 @@ describe("navigation config", () => {
   it("shows only the available screens", () => {
     expect(visibleNavItems(navigation, null).map((i) => i.id)).toEqual([
       "home",
+      "learn",
       "settings",
     ]);
     expect(visibleNavItems(navigation, "admin").map((i) => i.id)).toEqual([
       "home",
+      "learn",
       "settings",
       "admin",
     ]);

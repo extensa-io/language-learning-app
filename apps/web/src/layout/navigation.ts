@@ -35,7 +35,7 @@ export const navigation: readonly NavItem[] = [
     icon: GraduationCap,
     path: "/learn",
     adminOnly: false,
-    available: false,
+    available: true,
   },
   {
     id: "library",
