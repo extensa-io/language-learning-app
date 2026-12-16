@@ -4,9 +4,11 @@ version = "0.0.0"
 description = "Parlot lemmatizer service"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "es-core-news-sm",
   "fastapi>=0.167.0",
   "pydantic>=2.14.4",
   "pydantic-settings>=2.16.4",
+  "spacy>=3.8.21",
   "uvicorn>=0.56.0",
 ]
 
@@ -17,6 +19,9 @@ dev = [
   "pytest>=9.2.0",
   "ruff>=0.17.7",
 ]
+lexicon = [
+    "wordfreq>=3.1.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.14,<0.14"]
@@ -24,9 +29,14 @@ build-backend = "uv_build"
 
 [tool.uv]
 package = true
+# wordfreq is needed only by `pnpm lexicon:build`; installed locally, not a runtime dependency.
+default-groups = ["dev", "lexicon"]
 
 [tool.uv.build-backend]
 module-name = "lemmatizer"
+
+[tool.uv.sources]
+es-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl" }
 
 [tool.ruff]
 target-version = "py312"
