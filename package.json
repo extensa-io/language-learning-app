@@ -30,6 +30,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts",
     "seed:admin": "tsx --env-file-if-exists=.env scripts/seed-admin.ts",
     "seed:languages": "tsx --env-file-if-exists=.env scripts/seed-languages.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
     "lexicon:build": "uv run --directory services/lemmatizer --frozen python -m lemmatizer.lexicon",
     "lexicon:import": "tsx --env-file-if-exists=.env scripts/lexicon/import.ts",
     "build:vercel": "pnpm --filter @parlot/web build && pnpm build:vercel-api",
