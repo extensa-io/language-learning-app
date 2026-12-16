@@ -22,7 +22,12 @@ import { engineCard } from "./cards.ts";
  * stores the card and writes one review event. A new card's first answer creates
  * its item (`source: review`); an existing item for that lexeme is reused.
  */
-export const answerRoutes: FastifyPluginAsync<LearnServices> = async (
+export type AnswerServices = Pick<
+  LearnServices,
+  "learnerItems" | "lexemes" | "reviews"
+>;
+
+export const answerRoutes: FastifyPluginAsync<AnswerServices> = async (
   app,
   { learnerItems, lexemes, reviews },
 ) => {
@@ -80,13 +85,27 @@ export const answerRoutes: FastifyPluginAsync<LearnServices> = async (
       applyRating(engineCard(item.fsrs), rating, now),
     );
     if (updated === null) throw new AppError("not_found", notFoundMessage);
-    await reviews.record(user._id, {
-      language: language._id,
-      itemId: updated._id,
-      rating,
-      latencyMs,
-      ts: now,
-    });
+    try {
+      await reviews.record(user._id, {
+        language: language._id,
+        itemId: updated._id,
+        rating,
+        latencyMs,
+        ts: now,
+      });
+    } catch (error) {
+      // Review events live in a time-series collection, which cannot join a
+      // transaction: undo the card update so neither write stays alone.
+      const restored = await learnerItems
+        .restoreCard(user._id, updated._id, item.fsrs, updated.updatedAt)
+        .catch(() => false);
+      if (!restored)
+        request.log.error(
+          { itemId: updated._id.toHexString() },
+          "review answer: card update kept without its review event",
+        );
+      throw error;
+    }
     return reviewResultSchema.parse({
       itemId: updated._id.toHexString(),
       due: updated.fsrs.due.toISOString(),

@@ -209,3 +209,64 @@ describe("learner item queries for reviews and progress", () => {
     expect(await items.listDue(lea, "es-ES", now, 10)).toHaveLength(1);
   });
 });
+
+describe("restoreCard", () => {
+  const reviewed = {
+    ...newCard(new Date("2026-12-18T09:00:00.000Z")),
+    reps: 1,
+    state: 1,
+    last_review: new Date("2026-12-15T09:00:00.000Z"),
+  };
+
+  it("puts back the earlier card only while the item is unchanged", async () => {
+    const lea = new ObjectId();
+    const created = await create(lea, new ObjectId());
+    if (!created.ok) throw new Error("expected a new item");
+    const updated = await items.updateCard(lea, created.value._id, reviewed);
+    if (updated === null) throw new Error("expected an update");
+
+    expect(
+      await items.restoreCard(
+        lea,
+        created.value._id,
+        created.value.fsrs,
+        updated.updatedAt,
+      ),
+    ).toBe(true);
+    const [restored] = await items.findByLexemeIds(lea, "es-ES", [
+      created.value.itemId,
+    ]);
+    expect(restored?.fsrs).toStrictEqual(newCard());
+
+    // A later write changed the item: the stale restore does nothing.
+    const later = await items.updateCard(lea, created.value._id, reviewed);
+    expect(
+      await items.restoreCard(
+        lea,
+        created.value._id,
+        created.value.fsrs,
+        updated.updatedAt,
+      ),
+    ).toBe(false);
+    expect(
+      (await items.findById(lea, "es-ES", created.value._id))?.fsrs,
+    ).toStrictEqual(later?.fsrs);
+  });
+
+  it("never restores another user's item", async () => {
+    const lea = new ObjectId();
+    const created = await create(lea, new ObjectId());
+    if (!created.ok) throw new Error("expected a new item");
+    expect(
+      await items.restoreCard(
+        new ObjectId(),
+        created.value._id,
+        reviewed,
+        created.value.updatedAt,
+      ),
+    ).toBe(false);
+    expect(
+      (await items.findById(lea, "es-ES", created.value._id))?.fsrs,
+    ).toStrictEqual(newCard());
+  });
+});

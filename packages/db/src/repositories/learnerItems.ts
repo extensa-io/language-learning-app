@@ -182,6 +182,24 @@ export const createLearnerItemsRepository = (db: Db) => {
       return docs.map(parseItem);
     },
 
+    /**
+     * Puts back an earlier card state, only if the item is unchanged since
+     * `ifUpdatedAt` (no later answer has replaced it). `true` when restored.
+     */
+    restoreCard: async (
+      userId: ObjectId,
+      id: ObjectId,
+      fsrs: FsrsCard,
+      ifUpdatedAt: Date,
+    ): Promise<boolean> => {
+      const result = await items.updateOne(
+        { _id: id, userId, updatedAt: ifUpdatedAt },
+        { $set: { fsrs: fsrsCardSchema.parse(fsrs), updatedAt: new Date() } },
+        { ignoreUndefined: true },
+      );
+      return result.modifiedCount === 1;
+    },
+
     /** Replaces the card state of the user's item; `null` when it is not theirs. */
     updateCard: async (
       userId: ObjectId,
