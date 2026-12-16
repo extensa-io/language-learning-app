@@ -110,3 +110,102 @@ describe("learner items repository", () => {
     ).toStrictEqual([]);
   });
 });
+
+describe("learner item queries for reviews and progress", () => {
+  const at = (iso: string) => new Date(iso);
+  const createDue = async (
+    userId: ObjectId,
+    due: Date,
+    source: "review" | "article" = "review",
+    language = "es-ES",
+  ) => {
+    const created = await items.createForLexeme(userId, {
+      language,
+      lexemeId: new ObjectId(),
+      source,
+      fsrs: newCard(due),
+    });
+    if (!created.ok) throw new Error("expected a new item");
+    return created.value;
+  };
+
+  it("lists due items by due time then id, up to the limit", async () => {
+    const userId = new ObjectId();
+    const now = at("2026-12-15T12:00:00.000Z");
+    const later = await createDue(userId, at("2026-12-15T11:00:00.000Z"));
+    const earlier = await createDue(userId, at("2026-12-15T08:00:00.000Z"));
+    const tieA = await createDue(userId, at("2026-12-15T10:00:00.000Z"));
+    const tieB = await createDue(userId, at("2026-12-15T10:00:00.000Z"));
+    await createDue(userId, at("2026-12-15T13:00:00.000Z"));
+
+    const due = await items.listDue(userId, "es-ES", now, 10);
+    const [first, second] = [tieA, tieB].sort((a, b) =>
+      a._id.toHexString().localeCompare(b._id.toHexString()),
+    );
+    expect(due.map((item) => item._id)).toStrictEqual([
+      earlier._id,
+      first?._id,
+      second?._id,
+      later._id,
+    ]);
+    expect(await items.listDue(userId, "es-ES", now, 2)).toHaveLength(2);
+    expect(await items.listDue(userId, "es-ES", now, 0)).toStrictEqual([]);
+  });
+
+  it("counts due items by a time", async () => {
+    const userId = new ObjectId();
+    await createDue(userId, at("2026-12-15T08:00:00.000Z"));
+    await createDue(userId, at("2026-12-15T23:00:00.000Z"));
+    await createDue(userId, at("2026-12-16T01:00:00.000Z"));
+    expect(
+      await items.countDueBy(userId, "es-ES", at("2026-12-15T23:59:59.999Z")),
+    ).toBe(2);
+  });
+
+  it("counts items created since a time for one source", async () => {
+    const userId = new ObjectId();
+    const before = new Date(Date.now() - 1000);
+    await createDue(userId, at("2026-12-15T08:00:00.000Z"), "review");
+    await createDue(userId, at("2026-12-15T08:00:00.000Z"), "article");
+    expect(
+      await items.countCreatedSince(userId, "es-ES", "review", before),
+    ).toBe(1);
+    expect(
+      await items.countCreatedSince(
+        userId,
+        "es-ES",
+        "review",
+        new Date(Date.now() + 60_000),
+      ),
+    ).toBe(0);
+  });
+
+  it("lists lexeme ids and items for one user and language", async () => {
+    const userId = new ObjectId();
+    const one = await createDue(userId, at("2026-12-15T08:00:00.000Z"));
+    const two = await createDue(userId, at("2026-12-15T09:00:00.000Z"));
+    await createDue(userId, at("2026-12-15T09:00:00.000Z"), "review", "fr-FR");
+    const ids = (await items.lexemeIds(userId, "es-ES")).map((id) =>
+      id.toHexString(),
+    );
+    expect(ids.sort()).toStrictEqual(
+      [one.itemId, two.itemId].map((id) => id.toHexString()).sort(),
+    );
+    expect(await items.listLexemeItems(userId, "es-ES")).toHaveLength(2);
+  });
+
+  it("isolates two users in every query", async () => {
+    const lea = new ObjectId();
+    const bruno = new ObjectId();
+    const now = at("2026-12-15T12:00:00.000Z");
+    await createDue(lea, at("2026-12-15T08:00:00.000Z"));
+    expect(await items.listDue(bruno, "es-ES", now, 10)).toStrictEqual([]);
+    expect(await items.countDueBy(bruno, "es-ES", now)).toBe(0);
+    expect(
+      await items.countCreatedSince(bruno, "es-ES", "review", new Date(0)),
+    ).toBe(0);
+    expect(await items.lexemeIds(bruno, "es-ES")).toStrictEqual([]);
+    expect(await items.listLexemeItems(bruno, "es-ES")).toStrictEqual([]);
+    expect(await items.listDue(lea, "es-ES", now, 10)).toHaveLength(1);
+  });
+});

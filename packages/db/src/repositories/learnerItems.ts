@@ -29,6 +29,8 @@ const duplicateKeyCode = 11000;
 const parseItem = (doc: unknown): LearnerItemDocument =>
   learnerItemDocumentSchema.parse(doc);
 
+const lexemeIdSchema = learnerItemDocumentSchema.pick({ itemId: true });
+
 /**
  * The user-owned `learnerItems` collection. Every function takes the owner's id
  * first, taken from the verified session, and filters on it.
@@ -108,6 +110,74 @@ export const createLearnerItemsRepository = (db: Db) => {
           kind: "lexeme",
           itemId: { $in: [...lexemeIds] },
         })
+        .toArray();
+      return docs.map(parseItem);
+    },
+
+    /** The user's lexeme items in `language` due at or before `now`, by due time then id. */
+    listDue: async (
+      userId: ObjectId,
+      language: string,
+      now: Date,
+      limit: number,
+    ): Promise<LearnerItemDocument[]> => {
+      if (limit <= 0) return [];
+      const docs = await items
+        .find({
+          userId,
+          language,
+          kind: "lexeme",
+          "fsrs.due": { $lte: now },
+        })
+        .sort({ "fsrs.due": 1, _id: 1 })
+        .limit(limit)
+        .toArray();
+      return docs.map(parseItem);
+    },
+
+    /** How many of the user's items in `language` are due at or before `by`. */
+    countDueBy: (
+      userId: ObjectId,
+      language: string,
+      by: Date,
+    ): Promise<number> =>
+      items.countDocuments({ userId, language, "fsrs.due": { $lte: by } }),
+
+    /** How many items from `source` the user created in `language` at or after `since`. */
+    countCreatedSince: (
+      userId: ObjectId,
+      language: string,
+      source: LearnerItemSource,
+      since: Date,
+    ): Promise<number> =>
+      items.countDocuments({
+        userId,
+        language,
+        source,
+        createdAt: { $gte: since },
+      }),
+
+    /** The lexeme ids the user has an item for in `language`. */
+    lexemeIds: async (
+      userId: ObjectId,
+      language: string,
+    ): Promise<ObjectId[]> => {
+      const docs = await items
+        .find(
+          { userId, language, kind: "lexeme" },
+          { projection: { _id: 0, itemId: 1 } },
+        )
+        .toArray();
+      return docs.map((doc) => lexemeIdSchema.parse(doc).itemId);
+    },
+
+    /** Every one of the user's lexeme items in `language`. */
+    listLexemeItems: async (
+      userId: ObjectId,
+      language: string,
+    ): Promise<LearnerItemDocument[]> => {
+      const docs = await items
+        .find({ userId, language, kind: "lexeme" })
         .toArray();
       return docs.map(parseItem);
     },

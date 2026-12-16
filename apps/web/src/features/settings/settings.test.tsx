@@ -88,8 +88,9 @@ describe("settings routes and tabs", () => {
     await userEvent.keyboard("{ArrowLeft}");
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/settings/profile");
+      // The router updates its location before the tabs re-render.
+      expect(profile).toHaveAttribute("aria-selected", "true");
     });
-    expect(profile).toHaveAttribute("aria-selected", "true");
   });
 
   it.each(["/settings/ai/", "/settings/AI", "/settings/%61i"])(
