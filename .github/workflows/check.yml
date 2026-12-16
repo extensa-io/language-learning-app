@@ -21,20 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    services:
-      mongodb:
-        image: mongodb/mongodb-atlas-local:9.0.9
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "/usr/local/bin/runner healthcheck"
-          --health-interval 5s
-          --health-timeout 10s
-          --health-retries 30
-          --health-start-period 10s
-
-    env:
-      MONGODB_URI_TEST: mongodb://localhost:27017/?directConnection=true
+    # No MongoDB service: Docker Hub throttles image pulls from shared runners.
+    # The MongoDB-backed Vitest projects (db, server) run locally in `pnpm check`.
 
     steps:
       - name: Check out
@@ -61,5 +49,17 @@ jobs:
       - name: Set up Python environment
         run: pnpm py:setup
 
-      - name: Check gate
-        run: pnpm check
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Tests without MongoDB
+        run: pnpm exec vitest run --project contracts --project engine --project ai --project web
+
+      - name: Python checks
+        run: pnpm py:check

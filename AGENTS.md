@@ -103,7 +103,7 @@ Three developers share one backlog per phase, without architectural tracks or pe
 - **Learning engine:** `ts-fsrs` for spaced-repetition scheduling.
 - **AI:** Vercel AI SDK with the Amazon Bedrock provider (shared app key) and the OpenAI and Anthropic providers (bring-your-own-key). Atlas Automated Embedding with `voyage-4` on article text; no application embedding API calls or Atlas embedding API key.
 - **Lemmatizer:** Python 3.12, spaCy with the small trained pipelines for French, Spanish, Italian, and Portuguese, FastAPI, pydantic, managed with uv. The lexicon build script also uses `wordfreq`.
-- **Hosting:** Vercel Pro, region `iad1`, Vercel Cron. CI on GitHub Actions running the check gate.
+- **Hosting:** Vercel Pro, region `iad1`, Vercel Cron. CI on GitHub Actions runs the check gate without the MongoDB-backed Vitest projects (`db`, `server`), because Docker Hub throttles image pulls from shared runners; those projects run in the local `pnpm check`, which every handoff records.
 
 ## Repo layout
 
