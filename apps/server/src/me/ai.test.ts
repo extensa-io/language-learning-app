@@ -16,6 +16,7 @@ import {
   sessionCookieName,
 } from "@parlot/contracts";
 import { taskModels } from "@parlot/ai";
+import { aiRequestsPerMinute, rateLimitedMessage } from "../lib/rate-limits.ts";
 import { captureLogs } from "../test-support.ts";
 import { needsApiKeyMessage, providerErrorMessage } from "./ai.ts";
 import {
@@ -204,5 +205,31 @@ describe(`POST ${aiTestPath}`, () => {
     expect(response.statusCode).toBe(403);
     expect(apiErrorSchema.parse(response.json()).code).toBe("needs_api_key");
     expect(ctx.provider.calls).toHaveLength(0);
+  });
+});
+
+describe(`POST ${aiTestPath} rate limit`, () => {
+  it(`allows ${String(aiRequestsPerMinute)} tests a minute per user, then answers 429`, async () => {
+    await ctx.createUser("ai-limit@parlot.test", { sharedKeyEnabled: true });
+    await ctx.createUser("ai-limit-other@parlot.test", {
+      sharedKeyEnabled: true,
+    });
+    const app = ctx.makeApp();
+    const token = await ctx.sessionCookie(app, "ai-limit@parlot.test");
+    const other = await ctx.sessionCookie(app, "ai-limit-other@parlot.test");
+
+    for (let i = 0; i < aiRequestsPerMinute; i += 1)
+      expect((await aiTest(app, token)).statusCode).toBe(200);
+    const limited = await aiTest(app, token);
+
+    expect(limited.statusCode).toBe(429);
+    expect(apiErrorSchema.parse(limited.json())).toStrictEqual({
+      code: "rate_limited",
+      message: rateLimitedMessage,
+    });
+    // The limited request never reaches the provider.
+    expect(ctx.provider.calls).toHaveLength(aiRequestsPerMinute);
+    // Another user still has their own allowance.
+    expect((await aiTest(app, other)).statusCode).toBe(200);
   });
 });

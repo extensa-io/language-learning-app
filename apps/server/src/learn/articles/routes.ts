@@ -24,6 +24,7 @@ import {
 import { newCard } from "@parlot/engine";
 import type { ArticleDocument } from "@parlot/db";
 import { AppError, invalidRequestMessage } from "../../errors.ts";
+import { aiRateLimit, ingestionRateLimit } from "../../lib/rate-limits.ts";
 import { sessionOf } from "../../me/session.ts";
 import { learnContextOf, type LearnServices } from "../routes.ts";
 import { ingestText } from "./ingest.ts";
@@ -80,30 +81,34 @@ export const articleRoutes: FastifyPluginAsync<LearnServices> = async (
     analyses: Parameters<typeof scoreAnalyses>[3],
   ) => scoreAnalyses(services, userId, enrollment, analyses, new Date());
 
-  app.post(articlesRoute, async (request, reply): Promise<ArticleListItem> => {
-    const { user } = sessionOf(request);
-    const { enrollment } = learnContextOf(request);
-    const body = parse(articleCreateSchema, request.body);
-    const result = await ingestText(services, user._id, {
-      language: enrollment.language,
-      ...(body.title === undefined ? {} : { title: body.title }),
-      text: body.text,
-    });
-    if (!result.ok) {
-      const { error } = result;
-      if (error.code === "text_too_long")
-        throw new AppError("validation_error", textTooLongMessage);
-      request.log.warn(
-        { reason: error.reason, status: error.status },
-        "articles: lemmatizer unavailable",
-      );
-      throw new AppError("provider_error", analysisUnavailableMessage);
-    }
-    const { created, article, analysis } = result.value;
-    const scored = await score(user._id, enrollment, [analysis]);
-    void reply.code(created ? 201 : 200);
-    return toListItem(article, scored.get(analysis._id));
-  });
+  app.post(
+    articlesRoute,
+    { config: ingestionRateLimit },
+    async (request, reply): Promise<ArticleListItem> => {
+      const { user } = sessionOf(request);
+      const { enrollment } = learnContextOf(request);
+      const body = parse(articleCreateSchema, request.body);
+      const result = await ingestText(services, user._id, {
+        language: enrollment.language,
+        ...(body.title === undefined ? {} : { title: body.title }),
+        text: body.text,
+      });
+      if (!result.ok) {
+        const { error } = result;
+        if (error.code === "text_too_long")
+          throw new AppError("validation_error", textTooLongMessage);
+        request.log.warn(
+          { reason: error.reason, status: error.status },
+          "articles: lemmatizer unavailable",
+        );
+        throw new AppError("provider_error", analysisUnavailableMessage);
+      }
+      const { created, article, analysis } = result.value;
+      const scored = await score(user._id, enrollment, [analysis]);
+      void reply.code(created ? 201 : 200);
+      return toListItem(article, scored.get(analysis._id));
+    },
+  );
 
   app.get(articlesRoute, async (request): Promise<ArticleListResponse> => {
     const { user } = sessionOf(request);
@@ -165,31 +170,35 @@ export const articleRoutes: FastifyPluginAsync<LearnServices> = async (
     return reply.code(204).send();
   });
 
-  app.get(wordRoute, async (request): Promise<WordLookup> => {
-    const { user } = sessionOf(request);
-    const { enrollment } = learnContextOf(request);
-    const params = parse(wordParamsSchema, request.params);
-    const lexeme = await services.lexemes.findById(
-      enrollment.language,
-      ObjectId.createFromHexString(params.lexemeId),
-    );
-    if (lexeme === null) throw new AppError("not_found", wordNotFoundMessage);
-    const [item] = await services.learnerItems.findByLexemeIds(
-      user._id,
-      enrollment.language,
-      [lexeme._id],
-    );
-    const glosses = await services.glosses.fill(user, [lexeme], (failure) => {
-      request.log.warn(failure, "words: gloss unavailable");
-    });
-    return wordLookupSchema.parse({
-      lexemeId: lexeme._id.toHexString(),
-      lemma: lexeme.lemma,
-      pos: lexeme.pos,
-      gloss: glosses.get(lexeme._id.toHexString()) ?? null,
-      status: statusOf(item, lexeme.rank, enrollment, new Date()),
-    });
-  });
+  app.get(
+    wordRoute,
+    { config: aiRateLimit },
+    async (request): Promise<WordLookup> => {
+      const { user } = sessionOf(request);
+      const { enrollment } = learnContextOf(request);
+      const params = parse(wordParamsSchema, request.params);
+      const lexeme = await services.lexemes.findById(
+        enrollment.language,
+        ObjectId.createFromHexString(params.lexemeId),
+      );
+      if (lexeme === null) throw new AppError("not_found", wordNotFoundMessage);
+      const [item] = await services.learnerItems.findByLexemeIds(
+        user._id,
+        enrollment.language,
+        [lexeme._id],
+      );
+      const glosses = await services.glosses.fill(user, [lexeme], (failure) => {
+        request.log.warn(failure, "words: gloss unavailable");
+      });
+      return wordLookupSchema.parse({
+        lexemeId: lexeme._id.toHexString(),
+        lemma: lexeme.lemma,
+        pos: lexeme.pos,
+        gloss: glosses.get(lexeme._id.toHexString()) ?? null,
+        status: statusOf(item, lexeme.rank, enrollment, new Date()),
+      });
+    },
+  );
 
   app.post(itemsRoute, async (request, reply): Promise<LearnItem> => {
     const { user } = sessionOf(request);
