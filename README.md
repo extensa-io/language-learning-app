@@ -52,3 +52,20 @@ data/lexicon/   Generated lexicon files (not committed)
 ## Phases
 
 The app is built in phases, each released to `main` in a running, stable state, with three developers sharing one ticket backlog per phase and collaborating through reviewed pull requests. API contracts are agreed, tested, reviewed, and merged before API/UI implementation begins. Conventions, invariants, and the team workflow live in `AGENTS.md`.
+
+## Data and model credits
+
+- **Word frequencies:** the Spanish lexicon (`pnpm lexicon:build`) is derived from
+  [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (code under the
+  Apache 2.0 license, data under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). Cite as: Robyn
+  Speer. (2022). rspeer/wordfreq: v3.0 (v3.0.2). Zenodo.
+  <https://doi.org/10.5281/zenodo.7199437>. wordfreq's data comes from sources
+  including Google Books Ngrams, Wikipedia, the Leeds Internet Corpus, ParaCrawl,
+  OPUS OpenSubtitles 2018 (OpenSubtitles), SUBTLEX word lists by Marc Brysbaert et
+  al. (freely available data), and Twitter. The generated lexicon files are
+  derivative data under CC BY-SA 4.0; see `data/lexicon/README.md`.
+- **Lemmatization:** [spaCy](https://spacy.io) (MIT) with the `es_core_news_sm`
+  3.8.0 pipeline by Explosion, licensed GNU GPL 3.0 (trained on UD Spanish AnCora
+  v2.8, GPL 3.0; WikiNER, CC BY 4.0; spaCy lookups data, MIT). The pipeline is
+  downloaded at install time and is not stored in this repository.
