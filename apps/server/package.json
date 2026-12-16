@@ -16,6 +16,7 @@
     "@parlot/ai": "workspace:*",
     "@parlot/contracts": "workspace:*",
     "@parlot/db": "workspace:*",
+    "@parlot/engine": "workspace:*",
     "fastify": "^5.12.8",
     "jose": "^6.3.1",
     "mongodb": "^7.10.0",

@@ -20,6 +20,17 @@ export const createArticleAnalysesRepository = (db: Db) => {
       return doc === null ? null : articleAnalysisDocumentSchema.parse(doc);
     },
 
+    /** Analyses for these content hashes, in no particular order. */
+    findByIds: async (
+      contentHashes: readonly string[],
+    ): Promise<ArticleAnalysisDocument[]> => {
+      if (contentHashes.length === 0) return [];
+      const docs = await analyses
+        .find({ _id: { $in: [...contentHashes] } })
+        .toArray();
+      return docs.map((doc) => articleAnalysisDocumentSchema.parse(doc));
+    },
+
     /** Stores the analysis unless one exists for the hash; returns the stored one. */
     saveIfAbsent: async (
       analysis: ArticleAnalysisDocument,

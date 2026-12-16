@@ -258,6 +258,9 @@ importers:
       '@parlot/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@parlot/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
