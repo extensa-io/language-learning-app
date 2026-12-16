@@ -1,6 +1,6 @@
 import type { ArticleToken } from "@parlot/contracts";
-import { memo, useMemo } from "react";
-import { layoutParagraphs, type ParagraphLayout } from "./reader-layout";
+import { memo } from "react";
+import type { ParagraphLayout } from "./reader-layout";
 import { wordClass } from "./word-styles";
 
 const labels = {
@@ -75,21 +75,17 @@ function Word({
 }) {
   const { status } = token;
   if (status === "ignored") return <span data-status="ignored">{surface}</span>;
-  if (status === "known")
-    return (
-      <span data-token={index} data-status="known" className={wordClass.known}>
-        {surface}
-      </span>
-    );
+  // Every word that opens a popover can take focus; only the tab stop is in the tab order.
+  const props = {
+    "data-token": index,
+    "data-status": status,
+    role: "button",
+    tabIndex: tabStop ? 0 : -1,
+    className: `${wordClass[status]} scroll-mt-40`,
+  };
+  if (status === "known") return <span {...props}>{surface}</span>;
   return (
-    <span
-      data-token={index}
-      data-status={status}
-      role="button"
-      tabIndex={status === "unknown" && tabStop ? 0 : -1}
-      aria-label={`${surface}, ${labels[status]}`}
-      className={`${wordClass[status]} scroll-mt-40`}
-    >
+    <span {...props} aria-label={`${surface}, ${labels[status]}`}>
       {surface}
     </span>
   );
@@ -100,15 +96,12 @@ function Word({
  * between words is plain text, so copying gives back the original.
  */
 export function ReaderText({
-  text,
-  tokens,
+  layouts,
   tabStop,
 }: {
-  text: string;
-  tokens: readonly ArticleToken[];
+  layouts: readonly ParagraphLayout[];
   tabStop: number | null;
 }) {
-  const layouts = useMemo(() => layoutParagraphs(text, tokens), [text, tokens]);
   return (
     <>
       {layouts.map((layout) => {

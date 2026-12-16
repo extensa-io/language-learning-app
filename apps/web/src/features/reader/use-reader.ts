@@ -128,7 +128,11 @@ export function useAddWord(language: string, articleId: string) {
           body: { lexemeId },
         }),
       ),
-    onMutate: (lexemeId) => {
+    onMutate: async (lexemeId) => {
+      // A read that started before the add would bring back the old status.
+      await queryClient.cancelQueries({
+        queryKey: libraryKeys.article(language, articleId),
+      });
       setLemmaStatus(
         queryClient,
         language,
@@ -148,7 +152,16 @@ export function useAddWord(language: string, articleId: string) {
         "unknown",
       );
     },
-    onSuccess: () => {
+    onSuccess: (_item, lexemeId) => {
+      // Keep the word as learning until a read that includes the add replaces it.
+      setLemmaStatus(
+        queryClient,
+        language,
+        articleId,
+        lexemeId,
+        "unknown",
+        "learning",
+      );
       // The server's numbers replace ours: the meter, the other lists, and the review queue.
       void queryClient.invalidateQueries({
         queryKey: libraryKeys.article(language, articleId),

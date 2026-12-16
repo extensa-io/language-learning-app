@@ -72,11 +72,13 @@ export function ReaderHeader({
   title,
   knownRatio,
   onDelete,
+  actionsRef,
 }: {
   language: string;
   title: string;
   knownRatio: number;
   onDelete: () => void;
+  actionsRef: React.Ref<HTMLButtonElement>;
 }) {
   const percent = Math.round(knownRatio * 100);
   return (
@@ -97,6 +99,7 @@ export function ReaderHeader({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={actionsRef}
               variant="ghost"
               size="icon"
               aria-label="Article actions"

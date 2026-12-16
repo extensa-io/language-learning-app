@@ -10,7 +10,8 @@ export const wordClass: Readonly<Record<TokenStatus, string>> = {
     "cursor-pointer rounded-sm bg-word-unknown-bg underline decoration-word-unknown decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60 motion-safe:transition-colors",
   learning:
     "cursor-pointer rounded-sm underline decoration-dotted decoration-word-learning decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60 motion-safe:transition-colors",
-  known: "cursor-pointer rounded-sm hover:bg-accent",
+  known:
+    "cursor-pointer rounded-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/60",
   ignored: "",
 };
 

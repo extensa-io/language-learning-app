@@ -15,6 +15,7 @@ import {
   lexemeIdTener,
 } from "@parlot/contracts/fixtures";
 import type { MockUserKey } from "./fixtures/auth";
+import { adoptMockItem } from "./learn-store";
 
 /** An article as the mock keeps it: the detail with base statuses, plus list-only fields. */
 export type MockArticle = {
@@ -37,7 +38,6 @@ type MockLibrary = {
   /** Lexeme ids sent to the items endpoint, in order, for tests to inspect. */
   itemRequests: string[];
   nextArticle: number;
-  nextItem: number;
 };
 
 const states = new Map<MockUserKey, MockLibrary>();
@@ -75,7 +75,6 @@ function seeded(): MockLibrary {
     added: new Map(),
     itemRequests: [],
     nextArticle: 1,
-    nextItem: 1,
   };
   registerLexemes(state, articleDetail.tokens);
   return state;
@@ -176,23 +175,27 @@ export function getMockWord(
   };
 }
 
-/** Adds the word to the learner's reviews. Idempotent per lexeme, as the contract says. */
+/**
+ * Adds the word to the learner's reviews. Idempotent per lexeme, as the contract says.
+ * The item lives in the learning store, so progress and the review queue see it.
+ */
 export function addMockItem(
   user: MockUserKey,
   lexemeId: string,
 ): { item: LearnItem; created: boolean } | undefined {
   const state = stateFor(user);
   state.itemRequests.push(lexemeId);
-  if (!state.lexemes.has(lexemeId)) return undefined;
-  const existing = state.added.get(lexemeId);
-  if (existing !== undefined) return { item: existing, created: false };
-  const item: LearnItem = {
-    itemId: `665f1c2ab3d4e5f6a7b8e${String(100 + state.nextItem++).padStart(3, "0")}`,
+  const lexeme = state.lexemes.get(lexemeId);
+  if (lexeme === undefined) return undefined;
+  const { itemId, created } = adoptMockItem(user, {
     lexemeId,
-    status: "learning",
-  };
+    lemma: lexeme.lemma,
+    pos: lexeme.pos,
+    gloss: lexeme.gloss,
+  });
+  const item: LearnItem = { itemId, lexemeId, status: "learning" };
   state.added.set(lexemeId, item);
-  return { item, created: true };
+  return { item, created };
 }
 
 export function mockItemRequests(user: MockUserKey): readonly string[] {
@@ -228,18 +231,23 @@ function normalized(text: string): string {
   return text.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
+/** The most the contract allows in a lemma; longer runs of letters stay plain text. */
+const articleLemmaMaxLength = 100;
+
 function tokenize(text: string): ArticleToken[] {
-  return [...text.matchAll(/\p{L}+/gu)].map((match): ArticleToken => {
-    const lemma = match[0].toLowerCase();
-    return {
-      start: match.index,
-      end: match.index + match[0].length,
-      lemma,
-      pos: "NOUN",
-      lexemeId: lexemeIdFor(lemma),
-      status: knownWords.has(lemma) ? "known" : "unknown",
-    };
-  });
+  return [...text.matchAll(/\p{L}+/gu)]
+    .filter((match) => match[0].length <= articleLemmaMaxLength)
+    .map((match): ArticleToken => {
+      const lemma = match[0].toLowerCase();
+      return {
+        start: match.index,
+        end: match.index + match[0].length,
+        lemma,
+        pos: "NOUN",
+        lexemeId: lexemeIdFor(lemma),
+        status: knownWords.has(lemma) ? "known" : "unknown",
+      };
+    });
 }
 
 /**

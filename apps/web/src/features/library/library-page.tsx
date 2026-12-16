@@ -2,6 +2,7 @@ import { BookPlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { currentSessionGeneration } from "@/lib/unauthenticated";
 import { useLearnLanguage } from "@/features/learn/learn-context";
 import { languageLabel } from "@/features/learn/language-label";
 import { LoadError } from "@/features/learn/load-error";
@@ -17,9 +18,14 @@ export function LibraryPage() {
   const { articles, isLoading, error, retry } = useArticles(language);
   const [adding, setAdding] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
+  const headerButton = useRef<HTMLButtonElement>(null);
+  const [openedIn, setOpenedIn] = useState(currentSessionGeneration);
 
-  const openDialog = (event: React.MouseEvent<HTMLElement>): void => {
-    opener.current = event.currentTarget;
+  const openDialog = (): void => {
+    // Both Add buttons restore focus to the one in the header: the empty-state button
+    // goes away once the first article is added.
+    opener.current = headerButton.current;
+    setOpenedIn(currentSessionGeneration());
     setAdding(true);
   };
 
@@ -27,7 +33,7 @@ export function LibraryPage() {
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Library</h1>
-        <Button onClick={openDialog}>
+        <Button ref={headerButton} onClick={openDialog}>
           <BookPlus aria-hidden="true" />
           Add text
         </Button>
@@ -46,6 +52,7 @@ export function LibraryPage() {
         language={language}
         languageName={languageLabel(language, languages)}
         returnFocusTo={opener}
+        openedIn={openedIn}
       />
     </section>
   );
@@ -64,7 +71,7 @@ function Articles({
   isLoading: boolean;
   error: ReturnType<typeof useArticles>["error"];
   retry: () => void;
-  onAdd: (event: React.MouseEvent<HTMLElement>) => void;
+  onAdd: () => void;
 }) {
   if (isLoading)
     return (

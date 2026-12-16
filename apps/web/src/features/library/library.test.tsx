@@ -1,4 +1,14 @@
-import { articlesPath } from "@parlot/contracts";
+import {
+  articleDetailSchema,
+  articlePath,
+  articlesPath,
+  itemsPath,
+  progressPath,
+  progressSummarySchema,
+  reviewQueuePath,
+  reviewQueueSchema,
+  reviewsPath,
+} from "@parlot/contracts";
 import {
   apiErrorRateLimited,
   articleCreateText,
@@ -13,7 +23,10 @@ import { toast } from "sonner";
 import { afterEach, describe, expect, it } from "vitest";
 import { setMockEnrollments } from "@/mocks/learn-store";
 import { analysisUnavailableMarker } from "@/mocks/handlers/library";
-import { setMockArticles } from "@/mocks/library-store";
+import { setMockArticles, type MockArticle } from "@/mocks/library-store";
+import { setMockSession } from "@/mocks/session-store";
+import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
+import { articleDetail } from "@parlot/contracts/fixtures";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
 
@@ -39,6 +52,8 @@ async function pasteText(dialog: HTMLElement, text: string) {
 }
 
 const longText = articleCreateText.text;
+
+const jsonHeaders = { "Content-Type": "application/json" };
 
 afterEach(() => {
   toast.dismiss();
@@ -359,5 +374,260 @@ describe("Add text dialog", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(posts).toBe(1);
+  });
+});
+
+describe("Library behavior found in review", () => {
+  it("makes Library, not Learn, the current navigation item after the redirect", async () => {
+    enroll();
+    const { router } = renderApp("/");
+    const links = await screen.findAllByRole("link", { name: "Library" });
+    await userEvent.click(links[0] as HTMLElement);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(libraryPath);
+    });
+    await screen.findByRole("heading", { name: "Library" });
+    for (const link of screen.getAllByRole("link", { name: "Library" }))
+      expect(link).toHaveAttribute("aria-current", "page");
+    for (const link of screen.getAllByRole("link", { name: "Learn" }))
+      expect(link).not.toHaveAttribute("aria-current");
+
+    await router.navigate(`/learn/es-ES/read/${articleIdParque}`);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    for (const link of screen.getAllByRole("link", { name: "Library" }))
+      expect(link).toHaveAttribute("aria-current", "page");
+    for (const link of screen.getAllByRole("link", { name: "Learn" }))
+      expect(link).not.toHaveAttribute("aria-current");
+
+    await router.navigate("/learn/es-ES/progress");
+    await screen.findByRole("heading", { name: "Your progress" });
+    for (const link of screen.getAllByRole("link", { name: "Learn" }))
+      expect(link).toHaveAttribute("aria-current", "page");
+  });
+
+  it("does not let the fields change while the text is being added", async () => {
+    enroll();
+    let received = "";
+    server.use(
+      http.post(articlesUrl, async ({ request }) => {
+        received = ((await request.json()) as { text: string }).text;
+        await delay(150);
+        return HttpResponse.json(articleList.articles[0], { status: 201 });
+      }),
+    );
+    renderApp(libraryPath);
+    const dialog = await openDialog();
+    await pasteText(dialog, longText);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add to library" }),
+    );
+    const text = await within(dialog).findByLabelText("Text");
+    await waitFor(() => {
+      expect(text).toHaveAttribute("readonly");
+    });
+    expect(within(dialog).getByLabelText("Title (optional)")).toHaveAttribute(
+      "readonly",
+    );
+    await userEvent.type(text, " más");
+    expect(text).toHaveValue(longText);
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(received).toBe(longText);
+  });
+
+  it("puts focus on the header button after the first article is added from the empty state", async () => {
+    enroll();
+    setMockArticles("learner", []);
+    renderApp(libraryPath);
+    await screen.findByText("Your library is empty.");
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Add text" })[1] as HTMLElement,
+    );
+    await pasteText(await screen.findByRole("dialog"), longText);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add to library" }),
+    );
+    await screen.findByRole("link", { name: /^Tuvimos una casa/ });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText("Your library is empty."),
+    ).not.toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: "Add text" });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveFocus();
+  });
+
+  it("sends nothing when the session changed after the dialog opened", async () => {
+    enroll();
+    let posts = 0;
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "POST") posts += 1;
+    });
+    renderApp(libraryPath);
+    const dialog = await openDialog();
+    await pasteText(dialog, longText);
+    // Another tab signed a different learner in.
+    markSignedOut();
+    markSignedIn();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add to library" }),
+    );
+    expect(
+      await within(dialog).findByText(/Your session changed/),
+    ).toBeVisible();
+    expect(posts).toBe(0);
+    expect(within(dialog).getByLabelText("Text")).toHaveValue(longText);
+  });
+});
+
+describe("Two learners' libraries", () => {
+  const ownerArticle = (
+    id: string,
+    title: string,
+    lexemeId: string,
+  ): MockArticle => ({
+    detail: {
+      ...articleDetail,
+      id,
+      title,
+      tokens: [
+        {
+          ...articleDetail.tokens[0],
+          lexemeId,
+          lemma: "propio",
+          status: "unknown",
+        },
+      ],
+      text: "Tuvimos",
+      knownRatio: 0,
+    },
+    source: "text",
+    createdAt: "2026-12-15T10:00:00.000Z",
+  });
+  const learnerId = "665f1c2ab3d4e5f6a7b8f0a1";
+  const adminId = "665f1c2ab3d4e5f6a7b8f0a2";
+  const learnerLexeme = "665f1c2ab3d4e5f6a7b8d0a1";
+  const adminLexeme = "665f1c2ab3d4e5f6a7b8d0a2";
+
+  function seed(): void {
+    setMockEnrollments("learner", [spanish]);
+    setMockEnrollments("admin", [spanish]);
+    setMockArticles("learner", [
+      ownerArticle(learnerId, "Del aprendiz", learnerLexeme),
+    ]);
+    setMockArticles("admin", [
+      ownerArticle(adminId, "Del administrador", adminLexeme),
+    ]);
+  }
+
+  it("lists only the signed-in learner's articles", async () => {
+    seed();
+    const first = renderApp(libraryPath, { user: "learner" });
+    expect(
+      await screen.findByRole("link", { name: "Del aprendiz" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Del administrador" }),
+    ).not.toBeInTheDocument();
+    first.unmount();
+
+    renderApp(libraryPath, { user: "admin" });
+    expect(
+      await screen.findByRole("link", { name: "Del administrador" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Del aprendiz" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets neither read, delete or add words through the other's articles", async () => {
+    seed();
+    const send = (path: string, init?: RequestInit) =>
+      fetch(path, { ...init, credentials: "include" });
+
+    setMockSession("admin");
+    expect((await send(articlePath("es-ES", learnerId))).status).toBe(404);
+    expect((await send(articlePath("es-ES", adminId))).status).toBe(200);
+    expect(
+      (await send(articlePath("es-ES", learnerId), { method: "DELETE" }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await send(itemsPath("es-ES"), {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ lexemeId: learnerLexeme }),
+        })
+      ).status,
+    ).toBe(404);
+
+    setMockSession("learner");
+    expect((await send(articlePath("es-ES", adminId))).status).toBe(404);
+    expect(
+      (await send(articlePath("es-ES", adminId), { method: "DELETE" })).status,
+    ).toBe(404);
+    // The learner's own article survived the admin's attempt to delete it.
+    const own = await send(articlePath("es-ES", learnerId));
+    expect(own.status).toBe(200);
+    expect(articleDetailSchema.parse(await own.json()).title).toBe(
+      "Del aprendiz",
+    );
+    expect(
+      (
+        await send(itemsPath("es-ES"), {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ lexemeId: learnerLexeme }),
+        })
+      ).status,
+    ).toBe(201);
+
+    // The learner's added word is not the admin's.
+    setMockSession("admin");
+    const progress = progressSummarySchema.parse(
+      await (await send(progressPath("es-ES"))).json(),
+    );
+    const adminQueue = reviewQueueSchema.parse(
+      await (await send(reviewQueuePath("es-ES"))).json(),
+    );
+    expect(progress.counts.learning).toBe(14);
+    expect(
+      adminQueue.cards.some((card) => card.lexemeId === learnerLexeme),
+    ).toBe(false);
+    expect(
+      (
+        await send(reviewsPath("es-ES"), {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            lexemeId: learnerLexeme,
+            rating: "good",
+            latencyMs: 900,
+          }),
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  it("keeps a long run of letters out of the tokens, so the article still opens", async () => {
+    setMockEnrollments("learner", [spanish]);
+    const text = "a".repeat(250);
+    const created = await fetch(articlesPath("es-ES"), {
+      method: "POST",
+      headers: jsonHeaders,
+      body: JSON.stringify({ kind: "text", text }),
+    });
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    const detail = articleDetailSchema.safeParse(
+      await (await fetch(articlePath("es-ES", id))).json(),
+    );
+    expect(detail.success).toBe(true);
+    expect(detail.data?.text).toBe(text);
+    expect(detail.data?.tokens).toEqual([]);
   });
 });

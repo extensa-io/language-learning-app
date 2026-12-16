@@ -187,6 +187,27 @@ export function getMockQueue(user: MockUserKey, limit: number): ReviewCard[] {
   return stateFor(user).queue.slice(0, limit);
 }
 
+/**
+ * Adds a word to the learner's reviews, as the items route does: one item per lexeme,
+ * so adding again returns the same item. The new item is due now, so it joins the queue
+ * and counts as learning in progress.
+ */
+export function adoptMockItem(
+  user: MockUserKey,
+  word: Pick<ReviewCard, "lexemeId" | "lemma" | "pos" | "gloss">,
+): { itemId: string; created: boolean } {
+  const state = stateFor(user);
+  state.lexicon.add(word.lexemeId);
+  const existing = state.lexemeItems.get(word.lexemeId);
+  if (existing !== undefined) return { itemId: existing, created: false };
+  const itemId = `665f1c2ab3d4e5f6a7b8e${String(900 + state.nextItem++).padStart(3, "0")}`;
+  state.lexemeItems.set(word.lexemeId, itemId);
+  state.itemLexemes.set(itemId, word.lexemeId);
+  state.learning += 1;
+  state.queue.push({ ...word, itemId, isNew: false });
+  return { itemId, created: true };
+}
+
 export function mockAnswers(user: MockUserKey): readonly ReviewAnswer[] {
   return stateFor(user).answers;
 }

@@ -2,6 +2,11 @@ import {
   articleDetailSchema,
   articlePath,
   itemsPath,
+  progressPath,
+  progressSummarySchema,
+  reviewQueuePath,
+  reviewQueueSchema,
+  reviewsPath,
   type ArticleDetail,
   type ArticleToken,
 } from "@parlot/contracts";
@@ -26,6 +31,7 @@ import {
   type MockArticle,
 } from "@/mocks/library-store";
 import { server } from "@/mocks/server";
+import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
 import { renderApp } from "@/test/render-app";
 
 const spanish = enrollmentListSpanishB1.enrollments[0];
@@ -639,5 +645,313 @@ describe("Deleting an article", () => {
     );
     expect(await within(dialog).findByText(/a lot of requests/)).toBeVisible();
     expect(router.state.location.pathname).toBe(readerPath);
+  });
+});
+
+describe("Reader behavior found in review", () => {
+  const text = "Tengo casa. Tengo coche.";
+
+  function setup(source = text): void {
+    enroll();
+    setMockArticles("learner", [articleWith(source, unknownTokens(source))]);
+  }
+
+  it("never makes a word the layout dropped a target, and keeps later words reachable", async () => {
+    enroll();
+    const source = "Uno dos tres";
+    const tokens = unknownTokens(source);
+    const dropped = { ...(tokens[0] as ArticleToken), start: 99, end: 120 };
+    setMockArticles("learner", [
+      articleWith(source, [
+        tokens[0] as ArticleToken,
+        dropped,
+        tokens[1] as ArticleToken,
+        tokens[2] as ArticleToken,
+      ]),
+    ]);
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    await tabIntoText();
+    expect(word("Uno")).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(word("dos")).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(word("tres")).toHaveFocus();
+  });
+
+  it("has a tab stop when the first token in the data is the one that is dropped", async () => {
+    enroll();
+    const source = "Uno dos";
+    const tokens = unknownTokens(source);
+    const dropped = { ...(tokens[0] as ArticleToken), start: 99, end: 120 };
+    setMockArticles("learner", [
+      articleWith(source, [
+        dropped,
+        tokens[0] as ArticleToken,
+        tokens[1] as ArticleToken,
+      ]),
+    ]);
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    const stops = [...document.querySelectorAll("[data-token]")].filter(
+      (element) => element.getAttribute("tabindex") === "0",
+    );
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toHaveTextContent("Uno");
+  });
+
+  it("reaches learning and known words by keyboard when no unknown word is left", async () => {
+    enroll();
+    const source = "Uno dos tres";
+    const tokens = unknownTokens(source).map((token, i) => ({
+      ...token,
+      status: i === 1 ? ("known" as const) : ("learning" as const),
+    }));
+    setMockArticles("learner", [articleWith(source, tokens)]);
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    await tabIntoText();
+    expect(word("Uno")).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(word("dos")).toHaveFocus();
+    expect(
+      await screen.findByText("No unknown words left in this article."),
+    ).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    expect(
+      await screen.findByRole("dialog", { name: "Word: dos" }),
+    ).toBeVisible();
+    expect(screen.getByText("You know this word")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(word("tres")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(
+      await screen.findByRole("button", { name: "In your reviews" }),
+    ).toBeDisabled();
+  });
+
+  it("does not close a popover opened while an earlier add was still running", async () => {
+    setup();
+    server.use(
+      http.post(itemsPath("es-ES"), async () => {
+        await delay(150);
+        return HttpResponse.json(
+          {
+            itemId: "665f1c2ab3d4e5f6a7b8e777",
+            lexemeId: lexemeIdTener,
+            status: "learning",
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    await userEvent.click(
+      screen.getAllByText("Tengo", {
+        selector: "[data-status]",
+      })[0] as HTMLElement,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add to my reviews" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await userEvent.click(
+      screen.getByText("coche", { selector: "[data-status]" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Word: coche" }),
+    ).toBeVisible();
+    await screen.findByText("Added to your reviews");
+    expect(screen.getByRole("dialog", { name: "Word: coche" })).toBeVisible();
+  });
+
+  it("keeps an added word as learning when a read that started before the add comes back late", async () => {
+    setup();
+    let reads = 0;
+    const stale = articleDetailSchema.parse({
+      ...articleDetail,
+      text,
+      tokens: unknownTokens(text),
+      knownRatio: 0,
+    });
+    server.use(
+      // The add is slower than the late read, so the read lands in between.
+      http.post(itemsPath("es-ES"), async () => {
+        await delay(250);
+        return HttpResponse.json(
+          {
+            itemId: "665f1c2ab3d4e5f6a7b8e778",
+            lexemeId: lexemeIdTener,
+            status: "learning",
+          },
+          { status: 201 },
+        );
+      }),
+      http.get(articleUrl, async () => {
+        reads += 1;
+        if (reads === 1) return HttpResponse.json(stale);
+        await delay(100);
+        // The read that started before the add answers late, still with the old status.
+        if (reads === 2) return HttpResponse.json(stale);
+        // The read after the add fails: the page must not fall back to the old status.
+        return HttpResponse.json(
+          { code: "internal_error", message: "Something went wrong." },
+          { status: 500 },
+        );
+      }),
+    );
+    const { queryClient } = renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    const occurrences = screen.getAllByText("Tengo", {
+      selector: "[data-status]",
+    });
+    await userEvent.click(occurrences[0] as HTMLElement);
+    const add = await screen.findByRole("button", {
+      name: "Add to my reviews",
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["library", "es-ES", "article", articleIdParque],
+    });
+    await userEvent.click(add);
+    await screen.findByText("Added to your reviews");
+    await delay(250);
+    for (const occurrence of occurrences)
+      expect(occurrence).toHaveAttribute("data-status", "learning");
+  });
+
+  it("sends nothing when the session changed after the article opened", async () => {
+    setup();
+    let posts = 0;
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "POST") posts += 1;
+    });
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    await userEvent.click(
+      screen.getAllByText("Tengo", {
+        selector: "[data-status]",
+      })[0] as HTMLElement,
+    );
+    const add = await screen.findByRole("button", {
+      name: "Add to my reviews",
+    });
+    markSignedOut();
+    markSignedIn();
+    await userEvent.click(add);
+    expect(await screen.findByText(/Your session changed/)).toBeVisible();
+    expect(posts).toBe(0);
+    expect(
+      screen.getAllByText("Tengo", { selector: "[data-status]" })[0],
+    ).toHaveAttribute("data-status", "unknown");
+  });
+
+  it("adds the word to the learner's review state, once", async () => {
+    setup();
+    const read = async <T,>(
+      path: string,
+      parse: (value: unknown) => T,
+    ): Promise<T> => parse(await (await fetch(path)).json());
+    const learningBefore = (
+      await read(progressPath("es-ES"), (v) => progressSummarySchema.parse(v))
+    ).counts.learning;
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    await userEvent.click(
+      screen.getAllByText("Tengo", {
+        selector: "[data-status]",
+      })[0] as HTMLElement,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add to my reviews" }),
+    );
+    await screen.findByText("Added to your reviews");
+
+    const progress = await read(progressPath("es-ES"), (v) =>
+      progressSummarySchema.parse(v),
+    );
+    expect(progress.counts.learning).toBe(learningBefore + 1);
+    const queue = await read(reviewQueuePath("es-ES"), (v) =>
+      reviewQueueSchema.parse(v),
+    );
+    const card = queue.cards.find((entry) => entry.lemma === "tengo");
+    expect(card).toBeDefined();
+    expect(card?.isNew).toBe(false);
+
+    // Adding the same word again returns the same item and changes no count.
+    const lexemeId = card?.lexemeId ?? "";
+    const again = await fetch(itemsPath("es-ES"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lexemeId }),
+    });
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as { itemId: string }).itemId).toBe(
+      card?.itemId,
+    );
+    expect(
+      (await read(progressPath("es-ES"), (v) => progressSummarySchema.parse(v)))
+        .counts.learning,
+    ).toBe(learningBefore + 1);
+
+    // The item can be reviewed.
+    const answered = await fetch(reviewsPath("es-ES"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        itemId: card?.itemId,
+        rating: "good",
+        latencyMs: 800,
+      }),
+    });
+    expect(answered.status).toBe(200);
+  });
+
+  it("returns focus to Article actions when the delete dialog is dismissed, and forgets an old error", async () => {
+    enroll();
+    server.use(
+      http.delete(articleUrl, () =>
+        HttpResponse.json(apiErrorRateLimited, { status: 429 }),
+      ),
+    );
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    const actions = screen.getByRole("button", { name: "Article actions" });
+    await userEvent.click(actions);
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete article" }),
+    );
+    let dialog = await screen.findByRole("dialog", {
+      name: "Delete this article?",
+    });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Delete" }),
+    );
+    expect(await within(dialog).findByText(/a lot of requests/)).toBeVisible();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(actions).toHaveFocus();
+
+    await userEvent.click(actions);
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete article" }),
+    );
+    dialog = await screen.findByRole("dialog", {
+      name: "Delete this article?",
+    });
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(actions).toHaveFocus();
   });
 });

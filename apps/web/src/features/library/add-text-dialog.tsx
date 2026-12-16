@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiClientError } from "@/lib/api";
+import { currentSessionGeneration } from "@/lib/unauthenticated";
 import { useAddArticle } from "./use-articles";
 
 type FormValues = { title: string; text: string };
@@ -57,6 +58,7 @@ export function AddTextDialog({
   language,
   languageName,
   returnFocusTo,
+  openedIn,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -64,6 +66,8 @@ export function AddTextDialog({
   languageName: string;
   /** The control that opened the dialog, which gets focus back on close. */
   returnFocusTo: React.RefObject<HTMLElement | null>;
+  /** The sign-in generation when the dialog opened; a write from another one is not sent. */
+  openedIn: number;
 }) {
   const { add, pending } = useAddArticle(language);
   const [failure, setFailure] = useState<string | null>(null);
@@ -94,6 +98,12 @@ export function AddTextDialog({
       ...(title === "" ? {} : { title }),
     };
     setFailure(null);
+    if (openedIn !== currentSessionGeneration()) {
+      setFailure(
+        "Your session changed, so nothing was added. Reload the page and try again.",
+      );
+      return;
+    }
     const result = await add(body);
     if (result.ok) {
       toast.success("Added to your library.");
@@ -135,6 +145,7 @@ export function AddTextDialog({
             <Input
               id="add-text-title"
               autoComplete="off"
+              readOnly={pending}
               aria-invalid={errors.title ? true : undefined}
               aria-describedby={
                 errors.title ? "add-text-title-error" : undefined
@@ -168,6 +179,7 @@ export function AddTextDialog({
               lang={language}
               rows={8}
               spellCheck={false}
+              readOnly={pending}
               aria-invalid={errors.text ? true : undefined}
               aria-describedby="add-text-count add-text-error"
               {...register("text", {

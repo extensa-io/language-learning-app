@@ -1,13 +1,16 @@
-import { articleParamsSchema, type ArticleToken } from "@parlot/contracts";
-import { useCallback, useRef, useState } from "react";
+import { articleParamsSchema } from "@parlot/contracts";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { Popover, PopoverAnchor } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLearnLanguage } from "@/features/learn/learn-context";
 import { LoadError } from "@/features/learn/load-error";
+import { currentSessionGeneration } from "@/lib/unauthenticated";
 import { NotFoundPage } from "@/routes/not-found";
 import { DeleteArticleDialog } from "./delete-article-dialog";
 import { ReaderHeader } from "./reader-header";
+import { layoutParagraphs } from "./reader-layout";
+import { navigableWords, stepWord, tabStopWord } from "./reader-nav";
 import { ReaderText } from "./reader-text";
 import { useAddWord, useArticle, usePrefetchWord } from "./use-reader";
 import { WordPopover } from "./word-popover";
@@ -24,16 +27,12 @@ function wordIndexOf(target: EventTarget): number | null {
   return Number.isInteger(index) ? index : null;
 }
 
-/** The next (or previous) unknown word after `from`, or `null` at the end. */
-function nextUnknown(
-  tokens: readonly ArticleToken[],
-  from: number,
-  direction: 1 | -1,
-): number | null {
-  for (let i = from + direction; i >= 0 && i < tokens.length; i += direction)
-    if (tokens[i]?.status === "unknown") return i;
-  return null;
-}
+type OpenWord = {
+  /** Which opening this is, so a slow add cannot close a popover opened later. */
+  id: number;
+  index: number;
+  anchor: HTMLElement;
+};
 
 /** `/learn/:lang/read/:id`. A malformed id is not-found without asking the server. */
 export function ReaderPage() {
@@ -51,15 +50,31 @@ function Reader({ language, id }: { language: string; id: string }) {
   const { add, pendingLexeme, failedLexeme } = useAddWord(language, id);
   const prefetch = usePrefetchWord(language);
   const container = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<{
-    index: number;
-    anchor: HTMLElement;
-  } | null>(null);
+  const actionsButton = useRef<HTMLButtonElement>(null);
+  const openings = useRef(0);
+  const [openedIn] = useState(currentSessionGeneration);
+  const [open, setOpen] = useState<OpenWord | null>(null);
   const [rovingFrom, setRovingFrom] = useState(-1);
   const [message, setMessage] = useState("");
   const [deleting, setDeleting] = useState(false);
 
-  const tokens = article?.tokens;
+  // Rendering, the tab stop and the arrow keys all use the words that were drawn, so a
+  // token the layout drops can never be a target.
+  const layouts = useMemo(
+    () => layoutParagraphs(article?.text ?? "", article?.tokens ?? []),
+    [article],
+  );
+  const words = useMemo(
+    () =>
+      navigableWords(
+        article?.tokens ?? [],
+        layouts.flatMap((layout) =>
+          layout.tokens.map((placed) => placed.index),
+        ),
+      ),
+    [article, layouts],
+  );
+
   const wordAt = useCallback(
     (index: number) =>
       container.current?.querySelector<HTMLElement>(
@@ -79,7 +94,7 @@ function Reader({ language, id }: { language: string; id: string }) {
     );
   // A 404 is final even when an older copy is cached, so a deleted article never reappears.
   if (error?.code === "not_found") return <NotFoundPage />;
-  if (article === undefined || tokens === undefined) {
+  if (article === undefined)
     return (
       <LoadError
         error={error}
@@ -87,13 +102,10 @@ function Reader({ language, id }: { language: string; id: string }) {
         title="We couldn't open this article"
       />
     );
-  }
 
-  // The one tab stop: the word last focused if still unknown, else the next unknown, else the first.
-  const tabStop =
-    tokens[rovingFrom]?.status === "unknown"
-      ? rovingFrom
-      : (nextUnknown(tokens, rovingFrom, 1) ?? nextUnknown(tokens, -1, 1));
+  const { tokens } = article;
+  const tabStop = tabStopWord(words, rovingFrom);
+  const hasUnknown = tokens.some((token) => token.status === "unknown");
 
   const focusWord = (index: number): void => {
     const element = wordAt(index);
@@ -106,7 +118,8 @@ function Reader({ language, id }: { language: string; id: string }) {
     const token = tokens[index];
     if (token === undefined || token.status === "ignored") return;
     setMessage("");
-    setOpen({ index, anchor: element });
+    openings.current += 1;
+    setOpen({ id: openings.current, index, anchor: element });
   };
 
   const onClick = (event: React.MouseEvent): void => {
@@ -135,12 +148,12 @@ function Reader({ language, id }: { language: string; id: string }) {
         : null;
     if (direction === null) return;
     event.preventDefault();
-    const target = nextUnknown(tokens, index, direction);
+    if (!hasUnknown) setMessage("No unknown words left in this article.");
+    const target = stepWord(words, index, direction);
     if (target !== null) {
       setRovingFrom(target);
       focusWord(target);
-    } else if (nextUnknown(tokens, -1, 1) === null)
-      setMessage("No unknown words left in this article.");
+    }
   };
 
   const warm = (event: React.SyntheticEvent): void => {
@@ -155,15 +168,20 @@ function Reader({ language, id }: { language: string; id: string }) {
       ? ""
       : article.text.slice(openToken.start, openToken.end);
 
-  const closePopover = (): void => {
-    setOpen(null);
-  };
-
   const addOpenWord = async (): Promise<void> => {
-    if (open === null || openToken?.lexemeId == null) return;
-    const added = await add(openToken.lexemeId);
+    const lexemeId = openToken?.lexemeId;
+    if (open === null || lexemeId === undefined || lexemeId === null) return;
+    if (openedIn !== currentSessionGeneration()) {
+      setMessage(
+        "Your session changed, so nothing was added. Reload the page and try again.",
+      );
+      return;
+    }
+    const opening = open.id;
+    const added = await add(lexemeId);
     if (!added) return;
-    setOpen(null);
+    // Only close the popover this add came from, not one opened while it was running.
+    setOpen((current) => (current?.id === opening ? null : current));
     setMessage("Added to your reviews");
   };
 
@@ -173,6 +191,7 @@ function Reader({ language, id }: { language: string; id: string }) {
         language={language}
         title={article.title}
         knownRatio={article.knownRatio}
+        actionsRef={actionsButton}
         onDelete={() => {
           setDeleting(true);
         }}
@@ -190,7 +209,7 @@ function Reader({ language, id }: { language: string; id: string }) {
         onMouseOver={warm}
         className="pb-16"
       >
-        <ReaderText text={article.text} tokens={tokens} tabStop={tabStop} />
+        <ReaderText layouts={layouts} tabStop={tabStop} />
       </div>
       <p
         role="status"
@@ -202,7 +221,7 @@ function Reader({ language, id }: { language: string; id: string }) {
         <Popover
           open
           onOpenChange={(next) => {
-            if (!next) closePopover();
+            if (!next) setOpen(null);
           }}
         >
           <PopoverAnchor virtualRef={{ current: open.anchor }} />
@@ -220,8 +239,7 @@ function Reader({ language, id }: { language: string; id: string }) {
             onAdd={() => void addOpenWord()}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
-              const element = wordAt(open.index);
-              element?.focus({ preventScroll: true });
+              wordAt(open.index)?.focus({ preventScroll: true });
             }}
           />
         </Popover>
@@ -232,6 +250,8 @@ function Reader({ language, id }: { language: string; id: string }) {
         language={language}
         articleId={id}
         title={article.title}
+        returnFocusTo={actionsButton}
+        openedIn={openedIn}
       />
     </div>
   );
