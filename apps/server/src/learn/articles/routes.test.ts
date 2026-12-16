@@ -211,6 +211,61 @@ describe("POST /api/learn/:lang/articles", () => {
     ).toBe(0);
   });
 
+  it("rejects text that grows past 50,000 characters when normalized", async () => {
+    const s = await learner("nfc-growth@parlot.test");
+    // 25,002 characters as sent, 50,002 after NFC.
+    const expanding = `x${"\u0344".repeat(25_001)}`;
+    const response = await post(s, { kind: "text", text: expanding });
+    expect(response.statusCode).toBe(400);
+    expect(apiErrorSchema.parse(response.json()).code).toBe("validation_error");
+    expect(ctx.lemmatizer.calls).toHaveLength(0);
+  });
+
+  it("caches no analysis whose spans do not match the text, and recovers on retry", async () => {
+    const s = await learner("bad-spans@parlot.test");
+    const own = `${text} Una casa grande.`;
+    ctx.lemmatizer.answerWith((_language, input) => {
+      const good = fakeLemmatize(input);
+      const [first, ...rest] = good.tokens;
+      if (first === undefined) return good;
+      return { ...good, tokens: [{ ...first, end: 999_999 }, ...rest] };
+    });
+    expect((await post(s, { kind: "text", text: own })).statusCode).toBe(502);
+    expect(
+      await ctx.db
+        .collection(articleAnalysesCollection)
+        .countDocuments({ "tokens.end": 999_999 }),
+    ).toBe(0);
+
+    ctx.lemmatizer.answerWith((_language, input) => fakeLemmatize(input));
+    const retry = await post(s, { kind: "text", text: own });
+    expect(retry.statusCode).toBe(201);
+    const { id } = articleListItemSchema.parse(retry.json());
+    const detail = articleDetailSchema.parse(
+      (await send(s, "GET", articlePath("es-ES", id))).json(),
+    );
+    expect(detail.tokens.every((t) => t.end <= detail.text.length)).toBe(true);
+  });
+
+  it("counts words whose lemma is too long to return", async () => {
+    const s = await learner("long-lemma@parlot.test");
+    const own = `${text} Una casa larga.`;
+    ctx.lemmatizer.answerWith((_language, input) => {
+      const good = fakeLemmatize(input);
+      return {
+        ...good,
+        tokens: good.tokens.map((t) =>
+          t.text === "larga" ? { ...t, lemma: "l".repeat(101) } : t,
+        ),
+      };
+    });
+    const item = articleListItemSchema.parse(
+      (await post(s, { kind: "text", text: own })).json(),
+    );
+    // 35 words from the five sentences plus "Una casa larga".
+    expect(item.wordCount).toBe(38);
+  });
+
   it.each([
     ["too short", { kind: "text", text: "Hola." }],
     ["a link", { kind: "link", url: "https://example.com" }],
@@ -262,10 +317,12 @@ describe("GET /api/learn/:lang/articles/:id", () => {
       status: "unknown",
       lexemeId: null,
     });
-    expect(byLemma.get("madrid")).toMatchObject({
+    // The shared analysis keeps only the tag of a proper noun, never the name.
+    expect(byLemma.get("PROPN")).toMatchObject({
       pos: "PROPN",
       status: "ignored",
     });
+    expect(byLemma.has("madrid")).toBe(false);
     expect(
       detail.tokens.every((t) => detail.text.slice(t.start, t.end).length > 0),
     ).toBe(true);

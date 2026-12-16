@@ -135,7 +135,8 @@ export const scoreAnalyses = async (
       tokens,
       knownRatio: knownRatio(statuses),
       newLemmaCount: unknownLemmas.size,
-      wordCount: tokens.length,
+      // Counted at ingestion, independent of which tokens the response includes.
+      wordCount: analysis.wordCount,
     });
   }
   return scored;

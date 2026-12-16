@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  analysisMatchesText,
   contentHash,
   deriveTitle,
   derivedTitleMaxLength,
@@ -99,12 +100,105 @@ describe("toAnalysis", () => {
     expect(analysis.tokens.map((t) => t.lemma)).toStrictEqual([
       "casa",
       "casa",
-      "2",
+      "NUM",
     ]);
     expect(analysis.lemmaCounts).toStrictEqual([
       { lemma: "casa", pos: "NOUN", count: 2 },
     ]);
     expect(analysis.wordCount).toBe(2);
     expect(JSON.stringify(analysis)).not.toContain("userId");
+  });
+});
+
+describe("toAnalysis redaction", () => {
+  it("keeps no names or numbers from the text in the shared analysis", () => {
+    const analysis = toAnalysis(
+      "b".repeat(64),
+      "es-ES",
+      {
+        tokens: [
+          {
+            text: "Lucía",
+            lemma: "Lucía",
+            pos: "PROPN",
+            start: 0,
+            end: 5,
+            isAlpha: true,
+            isPunct: false,
+          },
+          {
+            text: "llama",
+            lemma: "llamar",
+            pos: "VERB",
+            start: 6,
+            end: 11,
+            isAlpha: true,
+            isPunct: false,
+          },
+          {
+            text: "600123456",
+            lemma: "600123456",
+            pos: "NUM",
+            start: 12,
+            end: 21,
+            isAlpha: false,
+            isPunct: false,
+          },
+        ],
+        sentences: [{ start: 0, end: 21 }],
+      },
+      new Date(),
+    );
+    const stored = JSON.stringify(analysis);
+    expect(stored).not.toContain("Lucía");
+    expect(stored).not.toContain("600123456");
+    expect(analysis.tokens.map((t) => t.lemma)).toStrictEqual([
+      "PROPN",
+      "llamar",
+      "NUM",
+    ]);
+    expect(analysis.lemmaCounts).toStrictEqual([
+      { lemma: "llamar", pos: "VERB", count: 1 },
+    ]);
+    expect(analysis.wordCount).toBe(2);
+  });
+});
+
+describe("analysisMatchesText", () => {
+  const token = {
+    text: "casa",
+    lemma: "casa",
+    pos: "NOUN" as const,
+    start: 4,
+    end: 8,
+    isAlpha: true,
+    isPunct: false,
+  };
+  const text = "Una casa.";
+
+  it("accepts spans that slice the text", () => {
+    expect(
+      analysisMatchesText(
+        { tokens: [token], sentences: [{ start: 0, end: 9 }] },
+        text,
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    [
+      "a token past the end",
+      { tokens: [{ ...token, end: 999_999 }], sentences: [] },
+    ],
+    [
+      "a token that slices other text",
+      { tokens: [{ ...token, start: 0, end: 4 }], sentences: [] },
+    ],
+    [
+      "a sentence past the end",
+      { tokens: [token], sentences: [{ start: 0, end: 10 }] },
+    ],
+  ])("rejects %s", (_name, response) => {
+    expect(analysisMatchesText(response, text)).toBe(false);
   });
 });

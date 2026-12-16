@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
-import type { LemmatizeResponse } from "@parlot/contracts";
+import {
+  articleTextMaxLength,
+  type LemmatizeResponse,
+} from "@parlot/contracts";
+import { isIgnoredPos } from "@parlot/engine";
 import type {
   ArticleAnalysesRepository,
   ArticleAnalysisDocument,
@@ -47,7 +51,25 @@ export const deriveTitle = (normalized: string): string => {
 
 const lemmaMaxLength = 100;
 
-/** The shared analysis of one text: lemmatizer tokens without whitespace. */
+/**
+ * Whether every token and sentence span lies inside `text` and every token's
+ * offsets slice exactly its text. Analyses that fail are never cached.
+ */
+export const analysisMatchesText = (
+  response: LemmatizeResponse,
+  text: string,
+): boolean =>
+  response.tokens.every(
+    (token) =>
+      token.end <= text.length &&
+      text.slice(token.start, token.end) === token.text,
+  ) && response.sentences.every((sentence) => sentence.end <= text.length);
+
+/**
+ * The shared analysis of one text: lemmatizer tokens without whitespace. Tokens
+ * of ignored parts of speech (names, numbers, symbols, punctuation) keep only
+ * their tag as lemma, so the shared store holds no names or numbers from the text.
+ */
 export const toAnalysis = (
   hash: string,
   language: string,
@@ -59,7 +81,7 @@ export const toAnalysis = (
     .map(({ start, end, lemma, pos, isAlpha }) => ({
       start,
       end,
-      lemma,
+      lemma: isIgnoredPos(pos) ? pos : lemma,
       pos,
       isAlpha,
     }));
@@ -71,7 +93,8 @@ export const toAnalysis = (
   for (const token of tokens) {
     if (!token.isAlpha) continue;
     wordCount += 1;
-    if (token.lemma.length > lemmaMaxLength) continue;
+    if (isIgnoredPos(token.pos) || token.lemma.length > lemmaMaxLength)
+      continue;
     const key = `${token.lemma}\u0000${token.pos}`;
     const entry = counts.get(key);
     if (entry === undefined)
@@ -111,7 +134,10 @@ export type IngestResult =
         readonly analysis: ArticleAnalysisDocument;
       };
     }
-  | { readonly ok: false; readonly error: LemmatizerError };
+  | {
+      readonly ok: false;
+      readonly error: LemmatizerError | { readonly code: "text_too_long" };
+    };
 
 /**
  * Stores pasted text for its owner. The same normalized text from the same owner
@@ -125,6 +151,9 @@ export const ingestText = async (
 ): Promise<IngestResult> => {
   const now = (deps.now ?? (() => new Date()))();
   const text = normalizeText(input.text);
+  // Normalization can lengthen text (NFC expands some characters); recheck.
+  if (text.length > articleTextMaxLength)
+    return { ok: false, error: { code: "text_too_long" } };
   const hash = contentHash(input.language, text);
 
   const loadAnalysis = async (): Promise<
@@ -135,6 +164,11 @@ export const ingestText = async (
     if (cached !== null) return { ok: true, value: cached };
     const result = await deps.lemmatizer.lemmatize(input.language, text);
     if (!result.ok) return result;
+    if (!analysisMatchesText(result.value, text))
+      return {
+        ok: false,
+        error: { code: "lemmatizer_unavailable", reason: "invalid_response" },
+      };
     return {
       ok: true,
       value: await deps.articleAnalyses.saveIfAbsent(

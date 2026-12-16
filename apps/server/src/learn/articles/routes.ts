@@ -33,6 +33,7 @@ export const analysisUnavailableMessage =
   "The article could not be analyzed right now. Try again.";
 export const articleNotFoundMessage = "Article not found.";
 export const wordNotFoundMessage = "Word not found.";
+export const textTooLongMessage = "Paste at most 50,000 characters.";
 
 /** Most articles returned by the list. */
 export const articleListLimit = 100;
@@ -89,8 +90,11 @@ export const articleRoutes: FastifyPluginAsync<LearnServices> = async (
       text: body.text,
     });
     if (!result.ok) {
+      const { error } = result;
+      if (error.code === "text_too_long")
+        throw new AppError("validation_error", textTooLongMessage);
       request.log.warn(
-        { reason: result.error.reason, status: result.error.status },
+        { reason: error.reason, status: error.status },
         "articles: lemmatizer unavailable",
       );
       throw new AppError("provider_error", analysisUnavailableMessage);
