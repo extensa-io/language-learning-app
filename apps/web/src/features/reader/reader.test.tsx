@@ -14,6 +14,7 @@ import {
   type ArticleToken,
 } from "@parlot/contracts";
 import {
+  apiErrorProviderError,
   apiErrorRateLimited,
   articleDetail,
   articleIdParque,
@@ -26,7 +27,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { toast } from "sonner";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setMockEnrollments } from "@/mocks/learn-store";
 import {
   mockItemRequests,
@@ -36,6 +37,12 @@ import {
 import { server } from "@/mocks/server";
 import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
 import { renderApp } from "@/test/render-app";
+
+// The retry cooldown after a rate limit is covered in error-states.test.tsx; here it would only slow each retry.
+vi.mock("@/features/learn/error-copy", async (original) => ({
+  ...(await original<typeof import("@/features/learn/error-copy")>()),
+  rateLimitCooldownMs: 0,
+}));
 
 const spanish = enrollmentListSpanishB1.enrollments[0];
 const readerPath = `/learn/es-ES/read/${articleIdParque}`;
@@ -289,7 +296,9 @@ describe("Reader states", () => {
     enroll();
     server.use(http.get(articleUrl, () => HttpResponse.error()));
     renderApp(readerPath);
-    expect(await screen.findByText(/Could not reach the server/)).toBeVisible();
+    expect(
+      await screen.findByText(/We can't reach Parlot right now/),
+    ).toBeVisible();
   });
 });
 
@@ -380,6 +389,22 @@ describe("Word popover", () => {
     const popover = await screen.findByRole("dialog", { name: "Word: parque" });
     expect(within(popover).getByText(/isn't in our word list/)).toBeVisible();
     expect(within(popover).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("explains an AI failure when the meaning cannot be loaded", async () => {
+    enroll();
+    server.use(
+      http.get(`/api/learn/es-ES/words/${lexemeIdTener}`, () =>
+        HttpResponse.json(apiErrorProviderError, { status: 502 }),
+      ),
+    );
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    await userEvent.click(word("Tuvimos"));
+    const popover = await screen.findByRole("dialog", { name: "Word: tener" });
+    expect(await within(popover).findByRole("alert")).toHaveTextContent(
+      /AI service isn't answering/,
+    );
   });
 
   it("shows an error with a retry when the meaning cannot be loaded", async () => {
@@ -508,6 +533,26 @@ describe("Adding a word", () => {
     for (const occurrence of occurrences)
       expect(occurrence).toHaveAttribute("data-status", "unknown");
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+  it("explains a rate limit when a word cannot be added, and puts the words back", async () => {
+    setup();
+    server.use(
+      http.post(itemsPath("es-ES"), () =>
+        HttpResponse.json(apiErrorRateLimited, { status: 429 }),
+      ),
+    );
+    renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    const occurrences = screen.getAllByText("Tengo", {
+      selector: "[data-status]",
+    });
+    await userEvent.click(occurrences[1] as HTMLElement);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add to my reviews" }),
+    );
+    expect(await screen.findByText(/wait a moment/i)).toBeVisible();
+    for (const occurrence of occurrences)
+      expect(occurrence).toHaveAttribute("data-status", "unknown");
   });
 });
 

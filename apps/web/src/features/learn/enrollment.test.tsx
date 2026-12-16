@@ -8,7 +8,7 @@ import {
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   enrollMock,
   listMockEnrollments,
@@ -17,6 +17,12 @@ import {
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
 import { levelOptions } from "./levels";
+
+// The retry cooldown after a rate limit is covered in error-states.test.tsx; here it would only slow each retry.
+vi.mock("@/features/learn/error-copy", async (original) => ({
+  ...(await original<typeof import("@/features/learn/error-copy")>()),
+  rateLimitCooldownMs: 0,
+}));
 
 async function chooseSpanish() {
   await userEvent.click(

@@ -1,5 +1,6 @@
 import { reviewsRoute } from "@parlot/contracts";
 import {
+  apiErrorProviderError,
   apiErrorRateLimited,
   enrollmentListSpanishB1,
   itemIdCasa,
@@ -9,7 +10,7 @@ import {
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   mockAnswers,
   setMockEnrollments,
@@ -18,6 +19,12 @@ import {
 import { resetUnauthenticatedState } from "@/lib/unauthenticated";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
+
+// The retry cooldown after a rate limit is covered in error-states.test.tsx; here it would only slow each retry.
+vi.mock("@/features/learn/error-copy", async (original) => ({
+  ...(await original<typeof import("@/features/learn/error-copy")>()),
+  rateLimitCooldownMs: 0,
+}));
 
 const path = "/learn/es-ES/review";
 
@@ -390,6 +397,40 @@ describe("review session", () => {
     limited = false;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("casa")).toBeInTheDocument();
+  });
+
+  it("shows an error with retry for an AI failure too", async () => {
+    enrolled();
+    server.use(
+      http.get("/api/learn/:lang/reviews/queue", () =>
+        HttpResponse.json(apiErrorProviderError, { status: 502 }),
+      ),
+    );
+    renderApp(path);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We couldn't load your review");
+    expect(alert).toHaveTextContent(/AI service isn't answering/);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+
+  it("tells the learner when an answer was not saved because of a rate limit", async () => {
+    enrolled();
+    setMockQueue("learner", [reviewQueue.cards[0], reviewQueue.cards[1]]);
+    server.use(
+      http.post(reviewsRoute, () =>
+        HttpResponse.json(apiErrorRateLimited, { status: 429 }),
+      ),
+    );
+    renderApp(path);
+    await screen.findByText("casa");
+    await answer(/good/i);
+    expect(await screen.findByText("correr")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("One answer couldn't be saved.");
+    expect(alert).toHaveTextContent(/wait a moment/i);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    });
   });
 
   it("shows not-found for a language the learner has not enrolled in", async () => {

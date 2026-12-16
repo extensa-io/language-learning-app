@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiClientError } from "@/lib/api";
 import { currentSessionGeneration } from "@/lib/unauthenticated";
+import { failureCopy } from "@/features/learn/error-copy";
 import { useAddArticle } from "./use-articles";
 
 type FormValues = { title: string; text: string };
@@ -34,18 +35,9 @@ const count = (value: number): string => value.toLocaleString("en-US");
 
 /** What the learner sees for a failed add. Never blames them, never shows server detail. */
 function failureMessage(error: ApiClientError): string {
-  switch (error.code) {
-    case "provider_error":
-      return "We couldn't analyze that text right now. Your text is still here, so you can try again.";
-    case "rate_limited":
-      return "That was a lot of requests. Wait a moment and try again.";
-    case "network_error":
-      return error.message;
-    case "validation_error":
-      return error.message;
-    default:
-      return "We couldn't add that text. Please try again.";
-  }
+  if (error.code === "provider_error")
+    return "We couldn't analyze that text right now. Your text is still here, so you can try again.";
+  return failureCopy(error);
 }
 
 /**
