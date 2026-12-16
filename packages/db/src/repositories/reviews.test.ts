@@ -48,3 +48,56 @@ describe("reviews repository", () => {
     expect(await reviews.listSince(lea, "es-ES", since)).toHaveLength(1);
   });
 });
+
+describe("review counts per UTC day", () => {
+  const record = (userId: ObjectId, ts: string, language = "es-ES") =>
+    reviews.record(userId, {
+      language,
+      itemId: new ObjectId(),
+      rating: "good",
+      latencyMs: 1000,
+      ts: new Date(ts),
+    });
+
+  it("groups by UTC calendar day within the range", async () => {
+    const userId = new ObjectId();
+    await record(userId, "2026-12-13T23:59:59.000Z");
+    await record(userId, "2026-12-14T00:00:00.000Z");
+    await record(userId, "2026-12-14T23:30:00.000Z");
+    await record(userId, "2026-12-15T10:00:00.000Z");
+    await record(userId, "2026-12-16T00:00:00.000Z");
+    const counts = await reviews.countByUtcDay(
+      userId,
+      "es-ES",
+      new Date("2026-12-14T00:00:00.000Z"),
+      new Date("2026-12-16T00:00:00.000Z"),
+    );
+    expect(Object.fromEntries(counts)).toStrictEqual({
+      "2026-12-14": 2,
+      "2026-12-15": 1,
+    });
+  });
+
+  it("isolates users and languages", async () => {
+    const lea = new ObjectId();
+    const bruno = new ObjectId();
+    await record(lea, "2026-12-15T10:00:00.000Z");
+    await record(lea, "2026-12-15T11:00:00.000Z", "fr-FR");
+    await record(bruno, "2026-12-15T12:00:00.000Z");
+    await record(bruno, "2026-12-15T13:00:00.000Z");
+    await record(bruno, "2026-12-15T14:00:00.000Z");
+    const range = [
+      new Date("2026-12-15T00:00:00.000Z"),
+      new Date("2026-12-16T00:00:00.000Z"),
+    ] as const;
+    expect(
+      Object.fromEntries(await reviews.countByUtcDay(bruno, "es-ES", ...range)),
+    ).toStrictEqual({ "2026-12-15": 3 });
+    expect(
+      Object.fromEntries(await reviews.countByUtcDay(lea, "es-ES", ...range)),
+    ).toStrictEqual({ "2026-12-15": 1 });
+    expect(
+      Object.fromEntries(await reviews.countByUtcDay(lea, "fr-FR", ...range)),
+    ).toStrictEqual({ "2026-12-15": 1 });
+  });
+});

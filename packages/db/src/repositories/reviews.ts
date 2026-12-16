@@ -1,4 +1,5 @@
 import { ObjectId, type Db } from "mongodb";
+import { z } from "zod";
 import {
   reviewEventDocumentSchema,
   reviewsCollection,
@@ -17,6 +18,11 @@ export type NewReviewEvent = {
 
 const parseEvent = (doc: unknown): ReviewEventDocument =>
   reviewEventDocumentSchema.parse(doc);
+
+const dayCountSchema = z.object({
+  _id: z.iso.date(),
+  count: z.number().int().min(0),
+});
 
 /**
  * The `reviews` time-series of answered reviews. The owner is `meta.userId`;
@@ -59,6 +65,47 @@ export const createReviewsRepository = (db: Db) => {
         .sort({ ts: 1 })
         .toArray();
       return docs.map(parseEvent);
+    },
+
+    /**
+     * The user's event counts in `language` per UTC day (`YYYY-MM-DD`) for events
+     * at or after `since` and before `until`. Days without events are absent.
+     */
+    countByUtcDay: async (
+      userId: ObjectId,
+      language: string,
+      since: Date,
+      until: Date,
+    ): Promise<Map<string, number>> => {
+      const docs = await reviews
+        .aggregate([
+          {
+            $match: {
+              "meta.userId": userId,
+              "meta.language": language,
+              ts: { $gte: since, $lt: until },
+            },
+          },
+          {
+            $group: {
+              _id: {
+                $dateToString: {
+                  format: "%Y-%m-%d",
+                  date: "$ts",
+                  timezone: "UTC",
+                },
+              },
+              count: { $sum: 1 },
+            },
+          },
+        ])
+        .toArray();
+      return new Map(
+        docs.map((doc) => {
+          const { _id, count } = dayCountSchema.parse(doc);
+          return [_id, count];
+        }),
+      );
     },
   };
 };
