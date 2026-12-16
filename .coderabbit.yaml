@@ -8,7 +8,7 @@ reviews:
   in_progress_fortune: false
   poem: false
   auto_assign_reviewers: false
-  merge_risk_instructions: "Authentication, ownership isolation, secrets, encryption, migrations, spending controls, CI/deployment, dependency changes and coordination/review policy changes require human review. Only critical merge risk should block automatic approval outside those paths. Do not approve skipped or unassessed changes."
+  merge_risk_instructions: "Changes in the auto-approval override paths (review policy, coordination tooling, CI/deployment, dependencies, authentication, admin authorization, secrets, API-key handling, encryption, migrations and indexes, outbound URL fetching, shared-key resolution and spending controls) require human review. Everywhere else, including server routes, repositories, the model gateway and prompts, rate merge risk normally, but treat any change that weakens per-user ownership isolation (userId filters taken from the verified session), session or role checks, or input validation at an external boundary as critical. Do not approve skipped or unassessed changes."
   auto_approvals:
     enabled: true
     min_blocking_severity: major
@@ -22,18 +22,33 @@ reviews:
           - "AGENTS.md"
           - ".assets/phase-build/**"
           - "scripts/coordination/**"
-          - "**/package.json"
-          - "**/pnpm-lock.yaml"
           - "vercel.json"
           - "api/**"
-          - "packages/db/**"
-          - "packages/ai/**"
-          - "apps/server/**"
+          - "**/package.json"
+          - "**/pnpm-lock.yaml"
           - "**/auth/**"
+          - "**/auth.*"
           - "**/*migrat*"
           - "**/*secret*"
           - "**/*encrypt*"
           - "**/*budget*"
+          - "apps/server/src/admin/**"
+          - "apps/server/src/env.ts"
+          - "apps/server/src/env.test.ts"
+          - "apps/server/src/me/api-keys.ts"
+          - "apps/server/src/me/api-keys.test.ts"
+          - "apps/server/src/lib/safe-fetch.ts"
+          - "apps/server/src/lib/safe-fetch.test.ts"
+          - "packages/ai/src/resolve.ts"
+          - "packages/ai/src/resolve.test.ts"
+          - "packages/ai/src/providers.ts"
+          - "packages/ai/src/providers.test.ts"
+          - "packages/db/src/indexes.ts"
+          - "packages/db/src/indexes.test.ts"
+          - "packages/db/src/repositories/apiKeys.ts"
+          - "packages/db/src/repositories/apiKeys.test.ts"
+          - "packages/db/src/schemas/apiKeys.ts"
+          - "packages/db/src/schemas/apiKeys.test.ts"
   path_filters:
     - "!.specs/**"
     - "!assets/**"
