@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router";
 import { Button } from "@/components/ui/button";
+import { currentSessionGeneration } from "@/lib/unauthenticated";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { learnKeys } from "./learn-keys";
@@ -88,6 +89,9 @@ function ReviewSession({
 }) {
   const queryClient = useQueryClient();
   const submit = useSubmitReview(language);
+  /** The session this queue belongs to; answers never go out under a different one. */
+  const [startedIn] = useState(currentSessionGeneration);
+  const [superseded, setSuperseded] = useState(false);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [tally, setTally] = useState(emptyTally);
@@ -116,6 +120,10 @@ function ReviewSession({
 
   const deliver = useCallback(
     async (answer: ReviewAnswer) => {
+      if (startedIn !== currentSessionGeneration()) {
+        setSuperseded(true);
+        return;
+      }
       setPending((count) => count + 1);
       const result = await submit(answer);
       setPending((count) => count - 1);
@@ -125,7 +133,7 @@ function ReviewSession({
         });
       else setFailed((list) => [...list, answer]);
     },
-    [submit, queryClient, language],
+    [submit, queryClient, language, startedIn],
   );
 
   const rate = useCallback(
@@ -219,9 +227,17 @@ function ReviewSession({
       </div>
     ) : null;
 
+  const supersededNotice = superseded ? (
+    <p role="alert" className="rounded-lg border p-4">
+      Your session changed, so some answers were not saved. Reload to start a
+      new review.
+    </p>
+  ) : null;
+
   if (current === undefined)
     return (
       <div className="space-y-4">
+        {supersededNotice}
         {leaveGuard}
         <Summary
           language={language}
@@ -236,6 +252,7 @@ function ReviewSession({
 
   return (
     <section className="mx-auto max-w-xl space-y-4">
+      {supersededNotice}
       {leaveGuard}
       <div className="flex items-center justify-between gap-3">
         <p role="status" className="text-sm text-muted-foreground">

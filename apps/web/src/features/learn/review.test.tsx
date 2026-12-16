@@ -15,6 +15,7 @@ import {
   setMockEnrollments,
   setMockQueue,
 } from "@/mocks/learn-store";
+import { resetUnauthenticatedState } from "@/lib/unauthenticated";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
 
@@ -252,6 +253,36 @@ describe("review session", () => {
     });
     expect(received).toHaveLength(2);
     expect(received[1]).toEqual(received[0]);
+  });
+
+  it("does not send answers once the session has changed", async () => {
+    enrolled();
+    setMockQueue("learner", [reviewQueue.cards[0], reviewQueue.cards[1]]);
+    let failing = true;
+    const received: unknown[] = [];
+    server.use(
+      http.post(reviewsRoute, async ({ request }) => {
+        received.push(await request.clone().json());
+        return failing
+          ? HttpResponse.error()
+          : HttpResponse.json({
+              itemId: itemIdCasa,
+              due: "2026-12-18T09:30:00.000Z",
+            });
+      }),
+    );
+    renderApp(path);
+    await screen.findByText("casa");
+    await answer(/good/i);
+    await screen.findByText("One answer couldn't be saved.");
+    expect(received).toHaveLength(1);
+
+    // Another account replaced the session: this queue must not write for it.
+    failing = false;
+    resetUnauthenticatedState();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(/Your session changed/)).toBeInTheDocument();
+    expect(received).toHaveLength(1);
   });
 
   it("asks before leaving while an answer is unsaved, and keeps the learner on request", async () => {
