@@ -83,15 +83,21 @@ describe("review counts per UTC day", () => {
     const bruno = new ObjectId();
     await record(lea, "2026-12-15T10:00:00.000Z");
     await record(lea, "2026-12-15T11:00:00.000Z", "fr-FR");
+    await record(bruno, "2026-12-15T12:00:00.000Z");
+    await record(bruno, "2026-12-15T13:00:00.000Z");
+    await record(bruno, "2026-12-15T14:00:00.000Z");
     const range = [
       new Date("2026-12-15T00:00:00.000Z"),
       new Date("2026-12-16T00:00:00.000Z"),
     ] as const;
-    expect((await reviews.countByUtcDay(bruno, "es-ES", ...range)).size).toBe(
-      0,
-    );
+    expect(
+      Object.fromEntries(await reviews.countByUtcDay(bruno, "es-ES", ...range)),
+    ).toStrictEqual({ "2026-12-15": 3 });
     expect(
       Object.fromEntries(await reviews.countByUtcDay(lea, "es-ES", ...range)),
+    ).toStrictEqual({ "2026-12-15": 1 });
+    expect(
+      Object.fromEntries(await reviews.countByUtcDay(lea, "fr-FR", ...range)),
     ).toStrictEqual({ "2026-12-15": 1 });
   });
 });
