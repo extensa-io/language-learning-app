@@ -15,7 +15,7 @@ import {
   lexemeIdTener,
 } from "@parlot/contracts/fixtures";
 import type { MockUserKey } from "./fixtures/auth";
-import { adoptMockItem } from "./learn-store";
+import { adoptMockItem, mockItemStatus } from "./learn-store";
 
 /** An article as the mock keeps it: the detail with base statuses, plus list-only fields. */
 export type MockArticle = {
@@ -33,8 +33,6 @@ type MockLexeme = {
 type MockLibrary = {
   articles: MockArticle[];
   lexemes: Map<string, MockLexeme>;
-  /** Statuses the learner changed by adding a word, by lexeme id. */
-  added: Map<string, LearnItem>;
   /** Lexeme ids sent to the items endpoint, in order, for tests to inspect. */
   itemRequests: string[];
   nextArticle: number;
@@ -72,7 +70,6 @@ function seeded(): MockLibrary {
       },
     ],
     lexemes: new Map(),
-    added: new Map(),
     itemRequests: [],
     nextArticle: 1,
   };
@@ -88,11 +85,17 @@ function stateFor(user: MockUserKey): MockLibrary {
   return created;
 }
 
-/** The token with the learner's added words applied. */
-function withAdded(state: MockLibrary, token: ArticleToken): ArticleToken {
-  return token.lexemeId !== null && state.added.has(token.lexemeId)
-    ? { ...token, status: "learning" }
-    : token;
+/**
+ * The token with the learner's review state applied: a word rated Easy is known, a word
+ * with an item that the article had as unknown is learning. Words the article already
+ * had as known, learning or ignored keep that status.
+ */
+function withReviewState(user: MockUserKey, token: ArticleToken): ArticleToken {
+  if (token.lexemeId === null) return token;
+  const reviewed = mockItemStatus(user, token.lexemeId);
+  if (reviewed === undefined || token.status === "ignored") return token;
+  if (reviewed === "known") return { ...token, status: "known" };
+  return token.status === "unknown" ? { ...token, status: "learning" } : token;
 }
 
 /** Known over non-ignored tokens, as the contract defines it. */
@@ -104,13 +107,15 @@ function knownRatio(tokens: readonly ArticleToken[]): number {
   );
 }
 
-function detailOf(state: MockLibrary, article: MockArticle): ArticleDetail {
-  const tokens = article.detail.tokens.map((token) => withAdded(state, token));
+function detailOf(user: MockUserKey, article: MockArticle): ArticleDetail {
+  const tokens = article.detail.tokens.map((token) =>
+    withReviewState(user, token),
+  );
   return { ...article.detail, tokens, knownRatio: knownRatio(tokens) };
 }
 
-function listItemOf(state: MockLibrary, article: MockArticle): ArticleListItem {
-  const detail = detailOf(state, article);
+function listItemOf(user: MockUserKey, article: MockArticle): ArticleListItem {
+  const detail = detailOf(user, article);
   return {
     id: detail.id,
     title: detail.title,
@@ -129,7 +134,7 @@ function listItemOf(state: MockLibrary, article: MockArticle): ArticleListItem {
 export function listMockArticles(user: MockUserKey): ArticleListItem[] {
   const state = stateFor(user);
   return state.articles
-    .map((article) => listItemOf(state, article))
+    .map((article) => listItemOf(user, article))
     .sort(
       (a, b) =>
         b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
@@ -142,7 +147,7 @@ export function getMockArticle(
 ): ArticleDetail | undefined {
   const state = stateFor(user);
   const article = state.articles.find((entry) => entry.detail.id === id);
-  return article === undefined ? undefined : detailOf(state, article);
+  return article === undefined ? undefined : detailOf(user, article);
 }
 
 export function deleteMockArticle(user: MockUserKey, id: string): boolean {
@@ -163,9 +168,9 @@ export function getMockWord(
   const base = state.articles
     .flatMap((article) => article.detail.tokens)
     .find((token) => token.lexemeId === lexemeId);
-  const status: TokenStatus = state.added.has(lexemeId)
-    ? "learning"
-    : (base?.status ?? "unknown");
+  const status: TokenStatus = base
+    ? withReviewState(user, { ...base, lexemeId }).status
+    : (mockItemStatus(user, lexemeId) ?? "unknown");
   return {
     lexemeId,
     lemma: lexeme.lemma,
@@ -193,8 +198,11 @@ export function addMockItem(
     pos: lexeme.pos,
     gloss: lexeme.gloss,
   });
-  const item: LearnItem = { itemId, lexemeId, status: "learning" };
-  state.added.set(lexemeId, item);
+  const item: LearnItem = {
+    itemId,
+    lexemeId,
+    status: mockItemStatus(user, lexemeId) ?? "learning",
+  };
   return { item, created };
 }
 
@@ -265,7 +273,7 @@ export function createMockArticle(
     (entry) => normalized(entry.detail.text) === key,
   );
   if (existing !== undefined)
-    return { item: listItemOf(state, existing), created: false };
+    return { item: listItemOf(user, existing), created: false };
   const text = body.text.trim().slice(0, articleTextMaxLength);
   const tokens = tokenize(text);
   const article: MockArticle = {
@@ -282,7 +290,7 @@ export function createMockArticle(
   };
   registerLexemes(state, tokens);
   state.articles.push(article);
-  return { item: listItemOf(state, article), created: true };
+  return { item: listItemOf(user, article), created: true };
 }
 
 /** Test setup: replaces the learner's articles with these. */

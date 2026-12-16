@@ -208,6 +208,21 @@ export function adoptMockItem(
   return { itemId, created: true };
 }
 
+/**
+ * What the review state says about a word the learner has an item for: `known` once it
+ * was rated Easy, else `learning`; `undefined` when there is no item. The library reads
+ * this, so a word added in the reader and then reviewed shows the same status everywhere.
+ */
+export function mockItemStatus(
+  user: MockUserKey,
+  lexemeId: string,
+): "learning" | "known" | undefined {
+  const state = stateFor(user);
+  const itemId = state.lexemeItems.get(lexemeId);
+  if (itemId === undefined) return undefined;
+  return state.knownItems.has(itemId) ? "known" : "learning";
+}
+
 export function mockAnswers(user: MockUserKey): readonly ReviewAnswer[] {
   return stateFor(user).answers;
 }

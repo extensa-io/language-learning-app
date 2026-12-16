@@ -1,6 +1,9 @@
 import {
   articleDetailSchema,
   articlePath,
+  articlesPath,
+  wordLookupSchema,
+  wordPath,
   itemsPath,
   progressPath,
   progressSummarySchema,
@@ -909,6 +912,66 @@ describe("Reader behavior found in review", () => {
       }),
     });
     expect(answered.status).toBe(200);
+  });
+
+  it("shows a word as known everywhere once it was rated Easy in review", async () => {
+    setup();
+    const get = async (path: string): Promise<unknown> =>
+      (await fetch(path)).json();
+    const first = renderApp(readerPath);
+    await screen.findByRole("heading", { name: "Un día en el parque" });
+    const occurrences = screen.getAllByText("Tengo", {
+      selector: "[data-status]",
+    });
+    await userEvent.click(occurrences[0] as HTMLElement);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add to my reviews" }),
+    );
+    await screen.findByText("Added to your reviews");
+
+    const queue = reviewQueueSchema.parse(await get(reviewQueuePath("es-ES")));
+    const card = queue.cards.find((entry) => entry.lemma === "tengo");
+    const rated = await fetch(reviewsPath("es-ES"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        itemId: card?.itemId,
+        rating: "easy",
+        latencyMs: 700,
+      }),
+    });
+    expect(rated.status).toBe(200);
+
+    const detail = articleDetailSchema.parse(
+      await get(articlePath("es-ES", articleIdParque)),
+    );
+    const statuses = detail.tokens
+      .filter((token) => token.lemma === "tengo")
+      .map((t) => t.status);
+    expect(statuses).toEqual(["known", "known"]);
+    // Known tokens count toward the meter: 2 of the 4 words in the text.
+    expect(detail.knownRatio).toBe(0.5);
+
+    const listed = (await get(articlesPath("es-ES"))) as {
+      articles: { id: string; knownRatio: number }[];
+    };
+    expect(
+      listed.articles.find((a) => a.id === articleIdParque)?.knownRatio,
+    ).toBe(0.5);
+    const lexemeId = card?.lexemeId ?? "";
+    expect(
+      wordLookupSchema.parse(await get(wordPath("es-ES", lexemeId))).status,
+    ).toBe("known");
+
+    // A fresh read of the reader shows the same.
+    first.unmount();
+    renderApp(readerPath);
+    await waitFor(() => {
+      for (const element of screen.getAllByText("Tengo", {
+        selector: "[data-status]",
+      }))
+        expect(element).toHaveAttribute("data-status", "known");
+    });
   });
 
   it("returns focus to Article actions when the delete dialog is dismissed, and forgets an old error", async () => {
