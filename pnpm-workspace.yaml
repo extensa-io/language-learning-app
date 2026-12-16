@@ -5,3 +5,7 @@ packages:
 allowBuilds:
   esbuild: true
   mongodb-client-encryption: true
+
+overrides:
+  # vite-plugin-pwa > workbox-build pins glob@^11 (moderate advisories in glob and minimatch).
+  glob: ^14.0.6
