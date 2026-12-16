@@ -6,6 +6,33 @@ Depends on: Phase 2 released to `main` (all features of Phases 1 and 2 live).
 
 Formerly Phase 6; renumbered when the former Phases 2 to 5 merged into Phase 2 (2026-12-14).
 
+## Hackathon cut (revision 2)
+
+Scope note (revision 2, approved by `extensa-io` on 2026-12-16 in the agent planning session): Phase 2 shipped its hackathon cut (one Spanish demo story) and deferred placement, gamification, Today, in-context reviews, links, feeds, ranking, similar articles, all of Area C and the other three languages. Several items below depend on those features, and this phase adds no features, so this phase hardens what shipped. Where this section and the rest of the spec conflict, this section wins.
+
+**Changes.**
+
+- Rate limits: AI-backed routes (`GET /api/learn/:lang/words/:lexemeId`, `GET /api/learn/:lang/reviews/queue`, `POST /api/me/ai/test`) 30 requests per minute per user; ingestion (`POST /api/learn/:lang/articles`) 10 per minute per user; admin routes exempt. No feed-creation limit (feeds are deferred).
+- Index review: `explain` on the review queue and the article list only (no path or vector search).
+- `pnpm seed:demo`: one Spanish reader-path learner with progress and articles, using only text written for the project.
+- Accessibility: axe checks on the screens that exist: enrollment, review session, progress, library, reader, settings, login and admin users.
+- `pip-audit` runs through `uvx`, so it adds no Python dependency.
+- Demo gate on the phase preview: a learner enrolls, pastes an article, sees unknown words highlighted, looks up a word and adds it to reviews, reviews that word and sees progress change; an admin shows the users view. PWA install and launch on Android, and first-load timing on a mid-range Android device.
+
+**Deferred**, with the features they depend on: the AI-graded exercise in the demo gate, the Portuguese beginner (curriculum, gamified lesson), the ranked-article step of the demo tour, `explain` on the path and vector search, the feed-creation limit, and axe checks on Today, placement, exercise player, path and lesson player.
+
+**Acceptance for this revision** (replaces the acceptance criteria below until a follow-up phase reinstates them):
+
+- `pnpm check` passes.
+- The in-scope tests exist and pass inside the check gate: rate limits trigger at the thresholds and reset; redaction covers every secret-bearing field from Phases 1 and 2; the demo seed is idempotent and creates no data for any other user; axe checks pass on the screens listed above; `rate_limited` and other error states render on representative screens.
+- Every invariant in AGENTS.md maps to at least one passing test in the report's audit table.
+- Plans and timings are recorded for the review queue and the article list, with no collection scans.
+- The demo seed runs against an isolated preview or test database, and the README Hackathon notes section exists with team-written learnings.
+- The demo gate above passes on the phase preview, verified by a person.
+- The phase report and `STATUS.md` follow AGENTS.md; every required ticket has verified human non-author review and merge evidence.
+
+Post-release: the demo seed against production and the demo gate on the production deploy remain human-owned follow-ups.
+
 Ticket branches: `phase/3-<ticket-id>-<topic>` from `phase/3` (lowercase ticket ID, for example `phase/3-p3-001-contracts`).
 
 ## Ticket execution
