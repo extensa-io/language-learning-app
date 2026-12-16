@@ -1,4 +1,5 @@
 import { APP_NAME } from "@/constants";
+import { LearnHome } from "@/features/learn/learn-home";
 import { HealthStatusCard } from "@/features/health/health-status-card";
 
 export function HomePage() {
@@ -7,9 +8,10 @@ export function HomePage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold">{APP_NAME}</h1>
         <p className="text-muted-foreground">
-          Welcome! Your learning space is getting ready.
+          Welcome! Let&apos;s learn something.
         </p>
       </div>
+      <LearnHome />
       <HealthStatusCard />
     </section>
   );

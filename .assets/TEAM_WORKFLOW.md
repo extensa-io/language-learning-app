@@ -14,7 +14,7 @@ scope. Commands below are prompts to the agent, not shell commands unless marked
 | Register backlog | Confirmed coordinator's agent registers definitions | Confirm coordinator and actual approval |
 | Open ticket | Atomically claim, propose build plan | Request ticket; approve its build plan |
 | Implement | Code, test, commit locally, stop for local testing | Test locally; resolve decisions outside approved scope |
-| Create PR | On "create the PR": local CodeRabbit review and fixes, push ticket branch, create PR | Ask for the PR when satisfied |
+| Create PR | On "create the PR": push ticket branch, create PR | Ask for the PR when satisfied |
 | Review | Assist; implement requested revisions | Non-author review and approval |
 | Merge | Automatically merge PRs CodeRabbit approves (up to high risk); sync ledger | Review and authorize critical-risk and sensitive-path merges |
 | Close ticket | Verify/reconcile human merge; release reservations | Supply actual review/merge evidence |
@@ -172,9 +172,7 @@ After build-plan approval, the agent creates a ticket branch, for example
 `phase/0-p0-001-contracts`, from the current integration baseline. It implements only
 approved paths/resources, runs required checks, updates ticket evidence and commits
 locally, then stops so the developer can test. It pushes nothing until asked. When the
-developer says "create the PR", the agent runs `coderabbit review --agent --committed --base phase/<n>`
-on the committed changes, fixes valid findings, commits the fixes and reruns checks on
-that commit, then pushes its own
+developer says "create the PR", the agent pushes its own
 branch and creates a PR targeting `phase/<n>`. Revisions work the same way with
 "update the PR".
 

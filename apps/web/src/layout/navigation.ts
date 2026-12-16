@@ -18,7 +18,12 @@ export interface NavItem {
   adminOnly: boolean;
   /** Unavailable items are not rendered; a screen's ticket flips its own flag when it ships. */
   available: boolean;
+  /** Overrides the default match (the path or anything beneath it) for items whose pages live elsewhere. */
+  isActive?: (pathname: string) => boolean;
 }
+
+/** The library and the reader live under a language's learn pages, but belong to Library. */
+const libraryPages = /^\/learn\/[^/]+\/(library|read)(\/|$)/;
 
 export const navigation: readonly NavItem[] = [
   {
@@ -35,7 +40,10 @@ export const navigation: readonly NavItem[] = [
     icon: GraduationCap,
     path: "/learn",
     adminOnly: false,
-    available: false,
+    available: true,
+    isActive: (pathname) =>
+      (pathname === "/learn" || pathname.startsWith("/learn/")) &&
+      !libraryPages.test(pathname),
   },
   {
     id: "library",
@@ -43,7 +51,9 @@ export const navigation: readonly NavItem[] = [
     icon: Library,
     path: "/library",
     adminOnly: false,
-    available: false,
+    available: true,
+    isActive: (pathname) =>
+      pathname === "/library" || libraryPages.test(pathname),
   },
   {
     id: "reviews",
@@ -79,4 +89,11 @@ export function visibleNavItems(
   return items.filter(
     (item) => item.available && (!item.adminOnly || role === "admin"),
   );
+}
+
+/** Whether the item is the current page: its own rule, else its path or anything beneath it. */
+export function isNavItemActive(item: NavItem, pathname: string): boolean {
+  if (item.isActive) return item.isActive(pathname);
+  if (item.path === "/") return pathname === "/";
+  return pathname === item.path || pathname.startsWith(`${item.path}/`);
 }

@@ -1,7 +1,7 @@
 import { closeClients, getClient } from "@parlot/db";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { buildApp, createAiDeps } from "./app.ts";
+import { buildApp, createAiDeps, createLearnDeps } from "./app.ts";
 import { envErrorMessage, parseEnv } from "./env.ts";
 import { createShutdown } from "./shutdown.ts";
 
@@ -30,6 +30,7 @@ const app = buildApp({
     sessionSecret: env.value.SESSION_SECRET,
     appOrigin: env.value.APP_ORIGIN,
     ai: createAiDeps(env.value, db),
+    learn: createLearnDeps(env.value),
   },
 });
 

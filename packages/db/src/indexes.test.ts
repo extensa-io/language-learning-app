@@ -14,7 +14,7 @@ afterAll(async () => {
 
 describe("applyIndexes", () => {
   it("registers unique indexes on users and apiKeys", () => {
-    expect(indexRegistry).toStrictEqual([
+    expect(indexRegistry.slice(0, 2)).toStrictEqual([
       {
         collection: "users",
         indexes: [{ key: { email: 1 }, name: "email_1", unique: true }],
@@ -42,8 +42,8 @@ describe("applyIndexes", () => {
 
   it("applies the registry to the real test database", async () => {
     await expect(applyIndexes(db)).resolves.toStrictEqual({
-      collections: 2,
-      indexes: 2,
+      collections: 7,
+      indexes: 10,
     });
     const emailIndex = (await db.collection("users").indexes()).find(
       (index) => index.name === "email_1",
@@ -74,5 +74,30 @@ describe("applyIndexes", () => {
       (index) => index.name,
     );
     expect(names).toContain("name_1");
+  });
+
+  it("creates reviews as a time-series collection, once", async () => {
+    await applyIndexes(db);
+    const [reviews] = await db
+      .listCollections({ name: "reviews" }, { nameOnly: false })
+      .toArray();
+    expect(reviews?.type).toBe("timeseries");
+    expect(reviews?.options?.["timeseries"]).toMatchObject({
+      timeField: "ts",
+      metaField: "meta",
+    });
+  });
+
+  it.each([
+    ["lexemes", "language_1_lemma_1_pos_1"],
+    ["enrollments", "userId_1_language_1"],
+    ["learnerItems", "userId_1_kind_1_itemId_1"],
+    ["articles", "userId_1_contentHash_1"],
+  ])("makes the %s identity index %s unique", async (collection, name) => {
+    await applyIndexes(db);
+    const index = (await db.collection(collection).indexes()).find(
+      (candidate) => candidate.name === name,
+    );
+    expect(index?.unique).toBe(true);
   });
 });

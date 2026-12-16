@@ -29,6 +29,9 @@
     "db:down": "docker compose down",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts",
     "seed:admin": "tsx --env-file-if-exists=.env scripts/seed-admin.ts",
+    "seed:languages": "tsx --env-file-if-exists=.env scripts/seed-languages.ts",
+    "lexicon:build": "uv run --directory services/lemmatizer --frozen python -m lemmatizer.lexicon",
+    "lexicon:import": "tsx --env-file-if-exists=.env scripts/lexicon/import.ts",
     "build:vercel": "pnpm --filter @parlot/web build && pnpm build:vercel-api",
     "build:vercel-api": "[ \"$VERCEL\" = 1 ] || { echo 'build:vercel-api rewrites api/index.ts and runs only in Vercel builds' >&2; exit 1; } && esbuild api/index.ts --bundle --platform=node --format=esm --target=node26 --outfile=api/_bundle.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --external:kerberos --external:@mongodb-js/zstd --external:@aws-sdk/credential-providers --external:gcp-metadata --external:snappy --external:socks --external:aws4 --external:mongodb-client-encryption --external:@node-rs/argon2 --log-level=warning && printf '// @ts-expect-error The generated bundle carries no type declarations.\\nexport { default } from \"./_bundle.mjs\";\\n' > api/index.ts"
   },

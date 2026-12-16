@@ -3,6 +3,8 @@ import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { resetMockUsers } from "@/mocks/admin-store";
 import { resetMockAccounts } from "@/mocks/account-store";
+import { resetMockLearning } from "@/mocks/learn-store";
+import { resetMockLibrary } from "@/mocks/library-store";
 import { resetMockSession } from "@/mocks/session-store";
 import { server } from "@/mocks/server";
 import { resetUnauthenticatedState } from "@/lib/unauthenticated";
@@ -41,6 +43,8 @@ afterEach(() => {
   resetMockSession();
   resetMockAccounts();
   resetMockUsers();
+  resetMockLearning();
+  resetMockLibrary();
   resetUnauthenticatedState();
   if (!hasDom) return;
   cleanup();
