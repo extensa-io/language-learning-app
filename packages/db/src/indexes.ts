@@ -68,6 +68,17 @@ export const indexRegistry: readonly CollectionIndexes[] = [
         key: { userId: 1, language: 1, "fsrs.due": 1 },
         name: "userId_1_language_1_fsrs.due_1",
       },
+      // Review queue: due items in due order with the id as tie-breaker, so the
+      // limit stops the scan without an in-memory sort.
+      {
+        key: { userId: 1, language: 1, kind: 1, "fsrs.due": 1, _id: 1 },
+        name: "userId_1_language_1_kind_1_fsrs.due_1__id_1",
+      },
+      // Review queue: new words introduced today, counted from the index alone.
+      {
+        key: { userId: 1, language: 1, source: 1, createdAt: 1 },
+        name: "userId_1_language_1_source_1_createdAt_1",
+      },
     ],
   },
   {
@@ -86,6 +97,12 @@ export const indexRegistry: readonly CollectionIndexes[] = [
       {
         key: { userId: 1, language: 1, createdAt: -1 },
         name: "userId_1_language_1_createdAt_-1",
+      },
+      // Article list: newest first with the id as tie-breaker, without an
+      // in-memory sort.
+      {
+        key: { userId: 1, language: 1, createdAt: -1, _id: -1 },
+        name: "userId_1_language_1_createdAt_-1__id_-1",
       },
     ],
   },
