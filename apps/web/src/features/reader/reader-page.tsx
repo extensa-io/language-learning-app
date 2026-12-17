@@ -47,7 +47,10 @@ export function ReaderPage() {
 
 function Reader({ language, id }: { language: string; id: string }) {
   const { article, isLoading, error, retry } = useArticle(language, id);
-  const { add, pendingLexeme, failedLexeme } = useAddWord(language, id);
+  const { add, pendingLexeme, failedLexeme, failure } = useAddWord(
+    language,
+    id,
+  );
   const prefetch = usePrefetchWord(language);
   const container = useRef<HTMLDivElement>(null);
   const actionsButton = useRef<HTMLButtonElement>(null);
@@ -233,6 +236,7 @@ function Reader({ language, id }: { language: string; id: string }) {
               openToken.lexemeId !== null &&
               pendingLexeme === openToken.lexemeId
             }
+            failure={failure}
             failed={
               openToken.lexemeId !== null && failedLexeme === openToken.lexemeId
             }

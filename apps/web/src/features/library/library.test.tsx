@@ -20,7 +20,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { toast } from "sonner";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setMockEnrollments } from "@/mocks/learn-store";
 import { analysisUnavailableMarker } from "@/mocks/handlers/library";
 import { setMockArticles, type MockArticle } from "@/mocks/library-store";
@@ -29,6 +29,12 @@ import { markSignedIn, markSignedOut } from "@/lib/unauthenticated";
 import { articleDetail } from "@parlot/contracts/fixtures";
 import { server } from "@/mocks/server";
 import { renderApp } from "@/test/render-app";
+
+// The retry cooldown after a rate limit is covered in error-states.test.tsx; here it would only slow each retry.
+vi.mock("@/features/learn/error-copy", async (original) => ({
+  ...(await original<typeof import("@/features/learn/error-copy")>()),
+  rateLimitCooldownMs: 0,
+}));
 
 const spanish = enrollmentListSpanishB1.enrollments[0];
 const libraryPath = "/learn/es-ES/library";
@@ -173,7 +179,9 @@ describe("Library list", () => {
     enroll();
     server.use(http.get(articlesUrl, () => HttpResponse.error()));
     renderApp(libraryPath);
-    expect(await screen.findByText(/Could not reach the server/)).toBeVisible();
+    expect(
+      await screen.findByText(/We can't reach Parlot right now/),
+    ).toBeVisible();
   });
 });
 
@@ -347,7 +355,7 @@ describe("Add text dialog", () => {
       within(dialog).getByRole("button", { name: "Add to library" }),
     );
     expect(
-      await within(dialog).findByText(/Could not reach the server/),
+      await within(dialog).findByText(/We can't reach Parlot right now/),
     ).toBeVisible();
     expect(within(dialog).getByLabelText("Text")).toHaveValue(longText);
   });

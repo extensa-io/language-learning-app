@@ -9,6 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { learnKeys } from "./learn-keys";
 import { useLearnLanguage } from "./learn-context";
 import { LoadError } from "./load-error";
+import { failureCopy } from "./error-copy";
+import { useRetryCooldown } from "./use-retry-cooldown";
+import type { ApiClientError } from "@/lib/api";
 import { ratings } from "./ratings";
 import { Flashcard } from "./review-card";
 import { useReviewQueue, useSubmitReview } from "./use-review";
@@ -97,6 +100,8 @@ function ReviewSession({
   const [tally, setTally] = useState(emptyTally);
   const [pending, setPending] = useState(0);
   const [failed, setFailed] = useState<readonly ReviewAnswer[]>([]);
+  const [lastFailure, setLastFailure] = useState<ApiClientError>();
+  const cooling = useRetryCooldown(lastFailure);
   const shownAt = useRef(0);
   /** The newest card already rated, so a double press cannot rate one card twice. */
   const rated = useRef(-1);
@@ -131,7 +136,10 @@ function ReviewSession({
         void queryClient.invalidateQueries({
           queryKey: learnKeys.progress(language),
         });
-      else setFailed((list) => [...list, answer]);
+      else {
+        setLastFailure(result.error);
+        setFailed((list) => [...list, answer]);
+      }
     },
     [submit, queryClient, language, startedIn],
   );
@@ -269,8 +277,15 @@ function ReviewSession({
             {failed.length === 1
               ? "One answer couldn't be saved."
               : `${String(failed.length)} answers couldn't be saved.`}
+            {lastFailure?.code === "rate_limited" &&
+              ` ${failureCopy(lastFailure)}`}
           </p>
-          <Button variant="outline" size="sm" onClick={retryFailed}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={retryFailed}
+            disabled={cooling}
+          >
             Try again
           </Button>
         </div>

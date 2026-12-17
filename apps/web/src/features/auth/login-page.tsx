@@ -26,8 +26,7 @@ const DevSignIn = import.meta.env.DEV
 const failureMessages: Partial<Record<ApiClientErrorCode, string>> = {
   unauthenticated: "That email and password don't match. Please try again.",
   rate_limited: "Too many attempts. Please wait a minute and try again.",
-  network_error:
-    "We can't reach Parlot right now. Check your connection and try again.",
+  network_error: `We can't reach ${APP_NAME} right now. Check your connection and try again.`,
 };
 const genericFailure = "Something went wrong. Please try again.";
 

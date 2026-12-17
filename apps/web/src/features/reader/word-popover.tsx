@@ -3,7 +3,10 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { PopoverContent } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { ApiClientError } from "@/lib/api";
 import { loadFailureMessage } from "@/features/learn/api-failure";
+import { failureCopy } from "@/features/learn/error-copy";
+import { useRetryCooldown } from "@/features/learn/use-retry-cooldown";
 import { partOfSpeechLabel } from "@/features/learn/ratings";
 import { statusText } from "./word-styles";
 import { useWordInfo } from "./use-reader";
@@ -17,6 +20,7 @@ function Meaning({
   lexemeId: string | null;
 }) {
   const { word, isLoading, error, retry } = useWordInfo(language, lexemeId);
+  const cooling = useRetryCooldown(error);
   if (lexemeId === null)
     return (
       <p className="text-sm text-muted-foreground">
@@ -36,7 +40,7 @@ function Meaning({
         <p className="text-sm text-muted-foreground">
           {loadFailureMessage(error)}
         </p>
-        <Button variant="outline" size="sm" onClick={retry}>
+        <Button variant="outline" size="sm" onClick={retry} disabled={cooling}>
           Try again
         </Button>
       </div>
@@ -67,6 +71,7 @@ export function WordPopover({
   surface,
   adding,
   failed,
+  failure,
   onAdd,
   onCloseAutoFocus,
 }: {
@@ -75,10 +80,12 @@ export function WordPopover({
   surface: string;
   adding: boolean;
   failed: boolean;
+  failure?: ApiClientError | undefined;
   onAdd: () => void;
   onCloseAutoFocus: (event: Event) => void;
 }) {
   const { status } = token;
+  const cooling = useRetryCooldown(failed ? failure : undefined);
   return (
     <PopoverContent
       aria-label={`Word: ${token.lemma}`}
@@ -88,7 +95,11 @@ export function WordPopover({
       onCloseAutoFocus={onCloseAutoFocus}
     >
       {status === "unknown" && token.lexemeId !== null && (
-        <Button className="min-h-11 w-full" disabled={adding} onClick={onAdd}>
+        <Button
+          className="min-h-11 w-full"
+          disabled={adding || cooling}
+          onClick={onAdd}
+        >
           {failed ? "Try again" : "Add to my reviews"}
         </Button>
       )}
@@ -102,7 +113,9 @@ export function WordPopover({
       )}
       {failed && (
         <p role="alert" className="text-sm text-destructive">
-          We couldn't add that word. Please try again.
+          {failure?.code === "rate_limited"
+            ? failureCopy(failure)
+            : "We couldn't add that word. Please try again."}
         </p>
       )}
       <div>

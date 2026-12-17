@@ -1,4 +1,5 @@
 import type { ApiClientErrorCode } from "@/lib/api";
+import { APP_NAME } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { providerLabels } from "./providers";
 import { useTestAiAccess } from "./use-ai-access";
@@ -9,8 +10,7 @@ const guidance: Partial<Record<ApiClientErrorCode, string>> = {
   provider_error:
     "The provider didn't accept the request. Check that your key is correct and still active, then try again.",
   rate_limited: "That was a few too many tests. Wait a minute and try again.",
-  network_error:
-    "We couldn't reach Parlot. Check your connection and try again.",
+  network_error: `We couldn't reach ${APP_NAME}. Check your connection and try again.`,
 };
 const fallbackGuidance =
   "Something went wrong while testing. Please try again in a moment.";

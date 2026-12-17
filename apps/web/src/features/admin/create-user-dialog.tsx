@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { APP_NAME } from "@/constants";
 import {
   passwordMinLength,
   userCreateSchema,
@@ -141,7 +142,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
         />
         <p id="new-password-hint" className="text-xs text-muted-foreground">
           At least {passwordMinLength} characters. Share it with them yourself;
-          Parlot doesn&apos;t show it again.
+          {APP_NAME} doesn&apos;t show it again.
         </p>
         {errors.password && (
           <p id="password-error" className="text-sm text-destructive">
