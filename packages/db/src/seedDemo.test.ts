@@ -158,6 +158,7 @@ describe("seedDemoLearner", () => {
   });
 
   it("creates nothing and changes nothing on a second run", async () => {
+    await seedDemoLearner(ctx.db, deps);
     const learner = await users.findByEmail(demoLearnerEmail);
     if (learner === null) throw new Error("expected the learner");
     const before = await snapshot(learner._id);
@@ -184,6 +185,7 @@ describe("seedDemoLearner", () => {
   });
 
   it("stores only the project's own text, as pasted text without a URL", async () => {
+    await seedDemoLearner(ctx.db, deps);
     const learner = await users.findByEmail(demoLearnerEmail);
     if (learner === null) throw new Error("expected the learner");
     const stored = await ctx.db
