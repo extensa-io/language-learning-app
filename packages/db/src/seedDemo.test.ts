@@ -225,3 +225,32 @@ describe("parseSeedDemoEnv", () => {
     });
   });
 });
+
+describe("seedDemoLearner when ingestion fails", () => {
+  it("reports the new learner before ingestion and does not report it again on a rerun", async () => {
+    const failing = createTestDb("db_seed_demo_failing");
+    await failing.setUp();
+    try {
+      const events: string[] = [];
+      const failingDeps: SeedDemoDeps = {
+        ...deps,
+        onLearnerCreated: () => events.push("learner created"),
+        ingestArticle: () => {
+          events.push("ingest");
+          return Promise.reject(new Error("lemmatizer unreachable"));
+        },
+      };
+      await expect(seedDemoLearner(failing.db, failingDeps)).rejects.toThrow(
+        "lemmatizer unreachable",
+      );
+      expect(events).toStrictEqual(["learner created", "ingest"]);
+
+      // The account exists; a rerun keeps it and never reports a new password.
+      events.length = 0;
+      await expect(seedDemoLearner(failing.db, failingDeps)).rejects.toThrow();
+      expect(events).toStrictEqual(["ingest"]);
+    } finally {
+      await failing.db.dropDatabase();
+    }
+  });
+});

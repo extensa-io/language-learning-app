@@ -47,6 +47,12 @@ const password = generatePassword();
 try {
   const result = await seedDemoLearner(db, {
     hashPassword: () => hashPassword(password),
+    // Shown as soon as the account exists, so a later failure (for example an
+    // unreachable lemmatizer) cannot leave a learner whose password nobody saw.
+    // Printed once, to the operator's terminal only; never stored or logged.
+    onLearnerCreated: () => {
+      console.log(`seed:demo: password (shown once): ${password}`);
+    },
     ingestArticle: async (userId, article) => {
       const stored = await ingestText(
         { articles, articleAnalyses, lemmatizer },
@@ -69,9 +75,6 @@ try {
     console.log(
       `seed:demo: not in the lexicon (run lexicon:import first): ${result.missingLexemes.join(", ")}`,
     );
-  // Printed once, to the operator's terminal only; it is never stored or logged.
-  if (result.learnerCreated)
-    console.log(`seed:demo: password (shown once): ${password}`);
 } finally {
   await closeClients();
 }

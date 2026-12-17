@@ -101,6 +101,12 @@ export const demoItems: readonly DemoItem[] = [
 export type SeedDemoDeps = {
   /** Hashes the generated password; called only when the learner is created. */
   readonly hashPassword: () => Promise<string>;
+  /**
+   * Called once, right after the learner is created and before any step that can
+   * fail, so the caller can show the generated password even if a later step
+   * throws. Never called for an existing learner.
+   */
+  readonly onLearnerCreated?: () => void;
   /** Stores pasted text for the learner through the app's ingestion. */
   readonly ingestArticle: (
     userId: ObjectId,
@@ -156,6 +162,7 @@ export const seedDemoLearner = async (
     });
     if (!created.ok) throw new Error("seed:demo could not create the learner");
     learner = created.value;
+    deps.onLearnerCreated?.();
   }
   const userId = learner._id;
 
