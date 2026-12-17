@@ -8,7 +8,10 @@ import {
 export type NewUser = Pick<
   UserDocument,
   "email" | "displayName" | "passwordHash" | "role"
->;
+> & {
+  /** Shared AI access; `false` when omitted. */
+  readonly sharedKeyEnabled?: boolean;
+};
 
 /** Admin-editable account fields. Omitted fields are left unchanged. */
 export type AccountChanges = {
@@ -43,7 +46,10 @@ export const createUsersRepository = (db: Db) => {
       return doc === null ? null : parseUser(doc);
     },
 
-    /** Creates an active user without the shared key. A taken email is a `conflict`. */
+    /**
+     * Creates an active user, with shared AI access only when `sharedKeyEnabled`
+     * is `true` (default `false`). A taken email is a `conflict`.
+     */
     create: async (input: NewUser): Promise<CreateUserResult> => {
       const user = parseUser({
         _id: new ObjectId(),
@@ -53,7 +59,7 @@ export const createUsersRepository = (db: Db) => {
         role: input.role,
         status: "active",
         tokenVersion: 0,
-        sharedKeyEnabled: false,
+        sharedKeyEnabled: input.sharedKeyEnabled ?? false,
         createdAt: new Date(),
       });
       try {
