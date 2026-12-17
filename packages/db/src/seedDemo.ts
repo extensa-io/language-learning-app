@@ -152,12 +152,10 @@ export const seedDemoLearner = async (
       displayName: "Demo Reader",
       passwordHash: await deps.hashPassword(),
       role: "learner",
+      sharedKeyEnabled: true,
     });
     if (!created.ok) throw new Error("seed:demo could not create the learner");
-    learner =
-      (await users.updateAccount(created.value._id, {
-        sharedKeyEnabled: true,
-      })) ?? created.value;
+    learner = created.value;
   }
   const userId = learner._id;
 
