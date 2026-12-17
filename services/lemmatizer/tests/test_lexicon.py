@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 
 from lemmatizer.lexicon import (
+    WORDFREQ_CODES,
+    Analyzer,
     FormAnalysis,
     LexiconFile,
     band_for_rank,
@@ -12,6 +14,7 @@ from lemmatizer.lexicon import (
     main,
     spacy_analyzer,
 )
+from lemmatizer.pipeline import MODELS
 
 # A stub analyzer: each form maps to a fixed reading, so aggregation is testable
 # without wordfreq or the model.
@@ -118,3 +121,26 @@ def test_main_writes_the_import_format(tmp_path: Path, monkeypatch: pytest.Monke
     }
     ranks = [e.rank for e in lexicon.entries]
     assert ranks == list(range(1, len(ranks) + 1))
+
+
+@pytest.mark.parametrize(("language", "code"), [("pt-PT", "pt"), ("de-DE", "de")])
+def test_main_builds_portuguese_and_german(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, language: str, code: str
+) -> None:
+    seen: dict[str, str] = {}
+
+    def forms(lang: str, count: int = 0) -> list[tuple[str, float]]:
+        seen["wordfreq"] = WORDFREQ_CODES[lang]
+        return FORMS[: count or None]
+
+    def analyzer(model: str) -> Analyzer:
+        seen["model"] = model
+        return stub
+
+    monkeypatch.setattr("lemmatizer.lexicon.wordfreq_forms", forms)
+    monkeypatch.setattr("lemmatizer.lexicon.spacy_analyzer", analyzer)
+    out = tmp_path / f"{language}.json"
+    main(["--language", language, "--out", str(out)])
+    lexicon = LexiconFile.model_validate(json.loads(out.read_text(encoding="utf-8")))
+    assert lexicon.language == language
+    assert seen == {"wordfreq": code, "model": MODELS[language]}

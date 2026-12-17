@@ -41,6 +41,24 @@ def test_irregular_preterite_lemmatizes_to_infinitive(client: TestClient) -> Non
     assert analysis.tokens[-1].isPunct
 
 
+@pytest.mark.parametrize(
+    ("language", "text", "form", "lemma"),
+    [
+        ("pt-PT", "Ontem tivemos uma reunião muito longa.", "tivemos", "ter"),
+        ("de-DE", "Gestern ging ich früh über die Straße.", "ging", "gehen"),
+    ],
+)
+def test_portuguese_and_german_irregular_verbs(
+    client: TestClient, language: str, text: str, form: str, lemma: str
+) -> None:
+    analysis = _post(client, {"language": language, "text": text})
+    verb = next(t for t in analysis.tokens if t.text == form)
+    assert (verb.lemma, verb.pos) == (lemma, "VERB")
+    for token in analysis.tokens:
+        assert _utf16_slice(text, token.start, token.end) == token.text
+    assert any(not t.text.isascii() for t in analysis.tokens)
+
+
 def test_offsets_slice_the_input(client: TestClient) -> None:
     text = "Ayer tuvimos una reunión.\n\nFue  larga, ¿verdad?"
     analysis = _post(client, {"language": "es-ES", "text": text})
@@ -117,7 +135,7 @@ def test_accepts_exactly_the_limit(client: TestClient) -> None:
     assert len(analysis.tokens) == MAX_TEXT_LENGTH // 5
 
 
-@pytest.mark.parametrize("language", ["fr-FR", "pt-PT", "xx-XX"])
+@pytest.mark.parametrize("language", ["fr-FR", "it-IT", "xx-XX"])
 def test_422_for_an_unsupported_language(client: TestClient, language: str) -> None:
     response = client.post(URL, json={"language": language, "text": "Bonjour"}, headers=AUTH)
     assert response.status_code == 422

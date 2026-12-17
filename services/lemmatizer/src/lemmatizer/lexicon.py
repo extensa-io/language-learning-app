@@ -33,7 +33,7 @@ WORD_FORMS = 30_000
 LEMMAS = 20_000
 
 # wordfreq uses ISO 639-1 codes without region.
-WORDFREQ_CODES: dict[str, str] = {"es-ES": "es"}
+WORDFREQ_CODES: dict[str, str] = {"de-DE": "de", "es-ES": "es", "pt-PT": "pt"}
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
