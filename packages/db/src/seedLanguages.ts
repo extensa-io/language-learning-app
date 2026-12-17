@@ -8,7 +8,7 @@ import {
 type LanguageSeed = Omit<LanguageDocument, "createdAt" | "updatedAt">;
 
 /**
- * Launch languages. Only `es-ES` is enabled in the hackathon cut; the others are
+ * Launch languages. `es-ES`, `pt-PT` and `de-DE` are enabled for reading; the others are
  * registered disabled until their pipelines and lexicons ship.
  */
 export const languageSeeds: readonly LanguageSeed[] = [
@@ -60,7 +60,15 @@ export const languageSeeds: readonly LanguageSeed[] = [
     name: "Portuguese",
     nativeName: "Português",
     spacyModel: "pt_core_news_sm",
-    enabled: false,
+    enabled: true,
+    variantRules: [],
+  },
+  {
+    _id: "de-DE",
+    name: "German",
+    nativeName: "Deutsch",
+    spacyModel: "de_core_news_sm",
+    enabled: true,
     variantRules: [],
   },
 ];

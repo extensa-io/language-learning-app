@@ -4,8 +4,10 @@ version = "0.0.0"
 description = "Parlot lemmatizer service"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "de-core-news-sm",
   "es-core-news-sm",
   "fastapi>=0.167.0",
+  "pt-core-news-sm",
   "pydantic>=2.14.4",
   "pydantic-settings>=2.16.4",
   "spacy>=3.8.21",
@@ -36,7 +38,9 @@ default-groups = ["dev", "lexicon"]
 module-name = "lemmatizer"
 
 [tool.uv.sources]
+de-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/de_core_news_sm-3.8.0/de_core_news_sm-3.8.0-py3-none-any.whl" }
 es-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl" }
+pt-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/pt_core_news_sm-3.8.0/pt_core_news_sm-3.8.0-py3-none-any.whl" }
 
 [tool.ruff]
 target-version = "py312"
