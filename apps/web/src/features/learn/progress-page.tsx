@@ -14,17 +14,18 @@ import { useUtcToday } from "./utc-day";
 function Tile({
   label,
   value,
-  children,
+  action,
 }: {
   label: string;
   value: number;
-  children?: React.ReactNode;
+  /** A link under the value, in its own `dd` so the list stays valid. */
+  action?: React.ReactNode;
 }) {
   return (
     <div className="rounded-xl border p-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-3xl font-semibold">{value}</dd>
-      {children}
+      {action !== undefined && <dd>{action}</dd>}
     </div>
   );
 }
@@ -93,16 +94,20 @@ export function ProgressPage() {
               label="Estimated known words"
               value={progress.estimatedKnownWords}
             />
-            <Tile label="Due today" value={progress.dueToday}>
-              {progress.dueToday > 0 && (
-                <Link
-                  to={`/learn/${language}/review`}
-                  className="text-sm text-primary-text underline underline-offset-4"
-                >
-                  Start review
-                </Link>
-              )}
-            </Tile>
+            <Tile
+              label="Due today"
+              value={progress.dueToday}
+              action={
+                progress.dueToday > 0 ? (
+                  <Link
+                    to={`/learn/${language}/review`}
+                    className="text-sm text-primary-text underline underline-offset-4"
+                  >
+                    Start review
+                  </Link>
+                ) : undefined
+              }
+            />
             <Tile label="Learning" value={progress.counts.learning} />
             <Tile label="Known" value={progress.counts.known} />
           </dl>
