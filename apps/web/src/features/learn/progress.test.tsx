@@ -17,6 +17,12 @@ import { axisTicks } from "./chart-ticks";
 import { chartBars, formatDay } from "./progress-chart";
 import { msUntilNextUtcDay } from "./utc-day";
 
+// The retry cooldown after a rate limit is covered in error-states.test.tsx; here it would only slow each retry.
+vi.mock("@/features/learn/error-copy", async (original) => ({
+  ...(await original<typeof import("@/features/learn/error-copy")>()),
+  rateLimitCooldownMs: 0,
+}));
+
 const path = "/learn/es-ES/progress";
 
 // The fixture's last day is 2026-12-15, so pin the clock to it. Only `Date` is faked.

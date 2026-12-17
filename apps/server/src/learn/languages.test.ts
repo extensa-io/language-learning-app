@@ -38,7 +38,11 @@ describe(`GET ${languagesPath}`, () => {
     });
     expect(response.statusCode).toBe(200);
     expect(languageListResponseSchema.parse(response.json())).toStrictEqual({
-      languages: [{ code: "es-ES", name: "Spanish", nativeName: "Español" }],
+      languages: [
+        { code: "de-DE", name: "German", nativeName: "Deutsch" },
+        { code: "pt-PT", name: "Portuguese", nativeName: "Português" },
+        { code: "es-ES", name: "Spanish", nativeName: "Español" },
+      ],
     });
   });
 

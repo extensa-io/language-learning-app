@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { APP_NAME } from "@/constants";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/features/auth/use-me";
@@ -55,7 +56,7 @@ export function AiAccessTab() {
         </CardContent>
       </Card>
       <p className="text-sm text-muted-foreground">
-        Your keys are stored encrypted. Parlot only ever shows the last four
+        Your keys are stored encrypted. {APP_NAME} only ever shows the last four
         characters.
       </p>
     </div>

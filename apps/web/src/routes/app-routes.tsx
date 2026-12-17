@@ -1,21 +1,30 @@
 import { Navigate, type RouteObject } from "react-router";
-import { AdminUsersPage } from "@/features/admin/users-page";
 import { AdminGuard, AuthGuard } from "@/features/auth/guards";
 import { LearnLayout } from "@/features/learn/learn-layout";
 import { LearnRedirect } from "@/features/learn/learn-redirect";
-import { ProgressPage } from "@/features/learn/progress-page";
-import { ReviewPage } from "@/features/learn/review-session";
-import { LibraryPage } from "@/features/library/library-page";
 import { LibraryRedirect } from "@/features/library/library-redirect";
-import { ReaderPage } from "@/features/reader/reader-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { settingsChildRoutes } from "@/features/settings/settings-tabs";
-import { LoginPage } from "@/features/auth/login-page";
 import { SessionEvents } from "@/features/auth/session-events";
 import { AppLayout } from "@/layout/app-layout";
 import { HomePage } from "./home";
 import { NotFoundPage } from "./not-found";
 import { RouteError } from "./route-error";
+
+/** Each page loads as its own chunk the first time its route is visited. */
+const lazyPage = (
+  load: () => Promise<Record<string, unknown>>,
+  name: string,
+): NonNullable<RouteObject["lazy"]> => {
+  return async () => {
+    const module = await load();
+    const Component = module[name];
+    if (typeof Component !== "function") {
+      throw new Error(`Missing page export ${name}`);
+    }
+    return { Component: Component as React.ComponentType };
+  };
+};
 
 /** The single route table. */
 export const appRoutes: RouteObject[] = [
@@ -23,7 +32,10 @@ export const appRoutes: RouteObject[] = [
     element: <SessionEvents />,
     errorElement: <RouteError />,
     children: [
-      { path: "login", element: <LoginPage /> },
+      {
+        path: "login",
+        lazy: lazyPage(() => import("@/features/auth/login-page"), "LoginPage"),
+      },
       {
         element: <AuthGuard />,
         children: [
@@ -44,10 +56,34 @@ export const appRoutes: RouteObject[] = [
                         index: true,
                         element: <Navigate to="review" replace />,
                       },
-                      { path: "review", element: <ReviewPage /> },
-                      { path: "progress", element: <ProgressPage /> },
-                      { path: "library", element: <LibraryPage /> },
-                      { path: "read/:id", element: <ReaderPage /> },
+                      {
+                        path: "review",
+                        lazy: lazyPage(
+                          () => import("@/features/learn/review-session"),
+                          "ReviewPage",
+                        ),
+                      },
+                      {
+                        path: "progress",
+                        lazy: lazyPage(
+                          () => import("@/features/learn/progress-page"),
+                          "ProgressPage",
+                        ),
+                      },
+                      {
+                        path: "library",
+                        lazy: lazyPage(
+                          () => import("@/features/library/library-page"),
+                          "LibraryPage",
+                        ),
+                      },
+                      {
+                        path: "read/:id",
+                        lazy: lazyPage(
+                          () => import("@/features/reader/reader-page"),
+                          "ReaderPage",
+                        ),
+                      },
                       { path: "*", element: <NotFoundPage /> },
                     ],
                   },
@@ -65,7 +101,13 @@ export const appRoutes: RouteObject[] = [
                 element: <AdminGuard />,
                 children: [
                   { index: true, element: <Navigate to="users" replace /> },
-                  { path: "users", element: <AdminUsersPage /> },
+                  {
+                    path: "users",
+                    lazy: lazyPage(
+                      () => import("@/features/admin/users-page"),
+                      "AdminUsersPage",
+                    ),
+                  },
                   { path: "*", element: <NotFoundPage /> },
                 ],
               },

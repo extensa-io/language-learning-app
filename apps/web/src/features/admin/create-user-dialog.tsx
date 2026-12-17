@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { APP_NAME } from "@/constants";
 import {
   passwordMinLength,
   userCreateSchema,
@@ -121,7 +122,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
         <Label htmlFor="new-role">Role</Label>
         <select
           id="new-role"
-          className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+          className="h-9 w-full rounded-md border pointer-coarse:h-11 bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
           {...register("role")}
         >
           <option value="learner">Learner</option>
@@ -140,8 +141,8 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
           {...register("password")}
         />
         <p id="new-password-hint" className="text-xs text-muted-foreground">
-          At least {passwordMinLength} characters. Share it with them yourself;
-          Parlot doesn&apos;t show it again.
+          At least {passwordMinLength} characters. Share it with them yourself;{" "}
+          {APP_NAME} doesn&apos;t show it again.
         </p>
         {errors.password && (
           <p id="password-error" className="text-sm text-destructive">

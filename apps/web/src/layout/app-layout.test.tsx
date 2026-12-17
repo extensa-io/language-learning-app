@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { installMatchMedia, viewports } from "@/test/match-media";
 import { renderApp } from "@/test/render-app";
@@ -53,5 +54,30 @@ describe("app layout", () => {
       "href",
       "/",
     );
+  });
+});
+
+describe("focus on navigation", () => {
+  it("leaves focus alone on the first page", async () => {
+    renderApp("/");
+    await screen.findByRole("heading", { level: 1, name: "Parlot" });
+    expect(screen.getByRole("main")).not.toHaveFocus();
+  });
+
+  it("moves focus to the main content after following a link", async () => {
+    renderApp("/");
+    const tabs = await screen.findByRole("navigation", { name: "Tabs" });
+    await userEvent.click(within(tabs).getByRole("link", { name: "Settings" }));
+    await screen.findByRole("heading", { name: "Settings" });
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("keeps focus on a tab that changes the route", async () => {
+    renderApp("/settings/profile");
+    await userEvent.click(
+      await screen.findByRole("tab", { name: "AI access" }),
+    );
+    await screen.findByRole("tabpanel");
+    expect(screen.getByRole("tab", { name: "AI access" })).toHaveFocus();
   });
 });

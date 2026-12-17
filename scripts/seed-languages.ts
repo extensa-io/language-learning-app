@@ -1,6 +1,7 @@
 import {
   closeClients,
   getClient,
+  languageSeeds,
   parseDataEnv,
   seedLanguages,
 } from "../packages/db/src/index.ts";
@@ -18,7 +19,10 @@ try {
     getClient(env.value.MONGODB_URI).db(env.value.MONGODB_DB),
   );
   console.log(
-    `seed:languages: upserted ${String(summary.upserted)} languages (es-ES enabled)`,
+    `seed:languages: upserted ${String(summary.upserted)} languages (enabled: ${languageSeeds
+      .filter((seed) => seed.enabled)
+      .map((seed) => seed._id)
+      .join(", ")})`,
   );
 } finally {
   await closeClients();

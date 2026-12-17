@@ -1,5 +1,6 @@
 import type { Result } from "@parlot/contracts";
 import type { ApiClientError } from "@/lib/api";
+import { failureCopy } from "./error-copy";
 
 /** Carries a typed API failure through TanStack Query's error channel. */
 export class ApiFailure extends Error {
@@ -17,11 +18,9 @@ export function failureOf(error: unknown): ApiClientError | undefined {
   return error instanceof ApiFailure ? error.failure : undefined;
 }
 
-/** What a failed load shows: rate limits get their own wording, the rest use the server-safe message. */
+/** What a failed load shows: the shared copy for the failure's code. */
 export function loadFailureMessage(
   failure: ApiClientError | undefined,
 ): string {
-  if (failure?.code === "rate_limited")
-    return "That was a lot of requests. Wait a moment and try again.";
-  return failure?.message ?? "Something went wrong. Please try again.";
+  return failureCopy(failure);
 }

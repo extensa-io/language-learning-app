@@ -33,6 +33,8 @@ Scope note (revision 2, approved by `extensa-io` on 2026-12-16 in the agent plan
 
 Post-release: the demo seed against production and the demo gate on the production deploy remain human-owned follow-ups.
 
+**Portuguese and German reading (revision 3)**, approved by `extensa-io` on 2026-12-17 in the agent session: the one feature added to this phase. `pt-PT` and `de-DE` become enabled languages for the existing reading and review flow: the lemmatizer serves them with spaCy `pt_core_news_sm` and `de_core_news_sm`, `pnpm lexicon:build --language <code>` builds their lexicons from wordfreq's `pt` and `de` frequencies, and `seed:languages` enables them (`de-DE` is added to the registry). No curriculum, lessons, placement or exercises (still deferred); German separable verbs are not rejoined. Acceptance: lemmatizer pytest per language (an irregular form to its lemma, offsets on non-ASCII text); a lexicon-build test per language; for each language a learner enrolls, pastes a text, reads it with statuses, looks up and adds a word, and reviews it against the real local API. The production lexicon builds and imports belong to the release.
+
 Ticket branches: `phase/3-<ticket-id>-<topic>` from `phase/3` (lowercase ticket ID, for example `phase/3-p3-001-contracts`).
 
 ## Ticket execution

@@ -35,7 +35,11 @@ import {
   createLemmatizerClient,
   type LemmatizerClient,
 } from "./lib/lemmatizer.ts";
-import { loggerOptions, type LogDestination } from "./logger.ts";
+import {
+  loggerOptions,
+  RequestLogController,
+  type LogDestination,
+} from "./logger.ts";
 import { aiRoutes, createAiSourceResolver } from "./me/ai.ts";
 import { apiKeyRoutes } from "./me/api-keys.ts";
 import { meRoutes } from "./me/routes.ts";
@@ -142,6 +146,7 @@ const pingDb = async (db: Db): Promise<DbStatus> => {
 export const buildApp = (deps: AppDeps): FastifyInstance => {
   const app = fastify({
     logger: loggerOptions(deps.logLevel, deps.logDestination),
+    logController: new RequestLogController(),
     trustProxy: deps.trustProxy ?? false,
   });
 

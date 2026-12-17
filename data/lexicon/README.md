@@ -4,6 +4,10 @@
 `es-ES.json`, and `pnpm lexicon:import` loads it into the `lexemes` collection. The
 JSON files are not committed (see `.gitignore`); rebuild them locally.
 
+Supported languages: `es-ES` (the default), `pt-PT` and `de-DE`. Pass `--language` to
+both commands for the others, for example `pnpm lexicon:build --language pt-PT` and
+`pnpm lexicon:import --language pt-PT`.
+
 ## Format
 
 ```json

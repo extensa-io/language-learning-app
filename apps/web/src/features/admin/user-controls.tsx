@@ -76,7 +76,10 @@ export function RoleControl({
         {next === "admin" ? "Make admin" : "Make learner"}
       </Button>
       {blocked && (
-        <p id={explainId} className="text-xs text-muted-foreground">
+        <p
+          id={explainId}
+          className="max-w-56 text-xs whitespace-normal text-muted-foreground"
+        >
           {selfExplanation}
         </p>
       )}
@@ -142,7 +145,10 @@ export function StatusControl({
         {disabling ? "Disable" : "Enable"}
       </Button>
       {blocked && (
-        <p id={explainId} className="text-xs text-muted-foreground">
+        <p
+          id={explainId}
+          className="max-w-56 text-xs whitespace-normal text-muted-foreground"
+        >
           {selfExplanation}
         </p>
       )}

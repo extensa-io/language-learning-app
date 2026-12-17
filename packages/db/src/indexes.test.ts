@@ -43,7 +43,7 @@ describe("applyIndexes", () => {
   it("applies the registry to the real test database", async () => {
     await expect(applyIndexes(db)).resolves.toStrictEqual({
       collections: 7,
-      indexes: 10,
+      indexes: 13,
     });
     const emailIndex = (await db.collection("users").indexes()).find(
       (index) => index.name === "email_1",

@@ -198,5 +198,6 @@ export function useAddWord(language: string, articleId: string) {
     add,
     pendingLexeme: mutation.isPending ? mutation.variables : undefined,
     failedLexeme: mutation.isError ? mutation.variables : undefined,
+    failure: failureOf(mutation.error),
   };
 }

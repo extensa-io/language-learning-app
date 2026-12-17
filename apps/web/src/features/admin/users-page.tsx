@@ -1,7 +1,7 @@
 import type { UserSummary } from "@parlot/contracts";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { LoadError } from "@/features/learn/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -139,12 +139,11 @@ export function AdminUsersPage() {
         </div>
       )}
       {error && (
-        <div role="alert" className="space-y-2">
-          <p>We couldn&apos;t load the users.</p>
-          <Button variant="outline" onClick={retry}>
-            Try again
-          </Button>
-        </div>
+        <LoadError
+          error={error}
+          retry={retry}
+          title="We couldn't load the users"
+        />
       )}
       {users &&
         (isWide ? (

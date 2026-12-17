@@ -15,6 +15,12 @@ import { adminKeys } from "./admin-keys";
 import { installMatchMedia, viewports } from "@/test/match-media";
 import { renderApp } from "@/test/render-app";
 
+// The retry cooldown after a rate limit is covered in error-states.test.tsx; here it would only slow each retry.
+vi.mock("@/features/learn/error-copy", async (original) => ({
+  ...(await original<typeof import("@/features/learn/error-copy")>()),
+  rateLimitCooldownMs: 0,
+}));
+
 afterEach(() => {
   toast.dismiss();
 });
@@ -155,9 +161,7 @@ describe("users list", () => {
     expect(
       await screen.findByRole("status", { name: "Loading users" }),
     ).toBeVisible();
-    expect(
-      await screen.findByText("We couldn't load the users."),
-    ).toBeVisible();
+    expect(await screen.findByText("We couldn't load the users")).toBeVisible();
     server.resetHandlers();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(

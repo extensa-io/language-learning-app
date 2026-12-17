@@ -40,7 +40,11 @@ def is_pos(value: str) -> TypeGuard[Pos]:
 
 
 # Supported languages and their spaCy pipelines. Other languages return 422.
-MODELS: dict[str, str] = {"es-ES": "es_core_news_sm"}
+MODELS: dict[str, str] = {
+    "de-DE": "de_core_news_sm",
+    "es-ES": "es_core_news_sm",
+    "pt-PT": "pt_core_news_sm",
+}
 
 # Components not needed for lemmas and sentences; `senter` replaces the parser.
 _EXCLUDED = ["parser", "ner"]

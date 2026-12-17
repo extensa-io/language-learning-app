@@ -37,7 +37,7 @@ export function ProviderCard({
   return (
     <Card>
       <CardHeader>
-        <h3 className="text-lg font-semibold">{label}</h3>
+        <h2 className="text-lg font-semibold">{label}</h2>
       </CardHeader>
       <CardContent className="space-y-3">
         {saved === undefined ? (

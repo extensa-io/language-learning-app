@@ -12,6 +12,7 @@ import type {
 } from "@parlot/db";
 import { requireAuth, type AiSourceResolver } from "../auth/session.ts";
 import { AppError } from "../errors.ts";
+import { aiRateLimit } from "../lib/rate-limits.ts";
 import { sessionOf } from "./session.ts";
 
 export const needsApiKeyMessage =
@@ -45,36 +46,40 @@ export const aiRoutes: FastifyPluginAsync<AiRoutesOptions> = async (
 ) => {
   app.addHook("preHandler", requireAuth(users, sessionSecret));
 
-  app.post(aiTestPath, async (request): Promise<AiTestResult> => {
-    const { user } = sessionOf(request);
-    // Plaintext keys live only for this call.
-    const result = await gateway.ping({
-      userKeys: await apiKeys.decryptedKeys(user._id),
-      sharedKeyEnabled: user.sharedKeyEnabled,
-    });
-    if (!result.ok) {
-      if (result.error.code === "needs_api_key")
-        throw new AppError("needs_api_key", needsApiKeyMessage);
-      request.log.warn(
-        {
-          provider: result.error.provider,
-          model: result.error.model,
-          reason: result.error.reason,
-          status: result.error.status,
-        },
-        "ai test: provider error",
-      );
-      throw new AppError("provider_error", providerErrorMessage);
-    }
-    const { source, provider, model, latencyMs } = result.value;
-    return aiTestResultSchema.parse({
-      ok: true,
-      source,
-      provider,
-      model,
-      latencyMs,
-    });
-  });
+  app.post(
+    aiTestPath,
+    { config: aiRateLimit },
+    async (request): Promise<AiTestResult> => {
+      const { user } = sessionOf(request);
+      // Plaintext keys live only for this call.
+      const result = await gateway.ping({
+        userKeys: await apiKeys.decryptedKeys(user._id),
+        sharedKeyEnabled: user.sharedKeyEnabled,
+      });
+      if (!result.ok) {
+        if (result.error.code === "needs_api_key")
+          throw new AppError("needs_api_key", needsApiKeyMessage);
+        request.log.warn(
+          {
+            provider: result.error.provider,
+            model: result.error.model,
+            reason: result.error.reason,
+            status: result.error.status,
+          },
+          "ai test: provider error",
+        );
+        throw new AppError("provider_error", providerErrorMessage);
+      }
+      const { source, provider, model, latencyMs } = result.value;
+      return aiTestResultSchema.parse({
+        ok: true,
+        source,
+        provider,
+        model,
+        latencyMs,
+      });
+    },
+  );
 
   await Promise.resolve();
 };

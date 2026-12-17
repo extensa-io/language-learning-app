@@ -39,6 +39,19 @@ describe("users repository", () => {
     expect(await users.findById(result.value._id)).toStrictEqual(result.value);
   });
 
+  it("creates a user with shared AI access in the same write when asked", async () => {
+    const result = await users.create({
+      ...newUser("shared@parlot.test"),
+      sharedKeyEnabled: true,
+    });
+    if (!result.ok) throw new Error("expected a new user");
+    expect(result.value).toMatchObject({
+      sharedKeyEnabled: true,
+      tokenVersion: 0,
+    });
+    expect(await users.findById(result.value._id)).toStrictEqual(result.value);
+  });
+
   it("finds users by email case-insensitively", async () => {
     const created = await users.create(newUser("find@parlot.test"));
     if (!created.ok) throw new Error("setup failed");

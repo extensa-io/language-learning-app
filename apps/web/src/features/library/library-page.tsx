@@ -1,6 +1,8 @@
 import { BookPlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { BookOpen } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentSessionGeneration } from "@/lib/unauthenticated";
 import { useLearnLanguage } from "@/features/learn/learn-context";
@@ -95,14 +97,14 @@ function Articles({
     );
   if (articles.length === 0)
     return (
-      <div className="space-y-3 rounded-xl border p-6">
-        <p className="text-lg font-medium">Your library is empty.</p>
-        <p className="text-muted-foreground">
-          Paste something you'd enjoy reading, like an article or a message from
-          a friend. We'll mark the words you don't know yet.
-        </p>
-        <Button onClick={onAdd}>Add text</Button>
-      </div>
+      <EmptyState
+        icon={BookOpen}
+        title="Your library is empty."
+        action={<Button onClick={onAdd}>Add text</Button>}
+      >
+        Paste something you'd enjoy reading, like an article or a message from a
+        friend. We'll mark the words you don't know yet.
+      </EmptyState>
     );
   return (
     <ul className="grid gap-3 md:grid-cols-2">
