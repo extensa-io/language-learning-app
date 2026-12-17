@@ -4,7 +4,7 @@ A self-hostable language learning app that teaches through spaced repetition and
 
 ## Stack
 
-The app is a TypeScript monorepo managed with pnpm. The web client is a React progressive web app built with Vite, styled with Tailwind CSS and shadcn/ui, and installable on Android. The API is a Fastify server, and word lemmatization runs in a small Python service using spaCy. Data lives in MongoDB Atlas, including time-series collections for reviews and usage and Atlas Vector Search for article similarity. Spaced-repetition scheduling uses ts-fsrs. AI features go through a single gateway built on the Vercel AI SDK, with a shared Amazon Bedrock key for enabled users, bring-your-own keys for OpenAI and Anthropic, and Atlas Automated Embedding with Voyage's `voyage-4` model for article similarity (no separate Voyage API key on Atlas). Everything deploys to Vercel.
+The app is a TypeScript monorepo managed with pnpm. The web client is a React progressive web app built with Vite, styled with Tailwind CSS and shadcn/ui, and installable on Android. The API is a Fastify server, and word lemmatization runs in a small Python service using spaCy. Data lives in MongoDB Atlas, with a time-series collection for review history and client-side field level encryption for users' own API keys. Spaced-repetition scheduling uses ts-fsrs. AI features go through a single gateway built on the Vercel AI SDK, with a shared Amazon Bedrock key for enabled users and bring-your-own keys for OpenAI and Anthropic. Everything deploys to Vercel.
 
 ## Development
 
@@ -52,6 +52,56 @@ data/lexicon/   Generated lexicon files (not committed)
 ## Phases
 
 The app is built in phases, each released to `main` in a running, stable state, with three developers sharing one ticket backlog per phase and collaborating through reviewed pull requests. API contracts are agreed, tested, reviewed, and merged before API/UI implementation begins. Conventions, invariants, and the team workflow live in `AGENTS.md`.
+
+## Hackathon notes
+
+### Models
+
+Every model call goes through the gateway in `packages/ai`, which picks the model per task and provider (`packages/ai/src/models.ts`). The AI test and word glosses use:
+
+| Provider | Key | Model |
+|---|---|---|
+| Amazon Bedrock | Shared app key, for users an admin enables | `us.amazon.nova-micro-v1:0` (Amazon Nova Micro) |
+| Anthropic | The user's own key | `claude-haiku-5-5` |
+| OpenAI | The user's own key | `gpt-6-luna` |
+
+### Services
+
+- **MongoDB Atlas** for all app data, with the `mongodb/mongodb-atlas-local` image for local development and tests.
+- **Vercel** for the web app, the API function and the Python lemmatizer function (region `iad1`).
+- **Amazon Bedrock, Anthropic and OpenAI** as model providers, through the Vercel AI SDK.
+- **GitHub Actions** runs typecheck, lint, format check, the Python checks and the tests that need no database on every pull request; the MongoDB-backed tests run in the local `pnpm check`.
+- **CodeRabbit** reviews every pull request and can approve changes outside the sensitive paths listed in `AGENTS.md`.
+
+### Libraries
+
+- **API:** Fastify, `@fastify/cookie`, `@fastify/rate-limit`, jose, `@node-rs/argon2`, the MongoDB Node.js driver with `mongodb-client-encryption`, Zod.
+- **Web:** React, React Router, TanStack Query, react-hook-form, Tailwind CSS, shadcn/ui on Radix, lucide-react, Sonner, `vite-plugin-pwa`, Inter and Literata through Fontsource.
+- **Learning engine:** ts-fsrs.
+- **Lemmatizer and lexicon:** spaCy with `es_core_news_sm`, FastAPI, pydantic, uvicorn, wordfreq, managed with uv.
+- **Checks:** TypeScript, ESLint with typescript-eslint, Prettier, Vitest, Testing Library, MSW, axe-core, pytest, mypy, Ruff.
+
+### Harnesses and workflow
+
+- **Coding agents:**
+  - `extensa-io`: WebStorm and Pi, with Claude models through the team's shared key.
+  - `mikikob-mongodb`: Claude Code with Claude Opus.
+  - `nraboy`: _to be added._
+- **Shared agent instructions:** `AGENTS.md` (imported by `CLAUDE.md`) holds the conventions, invariants and team workflow every agent follows. The `phase-build` skill (`.assets/phase-build/`) plans each phase as a backlog of dependency-linked tickets, claims one ticket at a time, and hands it off as a pull request.
+- **Coordination ledger:** `scripts/coordination` is a small command-line tool that keeps ticket claims, file reservations and review state in a private Git branch. Each update is a normal push on top of the current head, so two developers cannot claim the same ticket or file.
+- **Review:** pull requests target the phase branch, one ticket at a time. Sensitive paths need a teammate's approval; everything else can merge on CodeRabbit's approval.
+
+### What went well
+
+<!-- Written by the team. -->
+
+- _To be written by the team._
+
+### Lessons learned
+
+<!-- Written by the team. -->
+
+- _To be written by the team._
 
 ## Data and model credits
 
