@@ -1,7 +1,7 @@
 # Phase 3 ticket graph
 
 - Phase spec: `.specs/language-learning-app/phases/phase-3-hardening-and-demo-readiness.md` (revision 2, hackathon cut) · Integration branch: `phase/3` from `pending`
-- Approved by: `extensa-io` · Approval evidence: scope cut and graph approved by `extensa-io` in the agent planning session on 2026-12-16 UTC; this graph is approved through the review of its pull request · Revision: 1
+- Approved by: `extensa-io` · Approval evidence: scope cut and graph approved by `extensa-io` in the agent planning session on 2026-12-16 UTC; this graph is approved through the review of its pull request · Revision: 2 (P3-008 Portuguese reading, spec revision 3, approved by `extensa-io` in the agent session on 2026-12-17 UTC; approved through the review of the revision pull request into `phase/3`)
 - Ticket definitions: `.specs/language-learning-app/tickets/phase-3/`. Mutable claims, owners, lifecycle, blockers, branches and PR references live only in the coordination ledger.
 - Staffing: web tickets use the `P3-2xx` range and are taken by `nraboy` by team agreement (a staffing choice, not path ownership). Backend tickets use `P3-0xx`.
 
@@ -16,6 +16,7 @@
 | **P3-201** Web states and copy | implementation | 2 | — | Loading, empty and error states (including `rate_limited`) on every screen; copy review; error-state tests. | `apps/web/src/features`, `apps/web/src/components` |
 | **P3-202** Web accessibility and responsive | implementation | 3 | P3-001, P3-201 | Axe checks on every existing screen; focus management; focus rings; responsive QA and fixes at five widths. | `apps/web/src/features`, `apps/web/src/components`, `apps/web/src/test` |
 | **P3-203** Web performance and PWA | implementation | 3 | — | Route-level code splitting; bundle sizes; icon and theme color in both themes. | `apps/web/src/routes`, `apps/web/public`, `apps/web/vite.config.ts` |
+| **P3-008** Portuguese reading | implementation | 3 | — | Enable `pt-PT` for reading and reviews: spaCy `pt_core_news_sm` in the lemmatizer, `pt-PT` lexicon build from wordfreq, registry enabled; Portuguese lemmatizer and lexicon tests; real local API check. | `services/lemmatizer`, `packages/db/src/seedLanguages.ts`, **`workspace-dependencies`** |
 | **P3-007** Phase closeout | closeout | 9 | all tickets, H1 to H5 | Phase report, `STATUS.md` row, link to this graph, corrected production URL in the Phase 1 report. | `.specs/language-learning-app/reports/phase-3-hardening-and-demo-readiness.md`, `.specs/language-learning-app/STATUS.md`, this document, `.specs/language-learning-app/reports/phase-1-accounts-and-ai-access.md` (coordinator `extensa-io`) |
 
 Each ticket also reserves its own ticket file. A file reservation covers the test files beside it.
@@ -25,6 +26,7 @@ Each ticket also reserves its own ticket file. A file reservation covers the tes
 - P3-001, P3-002, P3-003, P3-004, P3-201 and P3-203 run in parallel from the start: their reservations are disjoint (manifests; four route files; `app.ts`, `logger.ts`, `errors.ts`; `packages/db` indexes and two new test files; `apps/web` features and components; `apps/web` routes, public and Vite config).
 - P3-005 and P3-006 start after P3-001 merges (script line; final dependency list).
 - P3-202 starts after P3-001 (axe library) and P3-201 (same web directories) merge.
+- P3-008 (revision 2) runs in parallel with P3-202 and P3-203: its reservations (`services/lemmatizer`, `seedLanguages.ts`, `workspace-dependencies`) overlap no active claim.
 - Critical path: P3-001 → P3-005 → H4; P3-201 → P3-202 → H5.
 
 ## Human checkpoints
@@ -54,11 +56,12 @@ Each ticket also reserves its own ticket file. A file reservation covers the tes
 | AC `pnpm check` | every ticket; P3-007 on `phase/3` |
 | AC demo gate and admin view on the phase preview | H5 |
 | AC report, `STATUS.md`, review evidence | P3-007 |
+| Portuguese reading (spec revision 3) | P3-008; production lexicon at release |
 | Deferred items | follow-up phase; listed in the P3-007 report |
 
 ## Review needs
 
-- Human non-author review required (sensitive paths or dependencies): P3-001 (manifests, lockfiles), P3-003 (request hooks and logging of secrets), P3-004 (index definitions), P3-007 (metadata excluded from CodeRabbit).
+- Human non-author review required (sensitive paths or dependencies): P3-001 (manifests, lockfiles), P3-008 (Python dependencies), P3-003 (request hooks and logging of secrets), P3-004 (index definitions), P3-007 (metadata excluded from CodeRabbit).
 - Eligible for qualifying CodeRabbit approval: P3-002, P3-005, P3-006, P3-201, P3-202, P3-203 (name CodeRabbit as the reviewer at handoff), unless a change touches a sensitive path.
 
 ## Decisions and open questions

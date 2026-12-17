@@ -33,6 +33,8 @@ Scope note (revision 2, approved by `extensa-io` on 2026-12-16 in the agent plan
 
 Post-release: the demo seed against production and the demo gate on the production deploy remain human-owned follow-ups.
 
+**Portuguese reading (revision 3)**, approved by `extensa-io` on 2026-12-17 in the agent session: the one feature added to this phase. `pt-PT` becomes an enabled language for the existing reading and review flow: the lemmatizer serves it with spaCy `pt_core_news_sm`, `pnpm lexicon:build --language pt-PT` builds its lexicon from wordfreq's Portuguese frequencies, and `seed:languages` enables it. No curriculum, lessons, placement or exercises (still deferred). Acceptance: lemmatizer pytest for Portuguese (an irregular form to its lemma, offsets); a lexicon-build test for `pt-PT`; a learner enrolls in Portuguese, pastes a Portuguese text, reads it with statuses, looks up and adds a word, and reviews it against the real local API. The production lexicon build and import for `pt-PT` belong to the release.
+
 Ticket branches: `phase/3-<ticket-id>-<topic>` from `phase/3` (lowercase ticket ID, for example `phase/3-p3-001-contracts`).
 
 ## Ticket execution
