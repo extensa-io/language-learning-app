@@ -1,4 +1,5 @@
-import { Outlet } from "react-router";
+import { useEffect, useRef } from "react";
+import { Outlet, useLocation } from "react-router";
 import { useMe } from "@/features/auth/use-me";
 import { APP_NAME } from "@/constants";
 import { LG_QUERY, useMediaQuery } from "@/lib/use-media-query";
@@ -9,12 +10,30 @@ import { navigation, visibleNavItems } from "./navigation";
 
 export const MAIN_ID = "main";
 
+/**
+ * Moves focus to the main landmark after each navigation, so keyboard and
+ * screen reader users start at the new page rather than on the link they left.
+ * The first render keeps the browser's own focus, and a tab that changed the
+ * route keeps focus so arrow keys still move between tabs.
+ */
+function useFocusMainOnNavigation(): void {
+  const { pathname } = useLocation();
+  const previous = useRef(pathname);
+  useEffect(() => {
+    if (previous.current === pathname) return;
+    previous.current = pathname;
+    if (document.activeElement?.closest('[role="tablist"]')) return;
+    document.getElementById(MAIN_ID)?.focus();
+  }, [pathname]);
+}
+
 /** Frame for app screens: bottom tab bar and top bar below lg, left sidebar from lg. */
 export function AppLayout() {
   const isDesktop = useMediaQuery(LG_QUERY);
   const { state } = useMe();
   const role = state.kind === "signed-in" ? state.me.user.role : null;
   const items = visibleNavItems(navigation, role);
+  useFocusMainOnNavigation();
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
